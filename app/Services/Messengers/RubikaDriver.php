@@ -17,8 +17,12 @@ class RubikaDriver implements MessengerDriverInterface
         ];
     }
 
-    public function sendToChannel(string $channelId, string $message, ?string $documentPath = null): array
-    {
+    public function sendToChannel(
+        string $channelId,
+        string $message,
+        ?string $documentPath = null,
+        ?string $documentFilename = null,
+    ): array {
         $endpoint = config('services.rubika.send_endpoint');
 
         if (! $endpoint) {
@@ -31,6 +35,7 @@ class RubikaDriver implements MessengerDriverInterface
                     'channel_id' => $channelId,
                     'text' => $message,
                     'file' => $documentPath,
+                    'filename' => $documentFilename,
                 ]);
 
             return [
