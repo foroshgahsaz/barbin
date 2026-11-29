@@ -24,9 +24,8 @@
 </head>
 <body>
     <div class="cover-box">
-        @php($logoAbs = $branding['logo_absolute'] ?? null)
-        @if($logoAbs && file_exists($logoAbs))
-            <img class="cover-logo" src="{{ $logoAbs }}" alt="">
+        @if(filled($branding['logo_absolute'] ?? null) && file_exists($branding['logo_absolute']))
+            <img class="cover-logo" src="{{ $branding['logo_absolute'] }}" alt="">
         @endif
         <div class="cover-company">{{ $branding['company_name'] }}</div>
         <div class="cover-list-title">لیست فروش: {{ $salesFile->title }}</div>
@@ -50,41 +49,29 @@
     <div class="page-break"></div>
 
     <table class="catalog-grid">
-        @foreach(collect($items)->chunk(2) as $pair)
+        @foreach($cardRows as $pair)
             <tr>
-                @foreach($pair as $item)
-                    @php
-                        $codeKey = \App\Support\ProductCode::normalize($item->product_code) ?? $item->product_code;
-                        $path = $imageMap[$codeKey] ?? null;
-                        $title = $item->description ?: $item->product_code;
-                        $stock = \App\Support\StockDisplay::quantityForDisplay(
-                            $item->stock_quantity !== null ? (float) $item->stock_quantity : null,
-                            $item->stock_status,
-                        );
-                        $price = $item->price !== null
-                            ? \App\Support\JalaliDate::toPersianDigits(number_format((float) $item->price, 0))
-                            : '—';
-                    @endphp
+                @foreach($pair as $card)
                     <td>
                         <table class="product-card" cellspacing="0" cellpadding="0">
                             <tr>
                                 <td class="photo-cell">
-                                    @if($path && file_exists($path))
-                                        <img class="photo" src="{{ $path }}" alt="">
+                                    @if(filled($card['path']) && file_exists($card['path']))
+                                        <img class="photo" src="{{ $card['path'] }}" alt="">
                                     @else
                                         <span class="no-photo">بدون تصویر</span>
                                     @endif
                                 </td>
                             </tr>
                             <tr>
-                                <td class="title-cell">{{ $title }}</td>
+                                <td class="title-cell">{{ $card['title'] }}</td>
                             </tr>
                             <tr>
                                 <td class="meta-cell">
                                     <table class="meta-table" cellspacing="0" cellpadding="0">
                                         <tr>
-                                            <td style="text-align: right; width: 50%;">موجودی: {{ \App\Support\JalaliDate::toPersianDigits($stock) }}</td>
-                                            <td style="text-align: left; width: 50%; direction: ltr;">قیمت: {{ $price }}</td>
+                                            <td style="text-align: right; width: 50%;">موجودی: {{ $card['stock'] }}</td>
+                                            <td style="text-align: left; width: 50%; direction: ltr;">قیمت: {{ $card['price'] }}</td>
                                         </tr>
                                     </table>
                                 </td>
@@ -92,7 +79,7 @@
                         </table>
                     </td>
                 @endforeach
-                @if($pair->count() === 1)
+                @if(count($pair) === 1)
                     <td></td>
                 @endif
             </tr>
