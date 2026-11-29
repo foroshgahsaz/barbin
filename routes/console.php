@@ -215,3 +215,22 @@ Artisan::command('barbin:diagnose-pdf-images {salesFileId}', function (int $sale
 
     return 0;
 })->purpose('خطایابی تصاویر PDF برای یک فایل فروش');
+
+Artisan::command('barbin:verify-media', function () {
+    $this->info('APP_URL: '.config('app.url'));
+    $this->info('public root: '.config('filesystems.disks.public.root'));
+    $this->line('symlink: '.(is_link(public_path('storage')) ? 'OK '.readlink(public_path('storage')) : 'MISSING'));
+    $sample = \App\Models\CatalogProduct::query()->whereNotNull('product_image_id')->with('image')->first();
+    if ($sample === null) {
+        $this->warn('هیچ محصولی با تصویر نیست.');
+
+        return 0;
+    }
+    $rel = $sample->image?->file_path;
+    $this->line('sample code: '.$sample->product_code);
+    $this->line('file_path: '.$rel);
+    $this->line('exists: '.(\App\Support\MediaPath::exists((string) $rel) ? 'yes' : 'no'));
+    $this->line('browser: '.(\App\Support\MediaPath::browserUrl($rel) ?? '—'));
+
+    return 0;
+})->purpose('بررسی symlink، APP_URL و یک نمونه تصویر کاتالوگ');
