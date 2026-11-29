@@ -105,6 +105,10 @@ final class ProductImageLookup
                 continue;
             }
 
+            if (self::resolveStatus($code) !== 'NOT_IN_CATALOG') {
+                continue;
+            }
+
             $fuzzy = self::fuzzyEmbedForCode($code);
             if ($fuzzy !== null) {
                 $map[$code] = $fuzzy;
@@ -170,7 +174,7 @@ final class ProductImageLookup
                 $pct = max($pct, 90.0);
             }
 
-            if ($pct > $bestScore && $pct >= 90.0) {
+            if ($pct > $bestScore && $pct >= 96.0) {
                 $embed = self::embedFromImage($product->image);
                 if ($embed !== null) {
                     $bestScore = $pct;
