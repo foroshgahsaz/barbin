@@ -2,35 +2,40 @@
 
 namespace App\Services\Pdf;
 
-use App\Models\CatalogProduct;
-use App\Models\ProductImageCode;
 use App\Models\SalesFile;
+use App\Models\SalesFileItem;
 use App\Models\SystemSetting;
+use App\Support\JalaliDate;
 use App\Support\MediaPath;
 use App\Support\MpdfTempDir;
+use App\Support\PdfImageEmbed;
+use App\Support\ProductCode;
+use App\Support\ProductImageLookup;
 use App\Support\SalesOutputFilter;
 use App\Support\StoragePaths;
 use App\Support\StockDisplay;
-use Illuminate\Support\Facades\Storage;
+use Mpdf\HTMLParserMode;
 use Mpdf\Mpdf;
 use Mpdf\Output\Destination;
 
 class SalesPdfGenerator
 {
+    private const PDF_STYLES = <<<'CSS'
+body { font-family: dejavusans, sans-serif; font-size: 10pt; color: #1a1a1a; margin: 0; padding: 0; }
+CSS;
+
     public function generate(SalesFile $salesFile): string
     {
         $salesFile->loadMissing(['items', 'owner']);
 
+        @ini_set('pcre.backtrack_limit', (string) max(1_000_000, (int) ini_get('pcre.backtrack_limit')));
+
         $branding = $this->branding();
         $items = SalesOutputFilter::filterItems($salesFile->items);
-        $imageMap = $this->resolveImages($items);
-
-        $html = view('pdf.sales-list', [
-            'salesFile' => $salesFile,
-            'items' => $items,
-            'branding' => $branding,
-            'imageMap' => $imageMap,
-        ])->render();
+        $imageMap = ProductImageLookup::mapForSalesItems($items);
+        $cardRows = $this->buildCardRows($items, $imageMap);
+        $imgW = PdfImageEmbed::catalogDisplayWidthPx();
+        $imgH = PdfImageEmbed::catalogDisplayHeightPx();
 
         $mpdf = new Mpdf([
             'mode' => 'utf-8',
@@ -40,14 +45,33 @@ class SalesPdfGenerator
             'autoLangToFont' => true,
             'autoScriptToLang' => true,
             'tempDir' => MpdfTempDir::path(),
-            'margin_left' => 8,
-            'margin_right' => 8,
-            'margin_top' => 8,
-            'margin_bottom' => 18,
+            'margin_left' => 10,
+            'margin_right' => 10,
+            'margin_top' => 10,
+            'margin_bottom' => 16,
         ]);
 
+        $mpdf->simpleTables = true;
+        $mpdf->packTableData = true;
+
         $mpdf->SetHTMLFooter($this->footerHtml($branding));
-        $mpdf->WriteHTML($html);
+
+        $mpdf->WriteHTML(self::PDF_STYLES, HTMLParserMode::HEADER_CSS);
+        $mpdf->WriteHTML(
+            view('pdf.sales-cover', compact('salesFile', 'branding'))->render(),
+            HTMLParserMode::HTML_BODY,
+        );
+
+        $mpdf->WriteHTML('<table width="100%" cellpadding="4" cellspacing="0">', HTMLParserMode::HTML_BODY);
+
+        foreach ($cardRows as $pair) {
+            $mpdf->WriteHTML(
+                view('pdf.sales-card-row', compact('pair', 'imgW', 'imgH'))->render(),
+                HTMLParserMode::HTML_BODY,
+            );
+        }
+
+        $mpdf->WriteHTML('</table>', HTMLParserMode::HTML_BODY);
 
         $relativePath = 'sales-pdfs/'.$salesFile->id.'/'.uniqid('list_', true).'.pdf';
         StoragePaths::ensureDirectory('sales-pdfs/'.$salesFile->id);
@@ -64,57 +88,34 @@ class SalesPdfGenerator
     }
 
     /**
-     * @param  list<\App\Models\SalesFileItem>  $items
-     * @return array<string, string>
+     * @param  list<SalesFileItem>  $items
+     * @param  array<string, string>  $imageMap
+     * @return list<list<array{image_path: ?string, title: string, stock: string, price: string}>>
      */
-    private function resolveImages(array $items): array
+    private function buildCardRows(array $items, array $imageMap): array
     {
-        $codes = collect($items)->pluck('product_code')->unique()->values()->all();
-        if ($codes === []) {
-            return [];
+        $cards = [];
+        foreach ($items as $item) {
+            $codeKey = ProductCode::normalize($item->product_code) ?? $item->product_code;
+            $stock = StockDisplay::quantityForDisplay(
+                $item->stock_quantity !== null ? (float) $item->stock_quantity : null,
+                $item->stock_status,
+            );
+            $price = $item->price !== null
+                ? JalaliDate::toPersianDigits(number_format((float) $item->price, 0))
+                : '—';
+
+            $absolute = $imageMap[$codeKey] ?? null;
+
+            $cards[] = [
+                'image_path' => $absolute,
+                'title' => $item->description ?: $item->product_code,
+                'stock' => JalaliDate::toPersianDigits($stock),
+                'price' => $price,
+            ];
         }
 
-        $map = [];
-
-        $catalog = CatalogProduct::query()
-            ->whereIn('product_code', $codes)
-            ->whereNotNull('product_image_id')
-            ->with('image')
-            ->get();
-
-        foreach ($catalog as $product) {
-            if ($product->image && $product->image->is_active) {
-                $rel = $product->image->thumbnail_path ?: $product->image->file_path;
-                $abs = MediaPath::absolute($rel);
-                if ($abs !== null) {
-                    $map[$product->product_code] = $abs;
-                }
-            }
-        }
-
-        $missing = array_diff($codes, array_keys($map));
-        if ($missing !== []) {
-            $links = ProductImageCode::query()
-                ->whereIn('product_code', $missing)
-                ->with('image')
-                ->get();
-
-            foreach ($links as $link) {
-                if (! $link->image || ! $link->image->is_active) {
-                    continue;
-                }
-                if (isset($map[$link->product_code])) {
-                    continue;
-                }
-                $rel = $link->image->thumbnail_path ?: $link->image->file_path;
-                $abs = MediaPath::absolute($rel);
-                if ($abs !== null) {
-                    $map[$link->product_code] = $abs;
-                }
-            }
-        }
-
-        return $map;
+        return array_chunk($cards, 2);
     }
 
     private function branding(): array
@@ -124,7 +125,8 @@ class SalesPdfGenerator
         if (filled($logoPath)) {
             $path = is_array($logoPath) ? ($logoPath[0] ?? null) : $logoPath;
             if (filled($path)) {
-                $logoAbsolute = MediaPath::absolute((string) $path);
+                $absolute = MediaPath::absolute((string) $path);
+                $logoAbsolute = $absolute !== null ? PdfImageEmbed::logoForMpdf($absolute) : null;
             }
         }
 
@@ -147,7 +149,7 @@ class SalesPdfGenerator
         return "<div style='text-align:center;font-size:9px;'>{$name} | {$phone} | {$site}</div>";
     }
 
-    public function formatStockCell(\App\Models\SalesFileItem $item): string
+    public function formatStockCell(SalesFileItem $item): string
     {
         return StockDisplay::quantityForDisplay(
             $item->stock_quantity !== null ? (float) $item->stock_quantity : null,

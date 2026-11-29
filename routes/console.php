@@ -117,17 +117,48 @@ Artisan::command('barbin:ensure-storage', function () {
     \App\Support\StoragePaths::touchStorageTree();
 
     $publicRoot = (string) config('filesystems.disks.public.root');
-    if ($publicRoot !== '' && ! is_dir($publicRoot)) {
-        @mkdir($publicRoot, 0775, true);
+    $webUser = \App\Support\StorageDiagnostics::webPhpUser();
+    if ($webUser === 'root' || $webUser === 'unknown') {
+        $webUser = 'www-data';
     }
-  $link = public_path('storage');
-    if ($publicRoot !== '' && ! file_exists($link) && is_dir($publicRoot)) {
-        if (@symlink($publicRoot, $link)) {
-            $this->info('Symlink public/storage → '.$publicRoot);
+
+    if ($publicRoot !== '') {
+        foreach (['', 'product-images', 'product-images-uploads', 'livewire-tmp', 'branding'] as $sub) {
+            $dir = $sub === '' ? $publicRoot : $publicRoot.'/'.$sub;
+            if (! is_dir($dir)) {
+                @mkdir($dir, 0775, true);
+            }
+        }
+
+        if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
+            passthru('chown -R '.escapeshellarg($webUser).':'.escapeshellarg($webUser).' '.escapeshellarg($publicRoot), $chownCode);
+            if ($chownCode === 0) {
+                $this->info("chown {$webUser} → {$publicRoot}");
+            }
+            passthru('chmod -R ug+rwx '.escapeshellarg($publicRoot));
         }
     }
-    foreach (['product-images', 'branding'] as $dir) {
-        @mkdir($publicRoot.'/'.$dir, 0775, true);
+
+    $link = public_path('storage');
+    $target = $publicRoot !== '' ? realpath($publicRoot) : false;
+    if ($target !== false) {
+        if (is_link($link)) {
+            $current = readlink($link);
+            if ($current !== $target && $current !== $publicRoot) {
+                @unlink($link);
+            }
+        } elseif (file_exists($link) && ! is_dir($link)) {
+            @unlink($link);
+        }
+        if (! file_exists($link)) {
+            if (@symlink($target, $link)) {
+                $this->info('Symlink public/storage → '.$target);
+            } else {
+                $this->warn('ساخت symlink ناموفق — دستی: ln -sfn '.$target.' '.$link);
+            }
+        } else {
+            $this->info('Symlink موجود: '.$link.' → '.(is_link($link) ? (string) readlink($link) : 'not a link'));
+        }
     }
     $probe = 'sales-pdfs/.write-test';
     try {
@@ -190,3 +221,49 @@ Artisan::command('barbin:publish-product-images', function () {
 
     return 0;
 })->purpose('کپی تصاویر محصول از دیسک خصوصی به public/storage برای URL وب');
+
+Artisan::command('barbin:diagnose-pdf-images {salesFileId}', function (int $salesFileId) {
+    $file = \App\Models\SalesFile::query()->with('items')->find($salesFileId);
+    if ($file === null) {
+        $this->error('SalesFile not found: '.$salesFileId);
+
+        return 1;
+    }
+    $items = \App\Support\SalesOutputFilter::filterItems($file->items);
+    $codes = collect($items)->pluck('product_code')->unique()->values();
+    $map = \App\Support\ProductImageLookup::mapForSalesItems($items);
+    $this->info('items in PDF: '.$codes->count());
+    $this->info('images resolved: '.count($map));
+    foreach ($codes->take(20) as $code) {
+        $norm = \App\Support\ProductCode::normalize($code);
+        $path = $map[$norm] ?? null;
+        $catalogState = \App\Support\ProductImageLookup::resolveStatus((string) $code);
+        $pdf = $path !== null ? 'OK' : 'MISSING';
+        $this->line("{$norm} | catalog={$catalogState} | pdf={$pdf}");
+    }
+
+    $this->newLine();
+    $this->line('NOT_IN_CATALOG = کد در کاتالوگ نیست (موجودی/مرجع را ثبت یا کد Excel را اصلاح کنید)');
+    $this->line('QUEUE_NO_IMAGE = در صف تصاویر است؛ در ادمین تصویر بگذارید');
+
+    return 0;
+})->purpose('خطایابی تصاویر PDF برای یک فایل فروش');
+
+Artisan::command('barbin:verify-media', function () {
+    $this->info('APP_URL: '.config('app.url'));
+    $this->info('public root: '.config('filesystems.disks.public.root'));
+    $this->line('symlink: '.(is_link(public_path('storage')) ? 'OK '.readlink(public_path('storage')) : 'MISSING'));
+    $sample = \App\Models\CatalogProduct::query()->whereNotNull('product_image_id')->with('image')->first();
+    if ($sample === null) {
+        $this->warn('هیچ محصولی با تصویر نیست.');
+
+        return 0;
+    }
+    $rel = $sample->image?->file_path;
+    $this->line('sample code: '.$sample->product_code);
+    $this->line('file_path: '.$rel);
+    $this->line('exists: '.(\App\Support\MediaPath::exists((string) $rel) ? 'yes' : 'no'));
+    $this->line('browser: '.(\App\Support\MediaPath::browserUrl($rel) ?? '—'));
+
+    return 0;
+})->purpose('بررسی symlink، APP_URL و یک نمونه تصویر کاتالوگ');

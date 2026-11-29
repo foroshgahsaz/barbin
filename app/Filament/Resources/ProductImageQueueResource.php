@@ -78,7 +78,7 @@ class ProductImageQueueResource extends Resource
                             ->label('تصویر')
                             ->image()
                             ->required()
-                            ->disk('local')
+                            ->disk(\App\Support\BarbinStorage::diskName())
                             ->directory('product-images-uploads')
                             ->maxSize(5120),
                     ])

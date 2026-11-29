@@ -5,6 +5,7 @@ namespace App\Filament\Resources;
 use App\Filament\Resources\CatalogProductResource\Pages;
 use App\Models\CatalogProduct;
 use App\Services\Catalog\CatalogProductImageService;
+use App\Support\MediaPath;
 use App\Support\ProductCode;
 use Filament\Forms;
 use Filament\Forms\Form;
@@ -54,13 +55,17 @@ class CatalogProductResource extends Resource
                 ->dehydrateStateUsing(fn ($state) => ProductCode::normalize($state)),
             Forms\Components\TextInput::make('description')->label('شرح کالا')->maxLength(255),
             Forms\Components\TextInput::make('unit')->label('واحد')->maxLength(32),
+            Forms\Components\View::make('filament.forms.catalog-product-image-preview')
+                ->label('تصویر فعلی')
+                ->visible(fn (?CatalogProduct $record) => $record?->image !== null),
             Forms\Components\FileUpload::make('new_upload')
-                ->label('تصویر')
+                ->label('تصویر جدید')
                 ->image()
-                ->disk('local')
+                ->disk(\App\Support\BarbinStorage::diskName())
                 ->directory('product-images-uploads')
                 ->maxSize(5120)
-                ->helperText('برای جایگزینی تصویر، فایل جدید انتخاب کنید.'),
+                ->dehydrated(false)
+                ->helperText('برای جایگزینی تصویر، فایل جدید انتخاب کنید و ذخیره را بزنید.'),
         ]);
     }
 
@@ -71,6 +76,10 @@ class CatalogProductResource extends Resource
                 Tables\Columns\ImageColumn::make('image.thumbnail_path')
                     ->label('تصویر')
                     ->disk('public')
+                    ->getStateUsing(fn (CatalogProduct $record) => $record->image?->thumbnail_path ?: $record->image?->file_path)
+                    ->url(fn (CatalogProduct $record) => MediaPath::browserUrl(
+                        $record->image?->thumbnail_path ?: $record->image?->file_path,
+                    ))
                     ->defaultImageUrl(fn () => null),
                 Tables\Columns\TextColumn::make('product_code')->label('کد کالا')->searchable()->sortable()->copyable(),
                 Tables\Columns\TextColumn::make('description')->label('شرح کالا')->searchable()->wrap(),
