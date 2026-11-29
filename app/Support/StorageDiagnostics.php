@@ -17,6 +17,7 @@ final class StorageDiagnostics
         $disks = [
             'barbin' => (string) config('filesystems.disks.barbin.root'),
             'local' => (string) config('filesystems.disks.local.root'),
+            'public' => (string) config('filesystems.disks.public.root'),
         ];
 
         $paths = [];
@@ -25,9 +26,13 @@ final class StorageDiagnostics
         }
 
         $probeResults = [];
-        foreach (['barbin', 'local'] as $diskName) {
+        foreach (['barbin', 'local', 'public'] as $diskName) {
             $probeResults[$diskName] = self::writeProbe($diskName, 'sales-exports/.barbin-write-probe');
         }
+
+        $publicLink = public_path('storage');
+        $publicRoot = (string) config('filesystems.disks.public.root');
+        $linkTarget = is_link($publicLink) ? readlink($publicLink) : null;
 
         return [
             'shell_user' => $shellUser,
@@ -35,6 +40,13 @@ final class StorageDiagnostics
             'barbin_files_disk' => BarbinStorage::diskName(),
             'disks' => $paths,
             'write_probes' => $probeResults,
+            'public_storage_link' => [
+                'link_path' => $publicLink,
+                'exists' => file_exists($publicLink),
+                'is_link' => is_link($publicLink),
+                'target' => $linkTarget,
+                'expected' => $publicRoot,
+            ],
             'fix_as_root' => self::fixCommands($disks, $phpUser, $shellUser),
         ];
     }
@@ -71,6 +83,15 @@ final class StorageDiagnostics
         foreach ($report['write_probes'] as $disk => $probe) {
             $lines[] = "Probe write [{$disk}]: ".($probe['ok'] ? 'OK' : 'FAIL — '.$probe['error']);
         }
+
+        $link = $report['public_storage_link'] ?? [];
+        $lines[] = '';
+        $lines[] = '--- public/storage symlink ---';
+        $lines[] = '  link: '.($link['link_path'] ?? '—');
+        $lines[] = '  exists: '.(! empty($link['exists']) ? 'yes' : 'no');
+        $lines[] = '  is_link: '.(! empty($link['is_link']) ? 'yes' : 'no');
+        $lines[] = '  target: '.($link['target'] ?? '—');
+        $lines[] = '  expected: '.($link['expected'] ?? '—');
 
         $lines[] = '';
         $lines[] = '=== اگر FAIL بود و root هستید، این‌ها را بزنید ===';
@@ -134,8 +155,17 @@ final class StorageDiagnostics
                 continue;
             }
             $cmds[] = "mkdir -p {$root}";
-                $cmds[] = "chown -R {$user}:{$user} {$root}";
+            $cmds[] = "chown -R {$user}:{$user} {$root}";
             $cmds[] = "chmod -R ug+rwx {$root}";
+        }
+
+        $publicRoot = (string) config('filesystems.disks.public.root');
+        if ($publicRoot !== '') {
+            $cmds[] = "mkdir -p {$publicRoot}/product-images-uploads {$publicRoot}/livewire-tmp {$publicRoot}/product-images {$publicRoot}/branding";
+        }
+        $link = public_path('storage');
+        if ($publicRoot !== '') {
+            $cmds[] = "ln -sfn {$publicRoot} {$link}";
         }
 
         $storage = storage_path();

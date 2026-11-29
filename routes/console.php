@@ -117,17 +117,48 @@ Artisan::command('barbin:ensure-storage', function () {
     \App\Support\StoragePaths::touchStorageTree();
 
     $publicRoot = (string) config('filesystems.disks.public.root');
-    if ($publicRoot !== '' && ! is_dir($publicRoot)) {
-        @mkdir($publicRoot, 0775, true);
+    $webUser = \App\Support\StorageDiagnostics::webPhpUser();
+    if ($webUser === 'root' || $webUser === 'unknown') {
+        $webUser = 'www-data';
     }
-  $link = public_path('storage');
-    if ($publicRoot !== '' && ! file_exists($link) && is_dir($publicRoot)) {
-        if (@symlink($publicRoot, $link)) {
-            $this->info('Symlink public/storage → '.$publicRoot);
+
+    if ($publicRoot !== '') {
+        foreach (['', 'product-images', 'product-images-uploads', 'livewire-tmp', 'branding'] as $sub) {
+            $dir = $sub === '' ? $publicRoot : $publicRoot.'/'.$sub;
+            if (! is_dir($dir)) {
+                @mkdir($dir, 0775, true);
+            }
+        }
+
+        if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
+            passthru('chown -R '.escapeshellarg($webUser).':'.escapeshellarg($webUser).' '.escapeshellarg($publicRoot), $chownCode);
+            if ($chownCode === 0) {
+                $this->info("chown {$webUser} → {$publicRoot}");
+            }
+            passthru('chmod -R ug+rwx '.escapeshellarg($publicRoot));
         }
     }
-    foreach (['product-images', 'branding'] as $dir) {
-        @mkdir($publicRoot.'/'.$dir, 0775, true);
+
+    $link = public_path('storage');
+    $target = $publicRoot !== '' ? realpath($publicRoot) : false;
+    if ($target !== false) {
+        if (is_link($link)) {
+            $current = readlink($link);
+            if ($current !== $target && $current !== $publicRoot) {
+                @unlink($link);
+            }
+        } elseif (file_exists($link) && ! is_dir($link)) {
+            @unlink($link);
+        }
+        if (! file_exists($link)) {
+            if (@symlink($target, $link)) {
+                $this->info('Symlink public/storage → '.$target);
+            } else {
+                $this->warn('ساخت symlink ناموفق — دستی: ln -sfn '.$target.' '.$link);
+            }
+        } else {
+            $this->info('Symlink موجود: '.$link.' → '.(is_link($link) ? (string) readlink($link) : 'not a link'));
+        }
     }
     $probe = 'sales-pdfs/.write-test';
     try {
