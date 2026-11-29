@@ -25,8 +25,12 @@ abstract class BotApiChannelDriver implements MessengerDriverInterface
         return $this->sendToChannel($channelId, 'تست اتصال Barbin ✅');
     }
 
-    public function sendToChannel(string $channelId, string $message, ?string $documentPath = null): array
-    {
+    public function sendToChannel(
+        string $channelId,
+        string $message,
+        ?string $documentPath = null,
+        ?string $documentFilename = null,
+    ): array {
         $channelId = $this->normalizeChannelId($channelId);
 
         $token = $this->messenger->bot_token;
@@ -44,11 +48,13 @@ abstract class BotApiChannelDriver implements MessengerDriverInterface
                 }
 
                 try {
+                    $uploadName = $documentFilename ?? basename($documentPath);
+
                     $response = Http::timeout(120)
                         ->attach(
                             'document',
                             $stream,
-                            basename($documentPath),
+                            $uploadName,
                             ['Content-Type' => 'application/pdf'],
                         )
                         ->post("{$base}/sendDocument", [

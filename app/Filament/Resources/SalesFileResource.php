@@ -195,7 +195,12 @@ class SalesFileResource extends Resource
                         }
 
                         $result = app(MessengerManager::class)->driver($messenger)
-                            ->sendToChannel((string) $messenger->channel_id, $data['message'], $pdf);
+                            ->sendToChannel(
+                                (string) $messenger->channel_id,
+                                $data['message'],
+                                $pdf,
+                                SalesFileDownloadName::pdf($record),
+                            );
                         if ($result['success'] ?? false) {
                             $messenger->update(['last_success_at' => now(), 'last_error' => null]);
                             Notification::make()->title('ارسال شد')->success()->send();
