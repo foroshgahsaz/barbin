@@ -237,11 +237,12 @@ Artisan::command('barbin:diagnose-pdf-images {salesFileId}', function (int $sale
     foreach ($codes->take(20) as $code) {
         $norm = \App\Support\ProductCode::normalize($code);
         $path = $map[$norm] ?? null;
-        $catalog = \App\Models\CatalogProduct::query()->where('product_code', $norm)->first();
+        $catalog = \App\Models\CatalogProduct::query()->where('product_code', $norm)->with('image')->first();
         $status = $path !== null ? 'OK '.$path : 'MISSING';
         $imgId = $catalog?->product_image_id;
         $fp = $catalog?->image?->file_path;
-        $this->line("{$norm} | catalog_img={$imgId} | file={$fp} | {$status}");
+        $abs = filled($fp) ? \App\Support\MediaPath::absolute((string) $fp) : null;
+        $this->line("{$norm} | catalog_img={$imgId} | file={$fp} | disk_abs=".($abs ?? '—')." | pdf={$status}");
     }
 
     return 0;

@@ -92,9 +92,25 @@ final class ProductImageLookup
             return null;
         }
 
-        return PdfImageEmbed::firstEmbedded([
-            $image->file_path,
+        $candidates = array_values(array_filter([
             $image->thumbnail_path,
-        ]);
+            $image->file_path,
+        ]));
+
+        $embedded = PdfImageEmbed::firstEmbedded($candidates);
+        if ($embedded !== null) {
+            return $embedded;
+        }
+
+        foreach ($candidates as $relative) {
+            $absolute = MediaPath::absolute($relative);
+            if ($absolute !== null && is_readable($absolute)) {
+                $retry = PdfImageEmbed::absoluteForMpdf($relative);
+
+                return $retry ?? $absolute;
+            }
+        }
+
+        return null;
     }
 }
