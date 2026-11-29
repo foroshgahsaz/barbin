@@ -59,6 +59,25 @@ final class PdfImageEmbed
         return (int) round(self::catalogDisplayWidthPx() * 0.68);
     }
 
+    public static function dataUriFromAbsolute(?string $absolutePath): ?string
+    {
+        if (! filled($absolutePath) || ! is_readable($absolutePath)) {
+            return null;
+        }
+
+        $mime = mime_content_type($absolutePath) ?: 'image/jpeg';
+        if (! str_starts_with($mime, 'image/')) {
+            $mime = 'image/jpeg';
+        }
+
+        $binary = @file_get_contents($absolutePath);
+        if ($binary === false || $binary === '') {
+            return null;
+        }
+
+        return 'data:'.$mime.';base64,'.base64_encode($binary);
+    }
+
     private static function catalogMaxWidth(): int
     {
         return max(120, (int) config('barbin.pdf.catalog_image_max_width', 380));

@@ -11,8 +11,8 @@
     <table width="100%" cellpadding="12" cellspacing="0" style="border: 0.4mm solid #e5e7eb;">
         <tr>
             <td align="center" style="text-align: center;">
-                @if(filled($branding['logo_absolute'] ?? null) && file_exists($branding['logo_absolute']))
-                    <img src="{{ $branding['logo_absolute'] }}" width="140" style="margin-bottom: 8mm;">
+                @if(filled($branding['logo_data_uri'] ?? null))
+                    <img src="{{ $branding['logo_data_uri'] }}" width="140" style="margin-bottom: 8mm;">
                 @endif
                 <div style="font-size: 16pt; font-weight: bold; margin-bottom: 4mm;">{{ $branding['company_name'] }}</div>
                 <div style="font-size: 12pt; color: #374151; margin-bottom: 6mm;">لیست فروش: {{ $salesFile->title }}</div>
@@ -45,8 +45,8 @@
                         <table width="100%" cellpadding="0" cellspacing="0" style="border: 0.35mm solid #d1d5db;">
                             <tr>
                                 <td align="center" valign="middle" style="background-color: #f8f9fa; height: 118px; text-align: center; vertical-align: middle; padding: 4px;">
-                                    @if(filled($card['path']) && file_exists($card['path']))
-                                        <img src="{{ $card['path'] }}" width="{{ $imgW }}" style="max-width: {{ $imgW }}px; max-height: {{ $imgH }}px;">
+                                    @if(filled($card['image_src'] ?? null))
+                                        <img src="{{ $card['image_src'] }}" width="{{ $imgW }}" style="max-width: {{ $imgW }}px; max-height: {{ $imgH }}px;">
                                     @else
                                         <span style="color: #9ca3af; font-size: 9pt;">بدون تصویر</span>
                                     @endif

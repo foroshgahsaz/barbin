@@ -26,4 +26,33 @@ final class ProductCode
 
         return $code;
     }
+
+    /**
+     * برای تطبیق کد Excel (بدون صفر اول) با کاتالوگ.
+     *
+     * @return list<string>
+     */
+    public static function lookupVariants(?string $code): array
+    {
+        $code = self::normalize($code);
+        if ($code === null) {
+            return [];
+        }
+
+        $variants = [$code];
+        $trimmed = ltrim($code, '0');
+        if ($trimmed !== '' && $trimmed !== $code) {
+            $variants[] = $trimmed;
+        }
+
+        if ($trimmed !== '') {
+            foreach ([8, 10, 12, 13, 14] as $length) {
+                if (strlen($trimmed) <= $length) {
+                    $variants[] = str_pad($trimmed, $length, '0', STR_PAD_LEFT);
+                }
+            }
+        }
+
+        return array_values(array_unique($variants));
+    }
 }
