@@ -78,8 +78,9 @@ class ProductImageQueueResource extends Resource
                             ->label('تصویر')
                             ->image()
                             ->required()
-                            ->disk('local')
+                            ->disk('public')
                             ->directory('product-images-uploads')
+                            ->visibility('public')
                             ->maxSize(5120),
                     ])
                     ->action(function (CatalogProduct $record, array $data): void {

@@ -46,7 +46,7 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->login()
             ->brandName('Barbin')
-            ->font('Peyda', url: asset('css/peyda-font.css'), provider: LocalFontProvider::class)
+            ->font('Peyda', url: '/css/peyda-font.css', provider: LocalFontProvider::class)
             ->colors([
                 'primary' => Color::Amber,
             ])

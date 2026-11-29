@@ -51,7 +51,13 @@ class AppServiceProvider extends ServiceProvider
         // MySQL/MariaDB با utf8mb4: ایندکس unique روی varchar(255) از 1000 بایت عبور می‌کند.
         Schema::defaultStringLength(191);
 
-        if (config('app.env') === 'production' || str_starts_with((string) config('app.url'), 'https://')) {
+        $forwardedProto = request()->header('X-Forwarded-Proto');
+        $shouldUseHttps = config('app.env') === 'production'
+            || str_starts_with((string) config('app.url'), 'https://')
+            || request()->secure()
+            || $forwardedProto === 'https';
+
+        if ($shouldUseHttps) {
             URL::forceScheme('https');
         }
 
