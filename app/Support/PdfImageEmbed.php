@@ -96,7 +96,51 @@ final class PdfImageEmbed
 
             return is_readable($target) ? $target : null;
         } catch (\Throwable) {
+            return self::fallbackSource($sourceAbsolute, $maxWidth);
+        }
+    }
+
+    private static function fallbackSource(string $sourceAbsolute, int $maxWidth): ?string
+    {
+        if (! is_readable($sourceAbsolute)) {
             return null;
         }
+
+        $ext = strtolower(pathinfo($sourceAbsolute, PATHINFO_EXTENSION));
+        if (in_array($ext, ['jpg', 'jpeg'], true) && @filesize($sourceAbsolute) <= 900_000) {
+            return $sourceAbsolute;
+        }
+
+        if (function_exists('imagecreatefromstring') && function_exists('imagejpeg')) {
+            $binary = @file_get_contents($sourceAbsolute);
+            if ($binary === false) {
+                return null;
+            }
+            $gd = @imagecreatefromstring($binary);
+            if ($gd === false) {
+                return null;
+            }
+            $w = imagesx($gd);
+            $h = imagesy($gd);
+            if ($w > $maxWidth) {
+                $ratio = $maxWidth / $w;
+                $nw = $maxWidth;
+                $nh = max(1, (int) round($h * $ratio));
+                $scaled = imagecreatetruecolor($nw, $nh);
+                imagecopyresampled($scaled, $gd, 0, 0, 0, 0, $nw, $nh, $w, $h);
+                imagedestroy($gd);
+                $gd = $scaled;
+            }
+            $dir = MpdfTempDir::path();
+            $target = $dir.'/pdf_gd_'.md5($sourceAbsolute).'.jpg';
+            if (@imagejpeg($gd, $target, self::catalogQuality())) {
+                imagedestroy($gd);
+
+                return is_readable($target) ? $target : null;
+            }
+            imagedestroy($gd);
+        }
+
+        return in_array($ext, ['jpg', 'jpeg', 'png'], true) ? $sourceAbsolute : null;
     }
 }
