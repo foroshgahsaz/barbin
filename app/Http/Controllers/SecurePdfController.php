@@ -3,8 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\PdfAccessToken;
-use Illuminate\Http\Request;
+use App\Support\SalesFileDownloadName;
 use App\Support\StoragePaths;
+use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 class SecurePdfController extends Controller
@@ -26,7 +27,7 @@ class SecurePdfController extends Controller
 
         return StoragePaths::downloadResponse(
             $salesFile->pdf_path,
-            $salesFile->title.'.pdf',
+            SalesFileDownloadName::pdf($salesFile),
         );
     }
 }
