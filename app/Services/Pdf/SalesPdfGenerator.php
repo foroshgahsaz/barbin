@@ -4,13 +4,15 @@ namespace App\Services\Pdf;
 
 use App\Models\SalesFile;
 use App\Models\SystemSetting;
+use App\Models\SalesFileItem;
+use App\Support\JalaliDate;
 use App\Support\MediaPath;
 use App\Support\MpdfTempDir;
+use App\Support\ProductCode;
 use App\Support\ProductImageLookup;
 use App\Support\SalesOutputFilter;
 use App\Support\StoragePaths;
 use App\Support\StockDisplay;
-use Illuminate\Support\Facades\Storage;
 use Mpdf\Mpdf;
 use Mpdf\Output\Destination;
 
@@ -28,9 +30,8 @@ class SalesPdfGenerator
 
         $html = view('pdf.sales-list', [
             'salesFile' => $salesFile,
-            'items' => $items,
             'branding' => $branding,
-            'imageMap' => $imageMap,
+            'cardRows' => $this->buildCardRows($items, $imageMap),
         ])->render();
 
         $mpdf = new Mpdf([
@@ -62,6 +63,35 @@ class SalesPdfGenerator
         ]);
 
         return $relativePath;
+    }
+
+    /**
+     * @param  list<SalesFileItem>  $items
+     * @param  array<string, string>  $imageMap
+     * @return list<list<array{path: ?string, title: string, stock: string, price: string}>>
+     */
+    private function buildCardRows(array $items, array $imageMap): array
+    {
+        $cards = [];
+        foreach ($items as $item) {
+            $codeKey = ProductCode::normalize($item->product_code) ?? $item->product_code;
+            $stock = StockDisplay::quantityForDisplay(
+                $item->stock_quantity !== null ? (float) $item->stock_quantity : null,
+                $item->stock_status,
+            );
+            $price = $item->price !== null
+                ? JalaliDate::toPersianDigits(number_format((float) $item->price, 0))
+                : '—';
+
+            $cards[] = [
+                'path' => $imageMap[$codeKey] ?? null,
+                'title' => $item->description ?: $item->product_code,
+                'stock' => JalaliDate::toPersianDigits($stock),
+                'price' => $price,
+            ];
+        }
+
+        return array_chunk($cards, 2);
     }
 
     private function branding(): array
