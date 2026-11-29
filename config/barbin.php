@@ -18,6 +18,9 @@ return [
     'pdf' => [
         'font_path' => storage_path('fonts/Vazirmatn-Regular.ttf'),
         'font_family' => 'vazirmatn',
+        'catalog_image_max_width' => (int) env('BARBIN_PDF_IMAGE_WIDTH', 380),
+        'catalog_image_quality' => (int) env('BARBIN_PDF_IMAGE_QUALITY', 68),
+        'catalog_logo_max_width' => (int) env('BARBIN_PDF_LOGO_WIDTH', 320),
     ],
     'sales_output' => [
         'min_stock_quantity' => (int) env('BARBIN_SALES_MIN_STOCK', 5),

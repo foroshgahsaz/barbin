@@ -7,6 +7,7 @@ use App\Models\SystemSetting;
 use App\Models\SalesFileItem;
 use App\Support\JalaliDate;
 use App\Support\MediaPath;
+use App\Support\PdfImageEmbed;
 use App\Support\MpdfTempDir;
 use App\Support\ProductCode;
 use App\Support\ProductImageLookup;
@@ -32,6 +33,8 @@ class SalesPdfGenerator
             'salesFile' => $salesFile,
             'branding' => $branding,
             'cardRows' => $this->buildCardRows($items, $imageMap),
+            'imgW' => PdfImageEmbed::catalogDisplayWidthPx(),
+            'imgH' => PdfImageEmbed::catalogDisplayHeightPx(),
         ])->render();
 
         $mpdf = new Mpdf([
@@ -101,7 +104,8 @@ class SalesPdfGenerator
         if (filled($logoPath)) {
             $path = is_array($logoPath) ? ($logoPath[0] ?? null) : $logoPath;
             if (filled($path)) {
-                $logoAbsolute = MediaPath::absolute((string) $path);
+                $absolute = MediaPath::absolute((string) $path);
+                $logoAbsolute = $absolute !== null ? PdfImageEmbed::logoForMpdf($absolute) : null;
             }
         }
 
