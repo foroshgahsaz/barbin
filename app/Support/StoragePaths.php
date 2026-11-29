@@ -4,6 +4,7 @@ namespace App\Support;
 
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 
 final class StoragePaths
 {
@@ -123,9 +124,26 @@ final class StoragePaths
     public static function downloadResponse(string $relativePath, string $filename)
     {
         foreach (self::disksToTry() as $name) {
-            if (Storage::disk($name)->exists($relativePath)) {
-                return Storage::disk($name)->download($relativePath, $filename);
+            if (! Storage::disk($name)->exists($relativePath)) {
+                continue;
             }
+
+            $disk = Storage::disk($name);
+            $absolute = $disk->path($relativePath);
+            $asciiFallback = SalesFileDownloadName::asciiFallback($filename);
+
+            $response = response()->download($absolute, $asciiFallback);
+            $response->headers->set(
+                'Content-Type',
+                $disk->mimeType($relativePath) ?: 'application/octet-stream',
+            );
+            $response->setContentDisposition(
+                ResponseHeaderBag::DISPOSITION_ATTACHMENT,
+                $filename,
+                $asciiFallback,
+            );
+
+            return $response;
         }
 
         abort(404);

@@ -7,10 +7,12 @@ use App\Jobs\SendCustomerSmsJob;
 use App\Models\Customer;
 use App\Models\Messenger;
 use App\Models\SalesFile;
-use App\Services\Messengers\MessengerManager;
 use App\Services\Logs\AdminErrorLogger;
+use App\Services\Messengers\MessengerManager;
 use App\Services\Pdf\SalesPdfGenerator;
 use App\Services\Sales\SalesExcelExportService;
+use App\Support\SalesFileDownloadName;
+use App\Support\StoragePaths;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Notifications\Notification;
@@ -18,8 +20,6 @@ use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use App\Support\StoragePaths;
-use Illuminate\Support\Facades\Storage;
 
 class SalesFileResource extends Resource
 {
@@ -105,7 +105,7 @@ class SalesFileResource extends Resource
                     ->visible(fn (SalesFile $record) => $record->pdf_path && StoragePaths::exists($record->pdf_path))
                     ->action(fn (SalesFile $record) => StoragePaths::downloadResponse(
                         $record->pdf_path,
-                        $record->title.'.pdf',
+                        SalesFileDownloadName::pdf($record),
                     )),
                 Tables\Actions\Action::make('export_excel')
                     ->label('Excel نهایی')
@@ -115,7 +115,7 @@ class SalesFileResource extends Resource
                         $path = app(SalesExcelExportService::class)->export($record);
                         Notification::make()->title('فایل Excel آماده شد')->success()->send();
 
-                        return StoragePaths::downloadResponse($path, $record->title.'.xlsx');
+                        return StoragePaths::downloadResponse($path, SalesFileDownloadName::xlsx($record));
                     }),
                 Tables\Actions\Action::make('notify_sms')
                     ->label('پیامک مشتریان')
