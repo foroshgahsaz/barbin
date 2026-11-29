@@ -61,9 +61,8 @@ class CatalogProductResource extends Resource
             Forms\Components\FileUpload::make('new_upload')
                 ->label('تصویر جدید')
                 ->image()
-                ->disk('public')
+                ->disk(\App\Support\BarbinStorage::diskName())
                 ->directory('product-images-uploads')
-                ->visibility('public')
                 ->maxSize(5120)
                 ->dehydrated(false)
                 ->helperText('برای جایگزینی تصویر، فایل جدید انتخاب کنید و ذخیره را بزنید.'),

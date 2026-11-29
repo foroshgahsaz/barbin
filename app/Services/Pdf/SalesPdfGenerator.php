@@ -41,10 +41,10 @@ class SalesPdfGenerator
             'autoLangToFont' => true,
             'autoScriptToLang' => true,
             'tempDir' => MpdfTempDir::path(),
-            'margin_left' => 8,
-            'margin_right' => 8,
-            'margin_top' => 8,
-            'margin_bottom' => 18,
+            'margin_left' => 10,
+            'margin_right' => 10,
+            'margin_top' => 10,
+            'margin_bottom' => 16,
         ]);
 
         $mpdf->SetHTMLFooter($this->footerHtml($branding));

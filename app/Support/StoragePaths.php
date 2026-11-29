@@ -69,6 +69,8 @@ final class StoragePaths
             'sales-uploads',
             'inventory-uploads',
             'product-images',
+            'product-images-uploads',
+            'livewire-tmp',
             'private',
             'tmp',
             'tmp/mpdf',
