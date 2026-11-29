@@ -237,13 +237,14 @@ Artisan::command('barbin:diagnose-pdf-images {salesFileId}', function (int $sale
     foreach ($codes->take(20) as $code) {
         $norm = \App\Support\ProductCode::normalize($code);
         $path = $map[$norm] ?? null;
-        $catalog = \App\Models\CatalogProduct::query()->where('product_code', $norm)->with('image')->first();
-        $status = $path !== null ? 'OK '.$path : 'MISSING';
-        $imgId = $catalog?->product_image_id;
-        $fp = $catalog?->image?->file_path;
-        $abs = filled($fp) ? \App\Support\MediaPath::absolute((string) $fp) : null;
-        $this->line("{$norm} | catalog_img={$imgId} | file={$fp} | disk_abs=".($abs ?? '—')." | pdf={$status}");
+        $catalogState = \App\Support\ProductImageLookup::resolveStatus((string) $code);
+        $pdf = $path !== null ? 'OK' : 'MISSING';
+        $this->line("{$norm} | catalog={$catalogState} | pdf={$pdf}");
     }
+
+    $this->newLine();
+    $this->line('NOT_IN_CATALOG = کد در کاتالوگ نیست (موجودی/مرجع را ثبت یا کد Excel را اصلاح کنید)');
+    $this->line('QUEUE_NO_IMAGE = در صف تصاویر است؛ در ادمین تصویر بگذارید');
 
     return 0;
 })->purpose('خطایابی تصاویر PDF برای یک فایل فروش');

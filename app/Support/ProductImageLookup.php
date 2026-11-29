@@ -99,7 +99,87 @@ final class ProductImageLookup
             }
         }
 
+        foreach ($itemsList as $item) {
+            $code = ProductCode::normalize($item->product_code) ?? $item->product_code;
+            if (isset($map[$code])) {
+                continue;
+            }
+
+            $fuzzy = self::fuzzyEmbedForCode($code);
+            if ($fuzzy !== null) {
+                $map[$code] = $fuzzy;
+            }
+        }
+
         return $map;
+    }
+
+    public static function resolveStatus(string $productCode): string
+    {
+        $norm = ProductCode::normalize($productCode) ?? $productCode;
+        $catalog = CatalogProduct::query()->where('product_code', $norm)->first();
+
+        if ($catalog === null) {
+            foreach (ProductCode::lookupVariants($norm) as $variant) {
+                $alt = CatalogProduct::query()->where('product_code', $variant)->first();
+                if ($alt !== null) {
+                    $catalog = $alt;
+                    break;
+                }
+            }
+        }
+
+        if ($catalog === null) {
+            return 'NOT_IN_CATALOG';
+        }
+
+        if ($catalog->product_image_id === null) {
+            return 'QUEUE_NO_IMAGE';
+        }
+
+        $catalog->loadMissing('image');
+        $embed = self::embedFromImage($catalog->image);
+
+        return $embed !== null ? 'HAS_IMAGE' : 'IMAGE_FILE_MISSING';
+    }
+
+    private static function fuzzyEmbedForCode(string $code): ?string
+    {
+        $needle = preg_replace('/\D/', '', $code) ?? '';
+        if (strlen($needle) < 8) {
+            return null;
+        }
+
+        $bestEmbed = null;
+        $bestScore = 0.0;
+
+        $products = CatalogProduct::query()
+            ->whereNotNull('product_image_id')
+            ->with('image')
+            ->get();
+
+        foreach ($products as $product) {
+            $hay = preg_replace('/\D/', '', $product->product_code) ?? '';
+            if ($hay === '') {
+                continue;
+            }
+
+            similar_text($needle, $hay, $pct);
+
+            if (strlen($needle) >= 9 && strlen($hay) >= 9 && substr($needle, -9) === substr($hay, -9)) {
+                $pct = max($pct, 90.0);
+            }
+
+            if ($pct > $bestScore && $pct >= 90.0) {
+                $embed = self::embedFromImage($product->image);
+                if ($embed !== null) {
+                    $bestScore = $pct;
+                    $bestEmbed = $embed;
+                }
+            }
+        }
+
+        return $bestEmbed;
     }
 
     /**
