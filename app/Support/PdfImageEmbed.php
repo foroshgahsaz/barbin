@@ -7,7 +7,7 @@ use Intervention\Image\Laravel\Facades\Image;
 final class PdfImageEmbed
 {
     /**
-     * مسیر مطلق مناسب برای تگ img در mPDF (ترجیح JPEG/PNG).
+     * مسیر مطلق JPEG کوچک‌شده برای embed در mPDF (کاهش حجم PDF).
      */
     public static function absoluteForMpdf(?string $relativePath): ?string
     {
@@ -20,12 +20,12 @@ final class PdfImageEmbed
             return null;
         }
 
-        return self::normalizeFormat($absolute);
+        return self::toCatalogJpeg($absolute, self::catalogMaxWidth(), self::catalogQuality());
     }
 
-  /**
-   * @param  list<string|null>  $relativeCandidates
-   */
+    /**
+     * @param  list<string|null>  $relativeCandidates
+     */
     public static function firstEmbedded(array $relativeCandidates): ?string
     {
         foreach ($relativeCandidates as $relative) {
@@ -38,36 +38,61 @@ final class PdfImageEmbed
         return null;
     }
 
-    private static function normalizeFormat(string $absolute): ?string
+    public static function logoForMpdf(string $absoluteSource): ?string
     {
-        $ext = strtolower(pathinfo($absolute, PATHINFO_EXTENSION));
-
-        if (in_array($ext, ['jpg', 'jpeg', 'png', 'gif'], true)) {
-            return $absolute;
+        if (! is_readable($absoluteSource)) {
+            return null;
         }
 
-        if ($ext === 'webp') {
-            return self::convertToJpeg($absolute);
-        }
+        $max = (int) config('barbin.pdf.catalog_logo_max_width', 320);
 
-        return is_readable($absolute) ? $absolute : null;
+        return self::toCatalogJpeg($absoluteSource, $max, 78);
     }
 
-    private static function convertToJpeg(string $sourceAbsolute): ?string
+    public static function catalogDisplayWidthPx(): int
+    {
+        return (int) round(self::catalogMaxWidth() * 0.48);
+    }
+
+    public static function catalogDisplayHeightPx(): int
+    {
+        return (int) round(self::catalogDisplayWidthPx() * 0.68);
+    }
+
+    private static function catalogMaxWidth(): int
+    {
+        return max(120, (int) config('barbin.pdf.catalog_image_max_width', 380));
+    }
+
+    private static function catalogQuality(): int
+    {
+        $q = (int) config('barbin.pdf.catalog_image_quality', 68);
+
+        return max(40, min(92, $q));
+    }
+
+    private static function toCatalogJpeg(string $sourceAbsolute, int $maxWidth, int $quality): ?string
     {
         $dir = MpdfTempDir::path();
         if (! is_dir($dir)) {
             @mkdir($dir, 0775, true);
         }
 
-        $target = $dir.'/pdf_embed_'.md5($sourceAbsolute).'.jpg';
+        $target = $dir.'/pdf_cat_'
+            .md5($sourceAbsolute.'|'.$maxWidth.'|'.$quality)
+            .'.jpg';
 
         if (is_file($target) && filemtime($target) >= filemtime($sourceAbsolute)) {
             return $target;
         }
 
         try {
-            Image::read($sourceAbsolute)->toJpeg(88)->save($target);
+            $image = Image::read($sourceAbsolute);
+            $w = $image->width();
+            if ($w > $maxWidth) {
+                $image->scaleDown(width: $maxWidth);
+            }
+            $image->toJpeg($quality)->save($target);
 
             return is_readable($target) ? $target : null;
         } catch (\Throwable) {
