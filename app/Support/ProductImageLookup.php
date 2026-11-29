@@ -5,12 +5,13 @@ namespace App\Support;
 use App\Models\CatalogProduct;
 use App\Models\ProductImage;
 use App\Models\ProductImageCode;
+use App\Models\SalesFileItem;
 
 final class ProductImageLookup
 {
     /**
      * @param  list<string>  $productCodes
-     * @return array<string, string> normalized_code => absolute path for mPDF
+     * @return array<string, string> normalized_code => absolute jpeg path for mPDF
      */
     public static function mapForCodes(array $productCodes): array
     {
@@ -27,22 +28,15 @@ final class ProductImageLookup
             return [];
         }
 
+        $byVariant = self::buildCatalogEmbedIndex();
+
         $map = [];
-
-        $catalog = CatalogProduct::query()
-            ->whereIn('product_code', $codes)
-            ->whereNotNull('product_image_id')
-            ->with('image')
-            ->get();
-
-        foreach ($catalog as $product) {
-            $code = ProductCode::normalize($product->product_code);
-            if ($code === null) {
-                continue;
-            }
-            $embed = self::embedFromImage($product->image);
-            if ($embed !== null) {
-                $map[$code] = $embed;
+        foreach ($codes as $code) {
+            foreach (ProductCode::lookupVariants($code) as $variant) {
+                if (isset($byVariant[$variant])) {
+                    $map[$code] = $byVariant[$variant];
+                    break;
+                }
             }
         }
 
@@ -65,25 +59,72 @@ final class ProductImageLookup
             }
         }
 
-        foreach ($missing as $code) {
+        return $map;
+    }
+
+    /**
+     * @param  iterable<int, SalesFileItem>  $items
+     * @return array<string, string>
+     */
+    public static function mapForSalesItems(iterable $items): array
+    {
+        $itemsList = $items instanceof \Traversable ? iterator_to_array($items) : (array) $items;
+        $codes = collect($itemsList)->pluck('product_code')->all();
+        $map = self::mapForCodes($codes);
+
+        foreach ($itemsList as $item) {
+            $code = ProductCode::normalize($item->product_code) ?? $item->product_code;
             if (isset($map[$code])) {
                 continue;
             }
-            $images = ProductImage::query()
-                ->where('is_active', true)
-                ->whereHas('codes', fn ($q) => $q->where('product_code', $code))
-                ->with('codes')
-                ->get();
-            foreach ($images as $image) {
-                $embed = self::embedFromImage($image);
-                if ($embed !== null) {
-                    $map[$code] = $embed;
-                    break;
-                }
+
+            $description = trim((string) ($item->description ?? ''));
+            if ($description === '') {
+                continue;
+            }
+
+            $catalog = CatalogProduct::query()
+                ->whereNotNull('product_image_id')
+                ->where('description', $description)
+                ->with('image')
+                ->first();
+
+            if ($catalog === null) {
+                continue;
+            }
+
+            $embed = self::embedFromImage($catalog->image);
+            if ($embed !== null) {
+                $map[$code] = $embed;
             }
         }
 
         return $map;
+    }
+
+    /**
+     * @return array<string, string> variant => absolute path
+     */
+    private static function buildCatalogEmbedIndex(): array
+    {
+        $index = [];
+
+        $catalog = CatalogProduct::query()
+            ->whereNotNull('product_image_id')
+            ->with('image')
+            ->get();
+
+        foreach ($catalog as $product) {
+            $embed = self::embedFromImage($product->image);
+            if ($embed === null) {
+                continue;
+            }
+            foreach (ProductCode::lookupVariants($product->product_code) as $variant) {
+                $index[$variant] ??= $embed;
+            }
+        }
+
+        return $index;
     }
 
     private static function embedFromImage(?ProductImage $image): ?string

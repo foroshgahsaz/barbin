@@ -25,9 +25,7 @@ class SalesPdfGenerator
 
         $branding = $this->branding();
         $items = SalesOutputFilter::filterItems($salesFile->items);
-        $imageMap = ProductImageLookup::mapForCodes(
-            collect($items)->pluck('product_code')->all(),
-        );
+        $imageMap = ProductImageLookup::mapForSalesItems($items);
 
         $html = view('pdf.sales-list', [
             'salesFile' => $salesFile,
@@ -71,7 +69,7 @@ class SalesPdfGenerator
     /**
      * @param  list<SalesFileItem>  $items
      * @param  array<string, string>  $imageMap
-     * @return list<list<array{path: ?string, title: string, stock: string, price: string}>>
+     * @return list<list<array{image_src: ?string, title: string, stock: string, price: string}>>
      */
     private function buildCardRows(array $items, array $imageMap): array
     {
@@ -86,8 +84,10 @@ class SalesPdfGenerator
                 ? JalaliDate::toPersianDigits(number_format((float) $item->price, 0))
                 : '—';
 
+            $absolute = $imageMap[$codeKey] ?? null;
+
             $cards[] = [
-                'path' => $imageMap[$codeKey] ?? null,
+                'image_src' => PdfImageEmbed::dataUriFromAbsolute($absolute),
                 'title' => $item->description ?: $item->product_code,
                 'stock' => JalaliDate::toPersianDigits($stock),
                 'price' => $price,
@@ -116,6 +116,7 @@ class SalesPdfGenerator
             'address' => SystemSetting::getValue('branding', 'address', ''),
             'logo_path' => $logoPath,
             'logo_absolute' => $logoAbsolute,
+            'logo_data_uri' => PdfImageEmbed::dataUriFromAbsolute($logoAbsolute),
         ];
     }
 

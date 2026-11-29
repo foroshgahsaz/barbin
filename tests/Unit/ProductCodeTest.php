@@ -23,4 +23,12 @@ class ProductCodeTest extends TestCase
         $this->assertNull(ProductCode::normalize(''));
         $this->assertNull(ProductCode::normalize(null));
     }
+
+    public function test_lookup_variants_padding(): void
+    {
+        $variants = ProductCode::lookupVariants('40503006006');
+
+        $this->assertContains('40503006006', $variants);
+        $this->assertContains('040503006006', $variants);
+    }
 }

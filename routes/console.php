@@ -231,7 +231,7 @@ Artisan::command('barbin:diagnose-pdf-images {salesFileId}', function (int $sale
     }
     $items = \App\Support\SalesOutputFilter::filterItems($file->items);
     $codes = collect($items)->pluck('product_code')->unique()->values();
-    $map = \App\Support\ProductImageLookup::mapForCodes($codes->all());
+    $map = \App\Support\ProductImageLookup::mapForSalesItems($items);
     $this->info('items in PDF: '.$codes->count());
     $this->info('images resolved: '.count($map));
     foreach ($codes->take(20) as $code) {
