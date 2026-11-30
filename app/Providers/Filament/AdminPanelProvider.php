@@ -2,11 +2,13 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Pages\Auth\Login;
 use App\Filament\Pages\BrandingSettingsPage;
 use App\Filament\Pages\ExecutiveAnalyticsPage;
 use App\Filament\Pages\LaravelLogViewerPage;
 use App\Filament\Pages\SmsSettingsPage;
 use App\Filament\Pages\WarehouseAnalyticsPage;
+use App\Filament\Resources\ApplicationErrorLogResource;
 use App\Filament\Resources\AuditLogResource;
 use App\Filament\Resources\CatalogProductResource;
 use App\Filament\Resources\CustomerGroupResource;
@@ -17,6 +19,7 @@ use App\Filament\Resources\InventorySnapshotResource;
 use App\Filament\Resources\MessengerResource;
 use App\Filament\Resources\PdfAccessTokenResource;
 use App\Filament\Resources\ProductImageQueueResource;
+use App\Filament\Resources\RoleResource;
 use App\Filament\Resources\SalesFileResource;
 use App\Filament\Resources\UserResource;
 use App\Filament\Widgets\BarbinStatsWidget;
@@ -47,7 +50,7 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
-            ->login()
+            ->login(Login::class)
             ->brandName('Barbin')
             ->font('Peyda', url: '/css/peyda-font.css', provider: LocalFontProvider::class)
             ->colors([
@@ -63,6 +66,8 @@ class AdminPanelProvider extends PanelProvider
                 ProductImageQueueResource::class,
                 DeliveryLogResource::class,
                 UserResource::class,
+                RoleResource::class,
+                ApplicationErrorLogResource::class,
                 MessengerResource::class,
                 AuditLogResource::class,
                 PdfAccessTokenResource::class,
