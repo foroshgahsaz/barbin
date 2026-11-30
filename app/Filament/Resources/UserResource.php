@@ -9,7 +9,7 @@ use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
-use Illuminate\Support\Facades\Hash;
+
 class UserResource extends Resource
 {
     protected static ?string $model = User::class;
@@ -34,14 +34,16 @@ class UserResource extends Resource
             Forms\Components\TextInput::make('password')
                 ->label('رمز')
                 ->password()
-                ->dehydrateStateUsing(fn ($state) => filled($state) ? Hash::make($state) : null)
+                ->revealable()
                 ->dehydrated(fn ($state) => filled($state))
-                ->required(fn (string $operation) => $operation === 'create'),
+                ->required(fn (string $operation) => $operation === 'create')
+                ->helperText('رمز یک‌بار هش می‌شود؛ پس از ذخیره دوباره وارد نکنید مگر برای تغییر.'),
             Forms\Components\Select::make('roles')
                 ->label('نقش')
                 ->relationship('roles', 'name')
                 ->multiple()
-                ->preload(),
+                ->preload()
+                ->required(),
             Forms\Components\Toggle::make('is_active')->label('فعال')->default(true),
             Forms\Components\Section::make('دسترسی اضافه اپراتور فروش')
                 ->schema([
@@ -64,7 +66,26 @@ class UserResource extends Resource
                 Tables\Columns\TextColumn::make('email')->label('ایمیل'),
                 Tables\Columns\TextColumn::make('roles.name')->label('نقش')->badge(),
                 Tables\Columns\IconColumn::make('is_active')->boolean()->label('فعال'),
+            ])
+            ->actions([
+                Tables\Actions\EditAction::make(),
+                Tables\Actions\DeleteAction::make(),
             ]);
+    }
+
+    public static function canCreate(): bool
+    {
+        return auth()->user()?->can('users.manage') ?? false;
+    }
+
+    public static function canEdit($record): bool
+    {
+        return auth()->user()?->can('users.manage') ?? false;
+    }
+
+    public static function canDelete($record): bool
+    {
+        return auth()->user()?->can('users.manage') ?? false;
     }
 
     public static function getPages(): array

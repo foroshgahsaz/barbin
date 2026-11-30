@@ -1,10 +1,14 @@
 <?php
 
 use App\Console\Commands\ResetAdminPasswordCommand;
+use App\Console\Commands\ResetUserPasswordCommand;
 use App\Services\Logs\AdminErrorLogger;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -14,25 +18,26 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withCommands([
         ResetAdminPasswordCommand::class,
+        ResetUserPasswordCommand::class,
     ])
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->trustProxies(at: '*');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->reportable(function (\Throwable $e): void {
+        $exceptions->reportable(function (Throwable $e): void {
             if (app()->runningUnitTests()) {
                 return;
             }
 
-            if ($e instanceof \Illuminate\Validation\ValidationException) {
+            if ($e instanceof ValidationException) {
                 return;
             }
 
-            if ($e instanceof \Illuminate\Auth\AuthenticationException) {
+            if ($e instanceof AuthenticationException) {
                 return;
             }
 
-            if ($e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface
+            if ($e instanceof HttpExceptionInterface
                 && $e->getStatusCode() < 500) {
                 return;
             }

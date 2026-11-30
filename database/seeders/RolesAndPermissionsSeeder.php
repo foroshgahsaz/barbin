@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Enums\RoleName;
 use App\Models\User;
+use App\Support\BarbinPermissions;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 use Spatie\Permission\Models\Permission;
@@ -16,27 +17,7 @@ class RolesAndPermissionsSeeder extends Seeder
     {
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
-        $permissions = [
-            'inventory.upload',
-            'inventory.confirm',
-            'inventory.view',
-            'inventory.history',
-            'sales.upload',
-            'sales.view_own',
-            'sales.view_all',
-            'sales.pdf',
-            'sales.notify',
-            'customers.manage_own',
-            'customers.manage_all',
-            'images.manage',
-            'reports.analytics',
-            'reports.warehouse_ops',
-            'reports.readonly_exec',
-            'settings.manage',
-            'sms.manage',
-            'messengers.manage',
-            'users.manage',
-        ];
+        $permissions = BarbinPermissions::names();
 
         foreach ($permissions as $permission) {
             Permission::query()->firstOrCreate([

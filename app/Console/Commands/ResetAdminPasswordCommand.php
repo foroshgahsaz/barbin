@@ -5,7 +5,6 @@ namespace App\Console\Commands;
 use App\Enums\RoleName;
 use App\Models\User;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Hash;
 
 class ResetAdminPasswordCommand extends Command
 {
@@ -24,7 +23,7 @@ class ResetAdminPasswordCommand extends Command
             ['email' => $email],
             [
                 'name' => 'مدیر کل',
-                'password' => Hash::make($password),
+                'password' => $password,
                 'is_active' => true,
             ],
         );
