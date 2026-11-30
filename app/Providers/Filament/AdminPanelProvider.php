@@ -2,23 +2,29 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Pages\Auth\Login;
 use App\Filament\Pages\BrandingSettingsPage;
-use App\Filament\Pages\SmsSettingsPage;
 use App\Filament\Pages\ExecutiveAnalyticsPage;
 use App\Filament\Pages\LaravelLogViewerPage;
+use App\Filament\Pages\SmsSettingsPage;
 use App\Filament\Pages\WarehouseAnalyticsPage;
-use App\Filament\Resources\PdfAccessTokenResource;
+use App\Filament\Resources\ApplicationErrorLogResource;
 use App\Filament\Resources\AuditLogResource;
+use App\Filament\Resources\CatalogProductResource;
 use App\Filament\Resources\CustomerGroupResource;
 use App\Filament\Resources\CustomerResource;
 use App\Filament\Resources\DeliveryLogResource;
 use App\Filament\Resources\InventoryImportBatchResource;
 use App\Filament\Resources\InventorySnapshotResource;
 use App\Filament\Resources\MessengerResource;
-use App\Filament\Resources\CatalogProductResource;
+use App\Filament\Resources\PdfAccessTokenResource;
 use App\Filament\Resources\ProductImageQueueResource;
+use App\Filament\Resources\RoleResource;
 use App\Filament\Resources\SalesFileResource;
 use App\Filament\Resources\UserResource;
+use App\Filament\Widgets\BarbinStatsWidget;
+use App\Filament\Widgets\ExecutiveSummaryWidget;
+use App\Filament\Widgets\RecentSalesFilesWidget;
 use Filament\FontProviders\LocalFontProvider;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -44,7 +50,7 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
-            ->login()
+            ->login(Login::class)
             ->brandName('Barbin')
             ->font('Peyda', url: '/css/peyda-font.css', provider: LocalFontProvider::class)
             ->colors([
@@ -60,6 +66,8 @@ class AdminPanelProvider extends PanelProvider
                 ProductImageQueueResource::class,
                 DeliveryLogResource::class,
                 UserResource::class,
+                RoleResource::class,
+                ApplicationErrorLogResource::class,
                 MessengerResource::class,
                 AuditLogResource::class,
                 PdfAccessTokenResource::class,
@@ -74,10 +82,9 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\\Filament\\Widgets')
             ->widgets([
-                \App\Filament\Widgets\BarbinStatsWidget::class,
-                \App\Filament\Widgets\RecentSalesFilesWidget::class,
-                \App\Filament\Widgets\ExecutiveSummaryWidget::class,
-                \App\Filament\Widgets\DeployVersionWidget::class,
+                BarbinStatsWidget::class,
+                RecentSalesFilesWidget::class,
+                ExecutiveSummaryWidget::class,
                 Widgets\AccountWidget::class,
             ])
             ->middleware([
