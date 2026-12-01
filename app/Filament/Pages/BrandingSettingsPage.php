@@ -66,6 +66,9 @@ class BrandingSettingsPage extends Page implements HasForms
                 ->helperText('بزرگ‌ترین لوگو بالای صفحه اول PDF'),
             Repeater::make('partner_logos_items')
                 ->label('لوگوهای نمایندگی / برندها')
+                ->extraAttributes([
+                    'class' => 'branding-partner-logos-repeater',
+                ])
                 ->schema([
                     BrandingFileUpload::make('logo')
                         ->label('تصویر لوگو')
