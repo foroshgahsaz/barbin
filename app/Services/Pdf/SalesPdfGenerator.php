@@ -5,15 +5,14 @@ namespace App\Services\Pdf;
 use App\Models\SalesFile;
 use App\Models\SalesFileItem;
 use App\Models\SystemSetting;
-use App\Support\JalaliDate;
 use App\Support\MediaPath;
 use App\Support\MpdfTempDir;
 use App\Support\PdfImageEmbed;
-use App\Support\ProductCode;
 use App\Support\ProductImageLookup;
 use App\Support\SalesOutputFilter;
-use App\Support\StoragePaths;
+use App\Support\SalesPdfCardGrouper;
 use App\Support\StockDisplay;
+use App\Support\StoragePaths;
 use Mpdf\HTMLParserMode;
 use Mpdf\Mpdf;
 use Mpdf\Output\Destination;
@@ -33,7 +32,8 @@ CSS;
         $branding = $this->branding();
         $items = SalesOutputFilter::filterItems($salesFile->items);
         $imageMap = ProductImageLookup::mapForSalesItems($items);
-        $cardRows = $this->buildCardRows($items, $imageMap);
+        $cards = SalesPdfCardGrouper::group($items, $imageMap);
+        $cardRows = array_chunk($cards, 2);
         $imgW = PdfImageEmbed::catalogDisplayWidthPx();
         $imgH = PdfImageEmbed::catalogDisplayHeightPx();
 
@@ -85,37 +85,6 @@ CSS;
         ]);
 
         return $relativePath;
-    }
-
-    /**
-     * @param  list<SalesFileItem>  $items
-     * @param  array<string, string>  $imageMap
-     * @return list<list<array{image_path: ?string, title: string, stock: string, price: string}>>
-     */
-    private function buildCardRows(array $items, array $imageMap): array
-    {
-        $cards = [];
-        foreach ($items as $item) {
-            $codeKey = ProductCode::normalize($item->product_code) ?? $item->product_code;
-            $stock = StockDisplay::quantityForDisplay(
-                $item->stock_quantity !== null ? (float) $item->stock_quantity : null,
-                $item->stock_status,
-            );
-            $price = $item->price !== null
-                ? JalaliDate::toPersianDigits(number_format((float) $item->price, 0))
-                : '—';
-
-            $absolute = $imageMap[$codeKey] ?? null;
-
-            $cards[] = [
-                'image_path' => $absolute,
-                'title' => $item->description ?: $item->product_code,
-                'stock' => JalaliDate::toPersianDigits($stock),
-                'price' => $price,
-            ];
-        }
-
-        return array_chunk($cards, 2);
     }
 
     private function branding(): array
