@@ -12,17 +12,21 @@
                     </td>
                 </tr>
                 <tr>
-                    <td align="center" style="text-align: center; font-weight: bold; font-size: 9.5pt; line-height: 1.45; padding: 6px 8px 4px; height: 46px; vertical-align: top;">
+                    <td align="center" style="text-align: center; font-weight: bold; font-size: 9.5pt; line-height: 1.45; padding: 6px 8px 4px; vertical-align: top;">
                         {{ $card['title'] }}
                     </td>
                 </tr>
                 <tr>
                     <td style="padding: 0 8px 8px;">
-                        <table width="100%" cellpadding="0" cellspacing="0">
-                            <tr>
-                                <td align="right" width="50%" style="font-size: 9.5pt; text-align: right;">موجودی: {{ $card['stock'] }}</td>
-                                <td align="left" width="50%" style="font-size: 9.5pt; text-align: left; direction: ltr;">قیمت: {{ $card['price'] }}</td>
-                            </tr>
+                        <table width="100%" cellpadding="3" cellspacing="0" style="font-size: 9pt;">
+                            @foreach($card['variants'] as $variant)
+                                <tr>
+                                    <td align="right" width="22%" style="text-align: right; font-weight: bold;">{{ $variant['pieces'] }}پارچه</td>
+                                    <td align="center" width="18%" style="text-align: center;">{{ $variant['persons'] }}نفره</td>
+                                    <td align="center" width="32%" style="text-align: center; direction: ltr;">{{ $variant['price'] }}</td>
+                                    <td align="left" width="28%" style="text-align: left;">موجودی: {{ $variant['stock'] }}</td>
+                                </tr>
+                            @endforeach
                         </table>
                     </td>
                 </tr>
