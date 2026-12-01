@@ -49,6 +49,17 @@ final class PdfImageEmbed
         return self::toCatalogJpeg($absoluteSource, $max, 78);
     }
 
+    public static function partnerLogoForMpdf(string $absoluteSource): ?string
+    {
+        if (! is_readable($absoluteSource)) {
+            return null;
+        }
+
+        $max = (int) config('barbin.pdf.partner_logo_max_width', 96);
+
+        return self::toCatalogJpeg($absoluteSource, $max, 72);
+    }
+
     public static function catalogDisplayWidthPx(): int
     {
         return (int) round(self::catalogMaxWidth() * 0.48);

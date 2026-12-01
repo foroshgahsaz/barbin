@@ -7,6 +7,7 @@ use App\Models\SalesFileItem;
 use App\Models\SystemSetting;
 use App\Support\MediaPath;
 use App\Support\MpdfTempDir;
+use App\Support\PdfBrandingLogos;
 use App\Support\PdfImageEmbed;
 use App\Support\ProductImageLookup;
 use App\Support\SalesOutputFilter;
@@ -106,6 +107,8 @@ CSS;
             'address' => SystemSetting::getValue('branding', 'address', ''),
             'logo_path' => $logoPath,
             'logo_absolute' => $logoAbsolute,
+            'partner_logos_absolute' => PdfBrandingLogos::partnerAbsolutesForMpdf(),
+            'partner_logos_per_row' => max(3, min(6, (int) config('barbin.pdf.partner_logos_per_row', 5))),
         ];
     }
 

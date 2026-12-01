@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Models\SystemSetting;
+use App\Support\PdfBrandingLogos;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Concerns\InteractsWithForms;
@@ -40,6 +41,9 @@ class BrandingSettingsPage extends Page implements HasForms
             'website' => SystemSetting::getValue('branding', 'website', ''),
             'address' => SystemSetting::getValue('branding', 'address', ''),
             'logo_path' => SystemSetting::getValue('branding', 'logo_path'),
+            'partner_logos' => PdfBrandingLogos::normalizePathList(
+                SystemSetting::getValue('branding', 'partner_logos', '[]'),
+            ),
         ]);
     }
 
@@ -50,7 +54,21 @@ class BrandingSettingsPage extends Page implements HasForms
             TextInput::make('phone')->label('تلفن'),
             TextInput::make('website')->label('وب‌سایت'),
             TextInput::make('address')->label('آدرس'),
-            FileUpload::make('logo_path')->label('لوگو')->image()->disk('public')->directory('branding'),
+            FileUpload::make('logo_path')
+                ->label('لوگوی اصلی (جلد PDF)')
+                ->image()
+                ->disk('public')
+                ->directory('branding')
+                ->helperText('بزرگ‌ترین لوگو بالای صفحه اول PDF'),
+            FileUpload::make('partner_logos')
+                ->label('لوگوهای نمایندگی / برندها')
+                ->image()
+                ->multiple()
+                ->reorderable()
+                ->maxFiles(20)
+                ->disk('public')
+                ->directory('branding/partners')
+                ->helperText('زیر لوگوی اصلی در شبکه منظم نمایش داده می‌شوند (تا ۲۰ لوگو)'),
         ])->statePath('data');
     }
 
@@ -61,6 +79,13 @@ class BrandingSettingsPage extends Page implements HasForms
             $val = is_array($state[$key] ?? null) ? ($state[$key][0] ?? null) : ($state[$key] ?? null);
             SystemSetting::putValue('branding', $key, $val);
         }
+
+        $partners = $state['partner_logos'] ?? [];
+        if (! is_array($partners)) {
+            $partners = [];
+        }
+        $partners = array_values(array_filter($partners, fn ($p) => filled($p)));
+        SystemSetting::putValue('branding', 'partner_logos', json_encode($partners, JSON_UNESCAPED_UNICODE));
         Notification::make()->title('ذخیره شد')->success()->send();
     }
 }
