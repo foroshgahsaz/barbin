@@ -36,8 +36,10 @@ Artisan::command('barbin:verify-deploy', function () {
     }
 
     $this->newLine();
+    $this->line('Barbin release: '.($report['release'] ?? 'unknown'));
     $this->line($report['expected_merge']);
     $this->line('فونت: '.$report['urls']['peyda_font']);
+    $this->line('JSON: '.($report['urls']['deploy_status'] ?? url('/deploy-status')));
     $this->line('Permissions in DB: '.Permission::count());
 
     if (is_file(base_path('.git/HEAD'))) {
