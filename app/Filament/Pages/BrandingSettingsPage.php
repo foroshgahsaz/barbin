@@ -2,9 +2,10 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Forms\BrandingFileUpload;
 use App\Models\SystemSetting;
 use App\Support\PdfBrandingLogos;
-use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
@@ -35,14 +36,19 @@ class BrandingSettingsPage extends Page implements HasForms
 
     public function mount(): void
     {
+        $partnerPaths = PdfBrandingLogos::normalizePathList(
+            SystemSetting::getValue('branding', 'partner_logos', '[]'),
+        );
+
         $this->form->fill([
             'company_name' => SystemSetting::getValue('branding', 'company_name', config('app.name')),
             'phone' => SystemSetting::getValue('branding', 'phone', ''),
             'website' => SystemSetting::getValue('branding', 'website', ''),
             'address' => SystemSetting::getValue('branding', 'address', ''),
             'logo_path' => SystemSetting::getValue('branding', 'logo_path'),
-            'partner_logos' => PdfBrandingLogos::normalizePathList(
-                SystemSetting::getValue('branding', 'partner_logos', '[]'),
+            'partner_logos_items' => array_map(
+                static fn (string $path): array => ['logo' => $path],
+                $partnerPaths,
             ),
         ]);
     }
@@ -54,21 +60,32 @@ class BrandingSettingsPage extends Page implements HasForms
             TextInput::make('phone')->label('تلفن'),
             TextInput::make('website')->label('وب‌سایت'),
             TextInput::make('address')->label('آدرس'),
-            FileUpload::make('logo_path')
+            BrandingFileUpload::make('logo_path')
                 ->label('لوگوی اصلی (جلد PDF)')
-                ->image()
-                ->disk('public')
                 ->directory('branding')
                 ->helperText('بزرگ‌ترین لوگو بالای صفحه اول PDF'),
-            FileUpload::make('partner_logos')
+            Repeater::make('partner_logos_items')
                 ->label('لوگوهای نمایندگی / برندها')
-                ->image()
-                ->multiple()
-                ->reorderable()
-                ->maxFiles(20)
-                ->disk('public')
-                ->directory('branding/partners')
-                ->helperText('زیر لوگوی اصلی در شبکه منظم نمایش داده می‌شوند (تا ۲۰ لوگو)'),
+                ->schema([
+                    BrandingFileUpload::make('logo')
+                        ->label('تصویر لوگو')
+                        ->directory('branding/partners')
+                        ->required(),
+                ])
+                ->addActionLabel('افزودن بعدی')
+                ->reorderableWithButtons()
+                ->collapsible()
+                ->itemLabel(function (array $state): string {
+                    $logo = $state['logo'] ?? null;
+                    if (is_array($logo)) {
+                        $logo = $logo[0] ?? null;
+                    }
+
+                    return filled($logo) ? basename((string) $logo) : 'لوگوی جدید';
+                })
+                ->defaultItems(0)
+                ->maxItems(20)
+                ->helperText('با «افزودن بعدی» هر لوگو را جدا آپلود کنید — زیر لوگوی اصلی در PDF'),
         ])->statePath('data');
     }
 
@@ -80,12 +97,26 @@ class BrandingSettingsPage extends Page implements HasForms
             SystemSetting::putValue('branding', $key, $val);
         }
 
-        $partners = $state['partner_logos'] ?? [];
-        if (! is_array($partners)) {
-            $partners = [];
+        $partners = [];
+        foreach ($state['partner_logos_items'] ?? [] as $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+            $logo = $row['logo'] ?? null;
+            if (is_array($logo)) {
+                $logo = $logo[0] ?? null;
+            }
+            if (filled($logo)) {
+                $partners[] = (string) $logo;
+            }
         }
-        $partners = array_values(array_filter($partners, fn ($p) => filled($p)));
-        SystemSetting::putValue('branding', 'partner_logos', json_encode($partners, JSON_UNESCAPED_UNICODE));
+
+        SystemSetting::putValue(
+            'branding',
+            'partner_logos',
+            json_encode(array_values(array_unique($partners)), JSON_UNESCAPED_UNICODE),
+        );
+
         Notification::make()->title('ذخیره شد')->success()->send();
     }
 }

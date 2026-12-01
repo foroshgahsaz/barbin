@@ -4,7 +4,7 @@ return [
     /*
     | بعد از هر دیپلوی این مقدار عوض می‌شود — با barbin:verify-deploy یا /deploy-status چک کنید.
     */
-    'release' => '2026-12-02-pdf-multi-logo',
+    'release' => '2026-12-02-pdf-logo-2x-preview',
 
     'files_disk' => env('BARBIN_FILES_DISK', 'barbin'),
     'inventory' => [
@@ -25,9 +25,11 @@ return [
         'font_family' => 'vazirmatn',
         'catalog_image_max_width' => (int) env('BARBIN_PDF_IMAGE_WIDTH', 380),
         'catalog_image_quality' => (int) env('BARBIN_PDF_IMAGE_QUALITY', 68),
-        'catalog_logo_max_width' => (int) env('BARBIN_PDF_LOGO_WIDTH', 320),
-        'partner_logo_max_width' => (int) env('BARBIN_PDF_PARTNER_LOGO_WIDTH', 96),
-        'partner_logos_per_row' => (int) env('BARBIN_PDF_PARTNER_LOGOS_PER_ROW', 5),
+        'catalog_logo_max_width' => (int) env('BARBIN_PDF_LOGO_WIDTH', 640),
+        'partner_logo_max_width' => (int) env('BARBIN_PDF_PARTNER_LOGO_WIDTH', 192),
+        'partner_logos_per_row' => (int) env('BARBIN_PDF_PARTNER_LOGOS_PER_ROW', 4),
+        'cover_main_logo_width' => (int) env('BARBIN_PDF_COVER_MAIN_LOGO_WIDTH', 280),
+        'cover_partner_logo_width' => (int) env('BARBIN_PDF_COVER_PARTNER_LOGO_WIDTH', 104),
     ],
     'sales_output' => [
         'min_stock_quantity' => (int) env('BARBIN_SALES_MIN_STOCK', 5),

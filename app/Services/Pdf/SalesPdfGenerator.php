@@ -108,7 +108,9 @@ CSS;
             'logo_path' => $logoPath,
             'logo_absolute' => $logoAbsolute,
             'partner_logos_absolute' => PdfBrandingLogos::partnerAbsolutesForMpdf(),
-            'partner_logos_per_row' => max(3, min(6, (int) config('barbin.pdf.partner_logos_per_row', 5))),
+            'partner_logos_per_row' => max(3, min(6, (int) config('barbin.pdf.partner_logos_per_row', 4))),
+            'cover_main_logo_width' => (int) config('barbin.pdf.cover_main_logo_width', 280),
+            'cover_partner_logo_width' => (int) config('barbin.pdf.cover_partner_logo_width', 104),
         ];
     }
 
