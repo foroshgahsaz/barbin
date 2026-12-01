@@ -3,7 +3,8 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "build": "vite build",
+        "build": "node -e \"console.log('Skip Vite on deploy: Filament assets live in public/');\"",
+        "build:vite": "vite build",
         "dev": "vite"
     },
     "devDependencies": {

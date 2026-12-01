@@ -113,6 +113,12 @@ SESSION_SECURE_COOKIE=true
 SESSION_SAME_SITE=lax
 ```
 
+## خطای Runflare: `Cannot find module @rollup/rollup-linux-x64-gnu` هنگام build
+
+Runflare در Docker اجرای `npm run build` را می‌زند. برای MVP، UI ادمین از فایل‌های ازپیش‌منتشر Filament در `public/` استفاده می‌کند؛ اسکریپت `build` در `package.json` عمداً Vite را اجرا نمی‌کند تا image ساخته شود.
+
+اگر خودتان فرانت سفارشی با Vite می‌سازید: `npm run build:vite` لوکال بزنید و خروجی را commit کنید، یا در Runflare build بدون npm تنظیم کنید.
+
 Document root باید `public/` باشد. در مرورگر Network تب کنید: `livewire/livewire.js` یا **`/vendor/livewire/livewire.js`** باید **200** باشد.
 
 روی هر deploy / پاد حتماً (یا فایل‌ها از Git باشند):
