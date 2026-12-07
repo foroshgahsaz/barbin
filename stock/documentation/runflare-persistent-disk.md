@@ -48,6 +48,34 @@ php artisan config:cache
 - `inventory-uploads/`
 - `product-images/`
 
+## خطای 403 روی `/storage/product-images/...`
+
+اگر لینک تصویر در مرورگر **403 Forbidden** می‌دهد (نه 404):
+
+1. **معمولاً مجوز فایل/پوشه است** — Nginx فایل را مستقیم از `public/storage/...` می‌خواند؛ اگر مالک `root` باشد یا mode مثل `600` باشد، کاربر وب (`www-data`) اجازه ندارد → **403**.
+2. **بعد از deploy یا `php artisan` با root** همین اتفاق رایج است — بدون `chown www-data` بعدش.
+3. **404** یعنی فایل اصلاً زیر `storage/app/public/product-images/` نیست (شاید فقط روی دیسک `barbin` مانده) → `barbin:publish-product-images`.
+
+روی پاد برای همان فایل:
+
+```bash
+cd /var/www
+php artisan barbin:verify-media product-images/4/43c28c88-7f0c-49d1-86d3-baa46e6be463.jpg
+ls -la storage/app/public/product-images/4/43c28c88-7f0c-49d1-86d3-baa46e6be463.jpg
+```
+
+اگر `web readable: no` بود:
+
+```bash
+php artisan barbin:storage-repair   # فقط با root
+# یا:
+chown -R www-data:www-data /var/www/storage
+chmod -R ug+rwx /var/www/storage
+php artisan barbin:ensure-storage
+```
+
+**بارگذاری Livewire** اول به `product-images-uploads/` روی دیسک `barbin` می‌رود؛ اگر آن پوشه برای `www-data` قابل نوشتن نباشد، آپلود در ادمین خطا می‌دهد — همان `storage-diagnose` / `storage-repair`.
+
 ## خطایابی (مرحله‌به‌مرحله در ترمینال پاد)
 
 ```bash

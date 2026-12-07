@@ -51,6 +51,103 @@ final class StorageDiagnostics
         ];
     }
 
+    /**
+     * @return array<string, mixed>
+     */
+    public static function inspectMediaRelativePath(string $relativePath): array
+    {
+        $relativePath = ltrim(str_replace('\\', '/', $relativePath), '/');
+        $absolute = MediaPath::absolute($relativePath);
+        $viaSymlink = public_path('storage/'.$relativePath);
+
+        $stat = null;
+        $owner = null;
+        $perms = null;
+        $isReadablePhp = false;
+
+        if ($absolute !== null && (is_file($absolute) || is_dir($absolute))) {
+            $isReadablePhp = is_readable($absolute);
+            $perms = substr(sprintf('%o', @fileperms($absolute)), -4);
+            if (function_exists('posix_getpwuid')) {
+                $raw = @stat($absolute);
+                if ($raw !== false) {
+                    $stat = $raw;
+                    $pw = posix_getpwuid($raw['uid']);
+                    $owner = $pw['name'] ?? (string) $raw['uid'];
+                }
+            }
+        }
+
+        $webUser = self::webPhpUser();
+        $webReadable = self::pathReadableAsUser($absolute, $webUser);
+
+        return [
+            'relative' => $relativePath,
+            'absolute' => $absolute,
+            'exists' => $absolute !== null && is_file($absolute),
+            'php_readable' => $isReadablePhp,
+            'web_user' => $webUser,
+            'web_readable' => $webReadable,
+            'owner' => $owner,
+            'perms' => $perms,
+            'browser_url' => MediaPath::browserUrl($relativePath),
+            'public_url' => MediaPath::publicUrl($relativePath),
+            'symlink_file_path' => $viaSymlink,
+            'symlink_exists' => is_file($viaSymlink) || is_link($viaSymlink),
+            'hint_403' => (! $webReadable && $absolute !== null && is_file($absolute))
+                ? 'فایل هست ولی کاربر وب (اغلب www-data) نمی‌تواند بخواند → php artisan barbin:storage-repair'
+                : null,
+            'hint_404' => ($absolute === null)
+                ? 'فایل روی دیسک public نیست → barbin:publish-product-images یا بارگذاری مجدد'
+                : null,
+        ];
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function formatMediaInspect(array $info): array
+    {
+        $lines = [
+            'relative: '.$info['relative'],
+            'absolute: '.($info['absolute'] ?? '—'),
+            'exists: '.(! empty($info['exists']) ? 'yes' : 'no'),
+            'php readable: '.(! empty($info['php_readable']) ? 'yes' : 'no'),
+            'web user: '.$info['web_user'],
+            'web readable: '.(! empty($info['web_readable']) ? 'yes' : 'no'),
+            'owner: '.($info['owner'] ?? '—'),
+            'perms: '.($info['perms'] ?? '—'),
+            'browser URL: '.($info['browser_url'] ?? '—'),
+            'via public/storage: '.($info['symlink_file_path'] ?? '—'),
+        ];
+        if (! empty($info['hint_403'])) {
+            $lines[] = '→ '.$info['hint_403'];
+        }
+        if (! empty($info['hint_404'])) {
+            $lines[] = '→ '.$info['hint_404'];
+        }
+
+        return $lines;
+    }
+
+    private static function pathReadableAsUser(?string $absolute, string $user): bool
+    {
+        if ($absolute === null || ! is_file($absolute)) {
+            return false;
+        }
+        if ($user === 'unknown' || $user === '') {
+            return is_readable($absolute);
+        }
+        $cmd = 'test -r '.escapeshellarg($absolute);
+        if ($user !== 'root') {
+            $cmd = 'su -s /bin/sh '.escapeshellarg($user).' -c '.escapeshellarg($cmd);
+        }
+        $code = 1;
+        @exec($cmd.' 2>/dev/null', $out, $code);
+
+        return $code === 0;
+    }
+
     public static function formatForConsole(array $report): string
     {
         $lines = [];
