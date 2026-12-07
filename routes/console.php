@@ -283,10 +283,24 @@ Artisan::command('barbin:diagnose-pdf-images {salesFileId}', function (int $sale
     return 0;
 })->purpose('خطایابی تصاویر PDF برای یک فایل فروش');
 
-Artisan::command('barbin:verify-media', function () {
+Artisan::command('barbin:verify-media {path?}', function (?string $path = null) {
     $this->info('APP_URL: '.config('app.url'));
     $this->info('public root: '.config('filesystems.disks.public.root'));
     $this->line('symlink: '.(is_link(public_path('storage')) ? 'OK '.readlink(public_path('storage')) : 'MISSING'));
+
+    if (filled($path)) {
+        $path = ltrim(str_replace('\\', '/', $path), '/');
+        if (str_starts_with($path, '/storage/')) {
+            $path = ltrim(substr($path, strlen('/storage/')), '/');
+        }
+        $info = StorageDiagnostics::inspectMediaRelativePath($path);
+        foreach (StorageDiagnostics::formatMediaInspect($info) as $line) {
+            $this->line($line);
+        }
+
+        return (! empty($info['exists']) && ! empty($info['web_readable'])) ? 0 : 1;
+    }
+
     $sample = CatalogProduct::query()->whereNotNull('product_image_id')->with('image')->first();
     if ($sample === null) {
         $this->warn('هیچ محصولی با تصویر نیست.');
