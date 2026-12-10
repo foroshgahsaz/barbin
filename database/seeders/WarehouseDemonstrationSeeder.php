@@ -221,7 +221,7 @@ class WarehouseDemonstrationSeeder extends Seeder
                 'quantity_scanned' => 2,
             ]);
 
-            foreach (['BRB-VR-DEMO0501-N', 'BRB-VR-DEMO0502-N'] as $serial) {
+            foreach (['BRB-VR-DEMO0501-01-N', 'BRB-VR-DEMO0501-02-N'] as $serial) {
                 $unit = CartonUnit::query()->where('serial', $serial)->firstOrFail();
                 $unit->update([
                     'status' => CartonUnitStatus::Shipped,
@@ -239,7 +239,7 @@ class WarehouseDemonstrationSeeder extends Seeder
                 ]);
             }
 
-            $warrantyUnit = CartonUnit::query()->where('serial', 'BRB-VR-DEMO0501-N')->firstOrFail();
+            $warrantyUnit = CartonUnit::query()->where('serial', 'BRB-VR-DEMO0501-01-N')->firstOrFail();
             $warrantyUnit->update([
                 'warranty_code' => 'WR-DEMO-000001',
                 'warranty_customer_mobile' => '09121234567',
