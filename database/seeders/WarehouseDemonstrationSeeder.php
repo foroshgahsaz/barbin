@@ -38,9 +38,9 @@ class WarehouseDemonstrationSeeder extends Seeder
     public static array $sampleSerials = [
         'BRB-VR-DEMO0001-S',
         'BRB-VR-DEMO0001-L',
-        'BRB-CN-DEMO0001-S',
-        'BRB-VR-DEMO0501-N',
-        'BRB-VR-DEMO0502-N',
+        'BRB-VR-DEMO0002-S',
+        'BRB-VR-DEMO0501-01-N',
+        'BRB-VR-DEMO0501-02-N',
     ];
 
     public function run(): void
