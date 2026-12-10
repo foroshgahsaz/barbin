@@ -30,6 +30,8 @@ class RolesAndPermissionsSeeder extends Seeder
             RoleName::SuperAdmin->value => $permissions,
             RoleName::WarehouseManager->value => [
                 'inventory.upload', 'inventory.confirm', 'inventory.view', 'inventory.history', 'reports.warehouse_ops',
+                'warehouse.manage', 'warehouse.labels', 'warehouse.outbound', 'warehouse.finance_import',
+                'warehouse.reconcile', 'warehouse.scan', 'warehouse.settings',
             ],
             RoleName::SalesManager->value => [
                 'sales.upload', 'sales.view_own', 'sales.pdf', 'sales.notify', 'customers.manage_own', 'images.manage',

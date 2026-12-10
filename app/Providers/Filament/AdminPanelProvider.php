@@ -7,7 +7,15 @@ use App\Filament\Pages\BrandingSettingsPage;
 use App\Filament\Pages\ExecutiveAnalyticsPage;
 use App\Filament\Pages\LaravelLogViewerPage;
 use App\Filament\Pages\SmsSettingsPage;
+use App\Filament\Pages\BarcodeLabelSettingsPage;
 use App\Filament\Pages\WarehouseAnalyticsPage;
+use App\Filament\Pages\WarehouseCartonScanPage;
+use App\Filament\Pages\WarehouseVarianceReportPage;
+use App\Filament\Resources\CatalogProductPackingResource;
+use App\Filament\Resources\FinanceInventoryImportResource;
+use App\Filament\Resources\WarehouseInboundReceiptResource;
+use App\Filament\Resources\WarehouseOutboundReceiptResource;
+use App\Filament\Resources\WarehouseResource;
 use App\Filament\Resources\ApplicationErrorLogResource;
 use App\Filament\Resources\AuditLogResource;
 use App\Filament\Resources\CatalogProductResource;
@@ -71,6 +79,11 @@ class AdminPanelProvider extends PanelProvider
                 MessengerResource::class,
                 AuditLogResource::class,
                 PdfAccessTokenResource::class,
+                WarehouseResource::class,
+                CatalogProductPackingResource::class,
+                FinanceInventoryImportResource::class,
+                WarehouseInboundReceiptResource::class,
+                WarehouseOutboundReceiptResource::class,
             ])
             ->pages([
                 Pages\Dashboard::class,
@@ -79,6 +92,9 @@ class AdminPanelProvider extends PanelProvider
                 WarehouseAnalyticsPage::class,
                 ExecutiveAnalyticsPage::class,
                 LaravelLogViewerPage::class,
+                WarehouseCartonScanPage::class,
+                WarehouseVarianceReportPage::class,
+                BarcodeLabelSettingsPage::class,
             ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\\Filament\\Widgets')
             ->widgets([

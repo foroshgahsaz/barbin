@@ -1,0 +1,92 @@
+<?php
+
+namespace App\Filament\Resources\WarehouseInboundReceiptResource\RelationManagers;
+
+use App\Enums\CartonHalfRole;
+use App\Models\CatalogProduct;
+use App\Services\Warehouse\CartonLabelPrintService;
+use Filament\Forms;
+use Filament\Forms\Form;
+use Filament\Notifications\Notification;
+use Filament\Resources\RelationManagers\RelationManager;
+use Filament\Tables;
+use Filament\Tables\Table;
+
+class LinesRelationManager extends RelationManager
+{
+    protected static string $relationship = 'lines';
+
+    protected static ?string $title = 'ردیف‌های کالا';
+
+    public function form(Form $form): Form
+    {
+        return $form->schema([
+            Forms\Components\TextInput::make('product_code')
+                ->label('کد کالا')
+                ->required()
+                ->maxLength(64)
+                ->live(onBlur: true)
+                ->afterStateUpdated(function ($state, Forms\Set $set): void {
+                    if (! filled($state)) {
+                        return;
+                    }
+                    $desc = CatalogProduct::query()->where('product_code', $state)->value('description');
+                    if ($desc) {
+                        $set('description', $desc);
+                    }
+                }),
+            Forms\Components\TextInput::make('description')->label('شرح')->maxLength(255),
+            Forms\Components\TextInput::make('quantity')
+                ->label('تعداد (هر نیمه / تک کارتن)')
+                ->numeric()
+                ->minValue(1)
+                ->required(),
+        ]);
+    }
+
+    public function table(Table $table): Table
+    {
+        return $table
+            ->columns([
+                Tables\Columns\TextColumn::make('product_code')->label('کد'),
+                Tables\Columns\TextColumn::make('description')->label('شرح')->wrap(),
+                Tables\Columns\TextColumn::make('quantity')->label('تعداد'),
+                Tables\Columns\TextColumn::make('labels_small_printed')->label('چاپ کوچک'),
+                Tables\Columns\TextColumn::make('labels_large_printed')->label('چاپ بزرگ'),
+                Tables\Columns\TextColumn::make('labels_single_printed')->label('چاپ تک'),
+            ])
+            ->headerActions([
+                Tables\Actions\CreateAction::make(),
+            ])
+            ->actions([
+                Tables\Actions\Action::make('print_small')
+                    ->label('چاپ کوچک')
+                    ->action(fn ($record) => $this->print($record, CartonHalfRole::Small)),
+                Tables\Actions\Action::make('print_large')
+                    ->label('چاپ بزرگ')
+                    ->action(fn ($record) => $this->print($record, CartonHalfRole::Large)),
+                Tables\Actions\Action::make('print_single')
+                    ->label('چاپ تک')
+                    ->action(fn ($record) => $this->print($record, CartonHalfRole::Single)),
+                Tables\Actions\EditAction::make(),
+                Tables\Actions\DeleteAction::make(),
+            ]);
+    }
+
+    private function print($record, CartonHalfRole $role): void
+    {
+        try {
+            $result = app(CartonLabelPrintService::class)->printForInboundLine(
+                $record,
+                auth()->user(),
+                $role,
+                (int) $record->quantity,
+            );
+            $url = route('warehouse.labels.pdf', ['token' => encrypt($result['relative'])]);
+            $this->js("window.open('{$url}', '_blank')");
+            Notification::make()->title('PDF چاپ')->body("تعداد: {$result['count']}")->success()->send();
+        } catch (\Throwable $e) {
+            Notification::make()->title('خطا')->body($e->getMessage())->danger()->send();
+        }
+    }
+}
