@@ -11,8 +11,17 @@ composer install --optimize-autoloader
 php artisan migrate --force
 php artisan db:seed --class=WarehouseSeeder
 php artisan barbin:sync-permissions
+php artisan barbin:warehouse-demo-seed
 php artisan optimize:clear
 php artisan config:cache
+```
+
+دمو کامل انبار (حواله، لیبل، انتقال، خروج، گارانتی نمونه):
+
+```bash
+php artisan barbin:warehouse-demo-seed
+# بازنشانی دمو:
+php artisan barbin:warehouse-demo-seed --fresh
 ```
 
 اگر `Target class [WarehouseSeeder] does not exist` → کد روی پاد قدیمی است؛ redeploy کنید.
@@ -32,10 +41,19 @@ php artisan config:cache
 1. **حواله ورود** — انبار مرکزی، خطوط کد + تعداد (۸۰ = ۸۰ برچسب کوچک و ۸۰ برچسب بزرگ).
 2. از ردیف حواله دکمه چاپ کوچک/بزرگ/تک.
 
+## انتقال بین انبار
+
+1. **انتقال بین انبار** — انبار مبدأ و مقصد + خطوط (کد و تعداد کارتن).
+2. **اسکن انتقال** — هر اسکن، `warehouse_id` کارتن عوض می‌شود و رویداد «انتقال» در تاریخچه ثبت می‌شود.
+
 ## خروج
 
 1. **حواله خروج** + خطوط (کد و تعداد کارتن).
 2. **اسکن خروج** — اسکن هر سریال؛ موجودی عملیاتی کم می‌شود.
+
+## گارانتی (MVP)
+
+پس از خروج کارتن (`shipped`)، در صفحه **اسکن کارتن** با دسترسی `warehouse.warranty` می‌توان گارانتی را فعال کرد (کد `WR-...` و ثبت رویداد). اتصال به سامانه خدمات در فاز بعد.
 
 ## مغایرت
 

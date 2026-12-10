@@ -22,6 +22,9 @@ class CartonUnit extends Model
         'warehouse_outbound_receipt_id',
         'received_at',
         'shipped_at',
+        'warranty_code',
+        'warranty_customer_mobile',
+        'warranty_activated_at',
     ];
 
     protected function casts(): array
@@ -31,6 +34,7 @@ class CartonUnit extends Model
             'status' => CartonUnitStatus::class,
             'received_at' => 'datetime',
             'shipped_at' => 'datetime',
+            'warranty_activated_at' => 'datetime',
         ];
     }
 

@@ -87,6 +87,24 @@ Artisan::command('barbin:warehouse-bootstrap', function () {
     return 0;
 })->purpose('سید انبارها + همگام‌سازی دسترسی‌های ماژول بارکد');
 
+Artisan::command('barbin:warehouse-demo-seed {--fresh : حذف داده دمو قبلی و seed مجدد}', function () {
+    if (! \Illuminate\Support\Facades\Schema::hasTable('carton_units')) {
+        $this->error('ماژول بارکد migrate نشده — php artisan migrate --force');
+
+        return 1;
+    }
+
+    if ($this->option('fresh')) {
+        \Database\Seeders\WarehouseDemonstrationSeeder::purgeDemoData();
+        $this->info('داده دمو انبار پاک شد.');
+    }
+
+    $this->call('db:seed', ['--class' => 'Database\\Seeders\\WarehouseDemonstrationSeeder', '--force' => true]);
+    $this->call('barbin:sync-permissions');
+
+    return 0;
+})->purpose('سیدر کامل دمو بارکد انبار (موجودی، حواله، انتقال، خروج، گارانتی، PDF نمونه)');
+
 Artisan::command('barbin:seed-demo {--force : بدون تأیید}', function () {
     if (! $this->option('force') && ! $this->confirm('داده دمو ~۳ ماه اضافه می‌شود (بدون حذف داده فعلی). ادامه؟', true)) {
         return 1;
