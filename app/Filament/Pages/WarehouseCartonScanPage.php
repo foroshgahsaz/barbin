@@ -1,0 +1,61 @@
+<?php
+
+namespace App\Filament\Pages;
+
+use App\Services\Warehouse\CartonScanLookupService;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Concerns\InteractsWithForms;
+use Filament\Forms\Contracts\HasForms;
+use Filament\Forms\Form;
+use Filament\Pages\Page;
+
+class WarehouseCartonScanPage extends Page implements HasForms
+{
+    use InteractsWithForms;
+
+    protected static ?string $navigationIcon = 'heroicon-o-qr-code';
+
+    protected static string $view = 'filament.pages.warehouse-carton-scan';
+
+    protected static ?string $navigationLabel = 'اسکن کارتن';
+
+    protected static ?string $title = 'اسکن واحد کارتن';
+
+    protected static ?string $navigationGroup = 'بارکد انبار';
+
+    protected static ?int $navigationSort = 6;
+
+    public ?string $serial = '';
+
+    /** @var array<string, mixed>|null */
+    public ?array $result = null;
+
+    public ?string $error = null;
+
+    public static function canAccess(): bool
+    {
+        return auth()->user()?->can('warehouse.scan') ?? false;
+    }
+
+    public function form(Form $form): Form
+    {
+        return $form->schema([
+            TextInput::make('serial')
+                ->label('سریال / بارکد')
+                ->required()
+                ->extraInputAttributes(['autofocus' => true, 'class' => 'font-mono text-lg']),
+        ]);
+    }
+
+    public function lookup(): void
+    {
+        $this->error = null;
+        $this->result = null;
+        $data = $this->form->getState();
+        try {
+            $this->result = app(CartonScanLookupService::class)->bySerial((string) $data['serial']);
+        } catch (\Throwable $e) {
+            $this->error = $e->getMessage();
+        }
+    }
+}

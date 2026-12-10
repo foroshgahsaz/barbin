@@ -1,0 +1,56 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\CartonHalfRole;
+use App\Enums\CartonUnitStatus;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class CartonUnit extends Model
+{
+    protected $fillable = [
+        'serial',
+        'product_code',
+        'half_role',
+        'warehouse_id',
+        'status',
+        'finance_inventory_import_id',
+        'warehouse_inbound_receipt_id',
+        'warehouse_inbound_line_id',
+        'warehouse_outbound_receipt_id',
+        'received_at',
+        'shipped_at',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'half_role' => CartonHalfRole::class,
+            'status' => CartonUnitStatus::class,
+            'received_at' => 'datetime',
+            'shipped_at' => 'datetime',
+        ];
+    }
+
+    public function warehouse(): BelongsTo
+    {
+        return $this->belongsTo(Warehouse::class);
+    }
+
+    public function events(): HasMany
+    {
+        return $this->hasMany(CartonUnitEvent::class)->orderByDesc('occurred_at');
+    }
+
+    public function inboundReceipt(): BelongsTo
+    {
+        return $this->belongsTo(WarehouseInboundReceipt::class, 'warehouse_inbound_receipt_id');
+    }
+
+    public function outboundReceipt(): BelongsTo
+    {
+        return $this->belongsTo(WarehouseOutboundReceipt::class, 'warehouse_outbound_receipt_id');
+    }
+}

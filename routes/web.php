@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\SecurePdfController;
+use App\Http\Controllers\WarehouseLabelPdfController;
 use App\Support\DeployProbe;
 use App\Support\MediaPath;
 use Illuminate\Support\Facades\Route;
@@ -14,6 +15,10 @@ Route::get('/', function () {
 });
 
 Route::get('/pdf/{token}', [SecurePdfController::class, 'show'])->name('pdf.secure');
+
+Route::middleware(['web', 'auth'])->group(function () {
+    Route::get('/warehouse/labels/{token}', WarehouseLabelPdfController::class)->name('warehouse.labels.pdf');
+});
 
 Route::get('/storage/{path}', function (string $path) {
     $path = ltrim(str_replace('\\', '/', $path), '/');
