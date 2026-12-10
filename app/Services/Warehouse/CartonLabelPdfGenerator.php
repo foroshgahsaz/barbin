@@ -4,6 +4,7 @@ namespace App\Services\Warehouse;
 
 use App\Enums\CartonHalfRole;
 use App\Models\CatalogProduct;
+use App\Support\MpdfTempDir;
 use App\Support\StoragePaths;
 use Mpdf\Mpdf;
 use Picqer\Barcode\BarcodeGeneratorPNG;
