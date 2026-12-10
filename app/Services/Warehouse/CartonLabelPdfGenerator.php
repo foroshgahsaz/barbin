@@ -5,7 +5,7 @@ namespace App\Services\Warehouse;
 use App\Enums\CartonHalfRole;
 use App\Models\CatalogProduct;
 use App\Support\MpdfTempDir;
-use App\Support\StoragePaths;
+use App\Support\WarehouseLabelStorage;
 use Mpdf\Mpdf;
 use Picqer\Barcode\BarcodeGeneratorPNG;
 
@@ -19,6 +19,18 @@ class CartonLabelPdfGenerator
      * @param  list<array{serial: string, product_code: string, description: ?string, half_role: CartonHalfRole, small_pieces: ?int, large_pieces: ?int, warehouse_name: string, receipt_number: ?string, received_at: string}>  $labels
      */
     public function generateToStoragePath(array $labels, string $relativePath): string
+    {
+        $binary = $this->renderPdfBinary($labels);
+        $token = WarehouseLabelStorage::put($relativePath, $binary);
+        $absolute = WarehouseLabelStorage::absolute($token);
+
+        return $absolute ?? throw new \RuntimeException('ذخیره PDF لیبل ناموفق بود.');
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $labels
+     */
+    public function renderPdfBinary(array $labels): string
     {
         $cfg = $this->settings->get();
         $fields = $cfg['fields'];
@@ -68,13 +80,11 @@ class CartonLabelPdfGenerator
             'margin_right' => 8,
             'margin_top' => 8,
             'margin_bottom' => 8,
+            'tempDir' => MpdfTempDir::path(),
         ]);
         $mpdf->WriteHTML($html);
 
-        $binary = $mpdf->Output('', 'S');
-        StoragePaths::putGeneratedFile($relativePath, $binary);
-
-        return StoragePaths::absolutePath($relativePath);
+        return $mpdf->Output('', 'S');
     }
 
     /**

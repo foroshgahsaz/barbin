@@ -9,8 +9,8 @@ final class MpdfTempDir
     public static function path(): string
     {
         $candidates = [
-            storage_path('app/tmp/mpdf'),
             rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR.'barbin-mpdf',
+            storage_path('app/tmp/mpdf'),
         ];
 
         foreach ($candidates as $dir) {

@@ -1,0 +1,24 @@
+<div class="text-sm max-h-96 overflow-y-auto">
+    @if ($units->isEmpty())
+        <p class="text-gray-500">هنوز سریالی تولید نشده. «تولید سریال» را بزنید (بدون نیاز به چاپ).</p>
+    @else
+        <table class="min-w-full">
+            <thead>
+                <tr class="border-b text-right">
+                    <th class="p-2">سریال</th>
+                    <th class="p-2">نوع</th>
+                    <th class="p-2">وضعیت</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach ($units as $unit)
+                    <tr class="border-b border-gray-100">
+                        <td class="p-2 font-mono text-xs ltr:text-left">{{ $unit->serial }}</td>
+                        <td class="p-2">{{ $unit->half_role->labelFa(null) }}</td>
+                        <td class="p-2">{{ $unit->status->value }}</td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    @endif
+</div>

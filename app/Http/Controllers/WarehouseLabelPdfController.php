@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Support\StoragePaths;
+use App\Support\WarehouseLabelStorage;
 use Illuminate\Http\Request;
 
 class WarehouseLabelPdfController extends Controller
@@ -13,12 +13,12 @@ class WarehouseLabelPdfController extends Controller
         abort_unless($request->user()->can('warehouse.labels'), 403);
 
         $relative = decrypt($token);
-        if (! str_starts_with($relative, 'warehouse-labels/')) {
+        if (! str_starts_with($relative, 'warehouse-labels/') && ! str_starts_with($relative, 'mpdf-fallback://')) {
             abort(404);
         }
 
-        $absolute = StoragePaths::absolutePath($relative);
-        if (! is_file($absolute)) {
+        $absolute = WarehouseLabelStorage::absolute($relative);
+        if ($absolute === null) {
             abort(404);
         }
 

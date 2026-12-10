@@ -54,11 +54,44 @@ class LinesRelationManager extends RelationManager
                 Tables\Columns\TextColumn::make('labels_small_printed')->label('چاپ کوچک'),
                 Tables\Columns\TextColumn::make('labels_large_printed')->label('چاپ بزرگ'),
                 Tables\Columns\TextColumn::make('labels_single_printed')->label('چاپ تک'),
+                Tables\Columns\TextColumn::make('carton_units_count')
+                    ->label('سریال‌ها')
+                    ->counts('cartonUnits'),
             ])
             ->headerActions([
                 Tables\Actions\CreateAction::make(),
             ])
             ->actions([
+                Tables\Actions\Action::make('serials')
+                    ->label('سریال‌ها')
+                    ->icon('heroicon-o-qr-code')
+                    ->modalHeading('سریال‌های بارکد این ردیف')
+                    ->modalSubmitAction(false)
+                    ->modalCancelActionLabel('بستن')
+                    ->modalContent(fn ($record) => view('filament.warehouse.inbound-line-serials', [
+                        'units' => $record->cartonUnits()->orderBy('serial')->get(),
+                    ])),
+                Tables\Actions\Action::make('generate_serials')
+                    ->label('تولید سریال')
+                    ->icon('heroicon-o-cube')
+                    ->color('info')
+                    ->requiresConfirmation()
+                    ->modalDescription('سریال‌ها در سیستم ثبت می‌شوند؛ بعداً می‌توانید PDF چاپ کنید یا فقط از لیست سریال‌ها استفاده کنید.')
+                    ->action(function ($record): void {
+                        try {
+                            $count = app(CartonLabelPrintService::class)->generateSerialsForInboundLine(
+                                $record,
+                                auth()->user(),
+                            );
+                            Notification::make()
+                                ->title('سریال تولید شد')
+                                ->body("تعداد جدید: {$count}")
+                                ->success()
+                                ->send();
+                        } catch (\Throwable $e) {
+                            Notification::make()->title('خطا')->body($e->getMessage())->danger()->send();
+                        }
+                    }),
                 Tables\Actions\Action::make('print_small')
                     ->label('چاپ کوچک')
                     ->action(fn ($record) => $this->print($record, CartonHalfRole::Small)),
