@@ -3,7 +3,9 @@
 namespace App\Filament\Pages;
 
 use App\Services\Warehouse\CartonScanLookupService;
+use App\Services\Warehouse\WarrantyActivationService;
 use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
 use Filament\Forms\Form;
@@ -32,6 +34,8 @@ class WarehouseCartonScanPage extends Page implements HasForms
 
     public ?string $error = null;
 
+    public ?string $warrantyMobile = '';
+
     public static function canAccess(): bool
     {
         return auth()->user()?->can('warehouse.scan') ?? false;
@@ -56,6 +60,33 @@ class WarehouseCartonScanPage extends Page implements HasForms
             $this->result = app(CartonScanLookupService::class)->bySerial((string) $data['serial']);
         } catch (\Throwable $e) {
             $this->error = $e->getMessage();
+        }
+    }
+
+    public function activateWarranty(): void
+    {
+        if (! auth()->user()?->can('warehouse.warranty')) {
+            Notification::make()->title('دسترسی ندارید')->danger()->send();
+
+            return;
+        }
+
+        $data = $this->form->getState();
+        $serial = (string) ($data['serial'] ?? '');
+        try {
+            $result = app(WarrantyActivationService::class)->activate(
+                $serial,
+                auth()->user(),
+                $this->warrantyMobile !== '' ? $this->warrantyMobile : null,
+            );
+            $this->result = app(CartonScanLookupService::class)->bySerial($serial);
+            Notification::make()
+                ->title('گارانتی فعال شد')
+                ->body('کد گارانتی: '.$result['warranty_code'])
+                ->success()
+                ->send();
+        } catch (\Throwable $e) {
+            Notification::make()->title('خطا')->body($e->getMessage())->danger()->send();
         }
     }
 }

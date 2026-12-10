@@ -36,8 +36,10 @@ Artisan::command('barbin:verify-deploy', function () {
     }
 
     $this->newLine();
+    $this->line('Barbin release: '.($report['release'] ?? 'unknown'));
     $this->line($report['expected_merge']);
     $this->line('فونت: '.$report['urls']['peyda_font']);
+    $this->line('JSON: '.($report['urls']['deploy_status'] ?? url('/deploy-status')));
     $this->line('Permissions in DB: '.Permission::count());
 
     if (is_file(base_path('.git/HEAD'))) {
@@ -70,6 +72,67 @@ Artisan::command('barbin:sync-permissions', function () {
 
     return 0;
 })->purpose('ایجاد دسترسی‌های جدید در DB و به‌روزرسانی super_admin');
+
+Artisan::command('barbin:warehouse-bootstrap', function () {
+    if (! \Illuminate\Support\Facades\Schema::hasTable('warehouses')) {
+        $this->error('جدول warehouses نیست — ابتدا: php artisan migrate --force');
+
+        return 1;
+    }
+
+    $this->call('db:seed', ['--class' => 'Database\\Seeders\\WarehouseSeeder', '--force' => true]);
+    $this->call('barbin:sync-permissions');
+    $this->info('انبارها و دسترسی‌های بارکد آماده است.');
+
+    return 0;
+})->purpose('سید انبارها + همگام‌سازی دسترسی‌های ماژول بارکد');
+
+Artisan::command('barbin:warehouse-demo-seed {--fresh : حذف داده دمو قبلی و seed مجدد}', function () {
+    if (! \Illuminate\Support\Facades\Schema::hasTable('carton_units')) {
+        $this->error('ماژول بارکد migrate نشده — php artisan migrate --force');
+
+        return 1;
+    }
+
+    if ($this->option('fresh')) {
+        \Database\Seeders\WarehouseDemonstrationSeeder::purgeDemoData();
+        $this->info('داده دمو انبار پاک شد.');
+    }
+
+    $this->call('db:seed', ['--class' => 'Database\\Seeders\\WarehouseDemonstrationSeeder', '--force' => true]);
+    $this->call('barbin:sync-permissions');
+
+    return 0;
+})->purpose('سیدر کامل دمو بارکد انبار (موجودی، حواله، انتقال، خروج، گارانتی، PDF نمونه)');
+
+Artisan::command('barbin:warehouse-sync-finance-imports', function () {
+    if (! \Illuminate\Support\Facades\Schema::hasTable('finance_inventory_imports')) {
+        $this->error('migrate نشده');
+
+        return 1;
+    }
+
+    $batches = \App\Models\InventoryImportBatch::query()
+        ->where('status', \App\Enums\ImportBatchStatus::Confirmed)
+        ->whereDoesntHave('financeImport')
+        ->get();
+
+    if ($batches->isEmpty()) {
+        $this->info('همه بارگذاری‌های تأییدشده لینک بارکد دارند.');
+
+        return 0;
+    }
+
+    $sync = app(\App\Services\Warehouse\FinanceInventoryImportService::class);
+    foreach ($batches as $batch) {
+        $sync->syncFromInventoryBatch($batch);
+        $this->line('Batch #'.$batch->id.' — '.$batch->original_filename);
+    }
+
+    $this->info('تعداد همگام‌شده: '.$batches->count());
+
+    return 0;
+})->purpose('ساخت رکورد بارکد/مغایرت برای بارگذاری‌های قدیمی بدون لینک');
 
 Artisan::command('barbin:seed-demo {--force : بدون تأیید}', function () {
     if (! $this->option('force') && ! $this->confirm('داده دمو ~۳ ماه اضافه می‌شود (بدون حذف داده فعلی). ادامه؟', true)) {

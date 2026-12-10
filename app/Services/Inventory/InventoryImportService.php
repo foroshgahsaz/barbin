@@ -8,6 +8,7 @@ use App\Models\InventorySnapshot;
 use App\Models\InventorySnapshotItem;
 use App\Models\User;
 use App\Services\Catalog\CatalogProductSyncService;
+use App\Services\Warehouse\FinanceInventoryImportService;
 use App\Services\Excel\ColumnResolver;
 use App\Services\Audit\AuditLogger;
 use App\Support\NumericCell;
@@ -105,7 +106,12 @@ class InventoryImportService
         ];
     }
 
-    public function createPreview(User $user, string $originalFilename, string $storedPath): InventoryImportBatch
+    public function createPreview(
+        User $user,
+        string $originalFilename,
+        string $storedPath,
+        ?\App\Enums\FinanceImportPurpose $warehousePurpose = null,
+    ): InventoryImportBatch {
     {
         $absolute = Storage::disk('local')->path($storedPath);
         $result = $this->parseFile($absolute);
@@ -114,6 +120,7 @@ class InventoryImportService
             'uploaded_by' => $user->id,
             'original_filename' => $originalFilename,
             'stored_path' => $storedPath,
+            'warehouse_purpose' => $warehousePurpose ?? \App\Enums\FinanceImportPurpose::Opening,
             'status' => ImportBatchStatus::Preview,
             'row_count' => $result['stats']['row_count'],
             'duplicate_codes_count' => $result['stats']['duplicate_codes_count'],
@@ -180,6 +187,8 @@ class InventoryImportService
             ]);
 
             app(CatalogProductSyncService::class)->syncFromImportRows($result['rows'], $seedCatalogReference);
+
+            app(FinanceInventoryImportService::class)->syncFromInventoryBatch($batch->fresh());
 
             return $snapshot;
         });

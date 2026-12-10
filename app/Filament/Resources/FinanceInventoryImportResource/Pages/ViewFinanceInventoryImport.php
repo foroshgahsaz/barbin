@@ -2,55 +2,21 @@
 
 namespace App\Filament\Resources\FinanceInventoryImportResource\Pages;
 
-use App\Enums\CartonHalfRole;
+use App\Filament\Concerns\InteractsWithWarehouseLabelPrint;
 use App\Filament\Resources\FinanceInventoryImportResource;
-use App\Services\Warehouse\CartonLabelPrintService;
-use Filament\Actions;
 use Filament\Infolists;
 use Filament\Infolists\Infolist;
-use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
 
 class ViewFinanceInventoryImport extends ViewRecord
 {
+    use InteractsWithWarehouseLabelPrint;
+
     protected static string $resource = FinanceInventoryImportResource::class;
 
     protected function getHeaderActions(): array
     {
-        return [
-            Actions\Action::make('print_small')
-                ->label('چاپ نیمه کوچک (۳۱ و …)')
-                ->icon('heroicon-o-printer')
-                ->color('success')
-                ->requiresConfirmation()
-                ->action(fn () => $this->printLabels(CartonHalfRole::Small)),
-            Actions\Action::make('print_large')
-                ->label('چاپ نیمه بزرگ (۷۹ و …)')
-                ->icon('heroicon-o-printer')
-                ->color('warning')
-                ->requiresConfirmation()
-                ->action(fn () => $this->printLabels(CartonHalfRole::Large)),
-            Actions\Action::make('print_single')
-                ->label('چاپ تک‌کارتن')
-                ->icon('heroicon-o-printer')
-                ->action(fn () => $this->printLabels(CartonHalfRole::Single)),
-        ];
-    }
-
-    private function printLabels(CartonHalfRole $role): void
-    {
-        try {
-            $result = app(CartonLabelPrintService::class)->printForFinanceImport(
-                $this->record,
-                auth()->user(),
-                $role,
-            );
-            $url = route('warehouse.labels.pdf', ['token' => encrypt($result['relative'])]);
-            $this->js("window.open('{$url}', '_blank')");
-            Notification::make()->title('PDF آماده شد')->body("تعداد برچسب: {$result['count']}")->success()->send();
-        } catch (\Throwable $e) {
-            Notification::make()->title('خطا')->body($e->getMessage())->danger()->send();
-        }
+        return $this->warehouseLabelPrintHeaderActions($this->record);
     }
 
     public function infolist(Infolist $infolist): Infolist

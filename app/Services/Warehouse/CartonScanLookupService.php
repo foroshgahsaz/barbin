@@ -38,10 +38,14 @@ class CartonScanLookupService
             'shipped_at' => $unit->shipped_at?->toDateTimeString(),
             'inbound_receipt' => $unit->inboundReceipt?->receipt_number,
             'outbound_receipt' => $unit->outboundReceipt?->receipt_number,
+            'warranty_code' => $unit->warranty_code,
+            'warranty_activated_at' => $unit->warranty_activated_at?->toDateTimeString(),
+            'warranty_customer_mobile' => $unit->warranty_customer_mobile,
             'events' => $unit->events->map(fn ($e) => [
-                'type' => $e->event_type->value,
+                'type' => $e->event_type->labelFa(),
                 'at' => $e->occurred_at->toDateTimeString(),
                 'user' => $e->user?->name,
+                'meta' => $e->meta,
             ])->all(),
         ];
     }

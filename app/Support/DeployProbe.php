@@ -62,6 +62,18 @@ class DeployProbe
                 'label' => 'جدول لاگ خطا در ادمین',
                 'ok' => Schema::hasTable('application_error_logs'),
             ],
+            [
+                'key' => 'pdf_card_group',
+                'label' => 'PDF ادغام واریانت (SalesPdfCardGrouper)',
+                'ok' => is_file(app_path('Support/SalesPdfCardGrouper.php'))
+                    && is_file(app_path('Support/SalesProductTitle.php')),
+            ],
+            [
+                'key' => 'npm_build_skip',
+                'label' => 'Runflare npm build بدون Vite',
+                'ok' => is_file(base_path('package.json'))
+                    && str_contains((string) file_get_contents(base_path('package.json')), 'Skip Vite on deploy'),
+            ],
         ];
     }
 
@@ -81,13 +93,17 @@ class DeployProbe
      */
     public static function report(): array
     {
+        $release = (string) config('barbin.release', 'unknown');
+
         return [
             'ok' => self::allOk(),
+            'release' => $release,
             'checks' => self::checks(),
-            'expected_merge' => 'PR #18 (8663aac) — Peyda + encrypted bot_token',
+            'expected_merge' => 'release='.$release.' — ادغام کارت PDF + npm build Runflare',
             'urls' => [
                 'peyda_css' => url('/css/peyda-font.css'),
                 'peyda_font' => url('/fonts/PeydaWebVF.woff2'),
+                'deploy_status' => url('/deploy-status'),
             ],
         ];
     }

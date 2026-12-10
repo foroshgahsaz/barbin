@@ -5,6 +5,7 @@ namespace App\Services\Warehouse;
 use App\Enums\FinanceImportPurpose;
 use App\Models\FinanceInventoryImport;
 use App\Models\FinanceInventoryLine;
+use App\Models\InventoryImportBatch;
 use App\Models\User;
 use App\Services\Excel\ColumnResolver;
 use App\Services\Excel\SpreadsheetReader;
@@ -16,6 +17,32 @@ use Illuminate\Support\Facades\Storage;
 
 class FinanceInventoryImportService
 {
+    public function syncFromInventoryBatch(InventoryImportBatch $batch): FinanceInventoryImport
+    {
+        $existing = FinanceInventoryImport::query()
+            ->where('inventory_import_batch_id', $batch->id)
+            ->first();
+
+        if ($existing !== null) {
+            return $existing;
+        }
+
+        $purpose = $batch->warehouse_purpose ?? FinanceImportPurpose::Opening;
+        $skipReconciliation = $purpose === FinanceImportPurpose::Opening;
+
+        $result = $this->importFromStoredPath(
+            $batch->uploader ?? User::query()->findOrFail($batch->uploaded_by),
+            $batch->original_filename,
+            $batch->stored_path,
+            $purpose,
+            $skipReconciliation,
+        );
+
+        $import = $result['import'];
+        $import->update(['inventory_import_batch_id' => $batch->id]);
+
+        return $import->fresh('lines');
+    }
     /**
      * @return array{import: FinanceInventoryImport, lines: list<array{product_code: string, description: ?string, quantity: float}>, skipped: list<string>}
      */

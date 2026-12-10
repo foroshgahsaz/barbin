@@ -1,7 +1,7 @@
 <tr>
     @foreach($pair as $card)
         <td width="50%" valign="top" style="width: 50%; vertical-align: top; padding: 3mm;">
-            <table width="100%" cellpadding="0" cellspacing="0" style="border: 0.35mm solid #d1d5db;">
+            <table dir="rtl" width="100%" cellpadding="0" cellspacing="0" style="border: 0.35mm solid #e5e5e5; direction: rtl;">
                 <tr>
                     <td align="center" valign="middle" style="background-color: #f8f9fa; height: 118px; text-align: center; vertical-align: middle; padding: 4px;">
                         @if(filled($card['image_path'] ?? null) && file_exists($card['image_path']))
@@ -12,21 +12,37 @@
                     </td>
                 </tr>
                 <tr>
-                    <td align="center" style="text-align: center; font-weight: bold; font-size: 9.5pt; line-height: 1.45; padding: 6px 8px 4px; vertical-align: top;">
+                    <td align="center" style="text-align: center; font-weight: bold; font-size: 11pt; line-height: 1.45; padding: 8px 8px 6px; color: #806b45;">
                         {{ $card['title'] }}
                     </td>
                 </tr>
                 <tr>
-                    <td style="padding: 0 8px 8px;">
-                        <table width="100%" cellpadding="3" cellspacing="0" style="font-size: 9pt;">
-                            @foreach($card['variants'] as $variant)
+                    <td style="padding: 0 6px 8px;">
+                        <table dir="rtl" width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse; direction: rtl; text-align: center; font-size: 9pt;">
+                            <thead>
                                 <tr>
-                                    <td align="right" width="22%" style="text-align: right; font-weight: bold;">{{ $variant['pieces'] }}پارچه</td>
-                                    <td align="center" width="18%" style="text-align: center;">{{ $variant['persons'] }}نفره</td>
-                                    <td align="center" width="32%" style="text-align: center; direction: ltr;">{{ $variant['price'] }}</td>
-                                    <td align="left" width="28%" style="text-align: left;">موجودی: {{ $variant['stock'] }}</td>
+                                    <th style="background-color: #806b45; color: #ffffff; padding: 8px 4px; border: 1px solid #e5e5e5; font-weight: bold;">ردیف</th>
+                                    <th style="background-color: #806b45; color: #ffffff; padding: 8px 4px; border: 1px solid #e5e5e5; font-weight: bold;">تعداد پارچه</th>
+                                    <th style="background-color: #806b45; color: #ffffff; padding: 8px 4px; border: 1px solid #e5e5e5; font-weight: bold;">تعداد نفرات</th>
+                                    <th style="background-color: #806b45; color: #ffffff; padding: 8px 4px; border: 1px solid #e5e5e5; font-weight: bold;">قیمت (تومان)</th>
+                                    <th style="background-color: #806b45; color: #ffffff; padding: 8px 4px; border: 1px solid #e5e5e5; font-weight: bold;">موجودی</th>
                                 </tr>
-                            @endforeach
+                            </thead>
+                            <tbody>
+                                @foreach($card['variants'] as $variant)
+                                    @php
+                                        $rowBg = $loop->iteration % 2 === 0 ? '#f9f7f3' : '#ffffff';
+                                        $rowNum = \App\Support\JalaliDate::toPersianDigits((string) $loop->iteration);
+                                    @endphp
+                                    <tr>
+                                        <td style="padding: 8px 4px; border: 1px solid #e5e5e5; background-color: {{ $rowBg }}; text-align: center;">{{ $rowNum }}</td>
+                                        <td style="padding: 8px 4px; border: 1px solid #e5e5e5; background-color: {{ $rowBg }}; text-align: center;">{{ $variant['pieces'] }} پارچه</td>
+                                        <td style="padding: 8px 4px; border: 1px solid #e5e5e5; background-color: {{ $rowBg }}; text-align: center;">{{ $variant['persons'] }} نفره</td>
+                                        <td style="padding: 8px 4px; border: 1px solid #e5e5e5; background-color: {{ $rowBg }}; text-align: center; color: #218838; font-weight: bold;">{{ $variant['price'] }}</td>
+                                        <td style="padding: 8px 4px; border: 1px solid #e5e5e5; background-color: {{ $rowBg }}; text-align: center; font-weight: bold;">{{ $variant['stock'] }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
                         </table>
                     </td>
                 </tr>

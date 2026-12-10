@@ -12,9 +12,9 @@ use App\Filament\Pages\WarehouseAnalyticsPage;
 use App\Filament\Pages\WarehouseCartonScanPage;
 use App\Filament\Pages\WarehouseVarianceReportPage;
 use App\Filament\Resources\CatalogProductPackingResource;
-use App\Filament\Resources\FinanceInventoryImportResource;
 use App\Filament\Resources\WarehouseInboundReceiptResource;
 use App\Filament\Resources\WarehouseOutboundReceiptResource;
+use App\Filament\Resources\WarehouseTransferReceiptResource;
 use App\Filament\Resources\WarehouseResource;
 use App\Filament\Resources\ApplicationErrorLogResource;
 use App\Filament\Resources\AuditLogResource;
@@ -81,8 +81,8 @@ class AdminPanelProvider extends PanelProvider
                 PdfAccessTokenResource::class,
                 WarehouseResource::class,
                 CatalogProductPackingResource::class,
-                FinanceInventoryImportResource::class,
                 WarehouseInboundReceiptResource::class,
+                WarehouseTransferReceiptResource::class,
                 WarehouseOutboundReceiptResource::class,
             ])
             ->pages([

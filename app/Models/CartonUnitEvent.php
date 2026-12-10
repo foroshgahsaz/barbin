@@ -15,6 +15,7 @@ class CartonUnitEvent extends Model
         'user_id',
         'warehouse_inbound_receipt_id',
         'warehouse_outbound_receipt_id',
+        'warehouse_transfer_receipt_id',
         'meta',
         'occurred_at',
     ];

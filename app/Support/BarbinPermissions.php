@@ -17,6 +17,8 @@ final class BarbinPermissions
             'warehouse.manage' => 'مدیریت انبارها',
             'warehouse.labels' => 'چاپ بارکد و حواله انبار',
             'warehouse.outbound' => 'حواله خروج و اسکن',
+            'warehouse.transfer' => 'انتقال بین انبار و اسکن',
+            'warehouse.warranty' => 'فعال‌سازی گارانتی کارتن',
             'warehouse.finance_import' => 'ایمپورت موجودی مالی',
             'warehouse.reconcile' => 'مغایرت موجودی انبار و مالی',
             'warehouse.scan' => 'اسکن واحد کارتن',

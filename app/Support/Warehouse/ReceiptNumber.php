@@ -13,4 +13,9 @@ final class ReceiptNumber
     {
         return 'OUT-'.now()->format('ymd').'-'.strtoupper(bin2hex(random_bytes(3)));
     }
+
+    public static function transfer(): string
+    {
+        return 'XFR-'.now()->format('ymd').'-'.strtoupper(bin2hex(random_bytes(3)));
+    }
 }
