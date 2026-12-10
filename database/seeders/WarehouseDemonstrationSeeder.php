@@ -13,7 +13,7 @@ use App\Models\CartonUnitEvent;
 use App\Models\CatalogProduct;
 use App\Models\CatalogProductPacking;
 use App\Models\FinanceInventoryImport;
-use App\Models\FinanceInventoryLine;
+use App\Models\InventoryImportBatch;
 use App\Models\User;
 use App\Models\Warehouse;
 use App\Models\WarehouseInboundLine;
@@ -22,6 +22,7 @@ use App\Models\WarehouseOutboundLine;
 use App\Models\WarehouseOutboundReceipt;
 use App\Models\WarehouseTransferLine;
 use App\Models\WarehouseTransferReceipt;
+use App\Services\Inventory\InventoryImportService;
 use App\Services\Warehouse\CartonLabelPdfGenerator;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -53,7 +54,7 @@ class WarehouseDemonstrationSeeder extends Seeder
             return;
         }
 
-        if (FinanceInventoryImport::query()->where('stored_path', 'like', '%'.self::DEMO_MARKER.'%')->exists()) {
+        if (InventoryImportBatch::query()->where('stored_path', 'like', '%'.self::DEMO_MARKER.'%')->exists()) {
             $this->command?->warn('دمو انبار قبلاً seed شده. برای بازنشانی: php artisan barbin:warehouse-demo-seed --fresh');
 
             return;
@@ -66,12 +67,10 @@ class WarehouseDemonstrationSeeder extends Seeder
         $products = $this->seedCatalogAndPackings();
 
         DB::transaction(function () use ($user, $varamin, $chini, $receivedAt, $products) {
-            $openingImport = $this->createFinanceImport(
+            $openingBatch = $this->seedInventoryBatch(
                 $user,
-                'demo-opening-varamin.xlsx',
+                'demo-opening-varamin.csv',
                 FinanceImportPurpose::Opening,
-                true,
-                $receivedAt,
                 [
                     ['code' => '901100', 'desc' => $products['901100'], 'qty' => 5],
                     ['code' => '901070', 'desc' => $products['901070'], 'qty' => 2],
@@ -79,6 +78,7 @@ class WarehouseDemonstrationSeeder extends Seeder
                     ['code' => '008', 'desc' => 'کارتن مادر 79 پارچه فالکن', 'qty' => 20],
                 ],
             );
+            $openingImport = $openingBatch->financeImport ?? throw new \RuntimeException('Finance import missing after batch confirm');
 
             $openingReceipt = WarehouseInboundReceipt::query()->create([
                 'receipt_number' => 'OPEN-DEMO-1',
@@ -254,12 +254,10 @@ class WarehouseDemonstrationSeeder extends Seeder
                 'occurred_at' => $receivedAt->copy()->addDays(8),
             ]);
 
-            $this->createFinanceImport(
+            $this->seedInventoryBatch(
                 $user,
-                'demo-periodic-varamin.xlsx',
+                'demo-periodic-varamin.csv',
                 FinanceImportPurpose::Periodic,
-                false,
-                $receivedAt->copy()->addDays(10),
                 [
                     ['code' => '901100', 'desc' => $products['901100'], 'qty' => 6],
                     ['code' => '901070', 'desc' => $products['901070'], 'qty' => 2],
@@ -275,7 +273,7 @@ class WarehouseDemonstrationSeeder extends Seeder
         foreach (self::$sampleSerials as $serial) {
             $this->command?->line('  - '.$serial);
         }
-        $this->command?->line('ایمپورت موجودی اولیه: demo-opening-varamin.xlsx — از پنل می‌توانید دوباره PDF چاپ کنید.');
+        $this->command?->line('بارگذاری یکپارچه: انبار → بارگذاری موجودی → demo-opening-varamin.csv (چاپ بارکد + snapshot فروش).');
     }
 
     /**
@@ -330,40 +328,29 @@ class WarehouseDemonstrationSeeder extends Seeder
     /**
      * @param  list<array{code: string, desc: string, qty: int|float}>  $lines
      */
-    private function createFinanceImport(
+    private function seedInventoryBatch(
         User $user,
         string $filename,
         FinanceImportPurpose $purpose,
-        bool $skipReconcile,
-        \Illuminate\Support\Carbon $importedAt,
         array $lines,
-    ): FinanceInventoryImport {
-        $stored = 'finance-imports/'.self::DEMO_MARKER.'/'.$filename;
-        Storage::disk('local')->put($stored, "کد کالا\tشرح کالا\tمانده\nplaceholder\n");
-
-        $import = FinanceInventoryImport::query()->create([
-            'uploaded_by' => $user->id,
-            'original_filename' => $filename,
-            'stored_path' => $stored,
-            'purpose' => $purpose,
-            'skip_reconciliation' => $skipReconcile,
-            'imported_at' => $importedAt,
-            'line_count' => count($lines),
-        ]);
-
+    ): InventoryImportBatch {
+        $stored = 'inventory-uploads/'.self::DEMO_MARKER.'/'.$filename;
+        $body = "کد کالا\tشرح کالا\tمانده\n";
         foreach ($lines as $line) {
-            if (str_contains($line['desc'], 'کارتن مادر') || $line['code'] === '008') {
-                continue;
-            }
-            FinanceInventoryLine::query()->create([
-                'finance_inventory_import_id' => $import->id,
-                'product_code' => $line['code'],
-                'description' => $line['desc'],
-                'quantity' => $line['qty'],
-            ]);
+            $body .= $line['code']."\t".$line['desc']."\t".$line['qty']."\n";
         }
+        Storage::disk('local')->put($stored, $body);
 
-        return $import;
+        $batch = app(InventoryImportService::class)->createPreview(
+            $user,
+            $filename,
+            $stored,
+            $purpose,
+        );
+
+        app(InventoryImportService::class)->confirm($batch->fresh(), false);
+
+        return $batch->fresh(['financeImport', 'snapshot']);
     }
 
     /**
@@ -555,11 +542,14 @@ class WarehouseDemonstrationSeeder extends Seeder
             $out->delete();
         }
 
-        $imports = FinanceInventoryImport::query()->where('stored_path', 'like', '%'.self::DEMO_MARKER.'%')->pluck('id');
-        FinanceInventoryLine::query()->whereIn('finance_inventory_import_id', $imports)->delete();
-        FinanceInventoryImport::query()->whereIn('id', $imports)->delete();
+        $batchIds = InventoryImportBatch::query()->where('stored_path', 'like', '%'.self::DEMO_MARKER.'%')->pluck('id');
+        $snapshotIds = \App\Models\InventorySnapshot::query()->whereIn('inventory_import_batch_id', $batchIds)->pluck('id');
+        \App\Models\InventorySnapshotItem::query()->whereIn('inventory_snapshot_id', $snapshotIds)->delete();
+        FinanceInventoryImport::query()->whereIn('inventory_import_batch_id', $batchIds)->delete();
+        \App\Models\InventorySnapshot::query()->whereIn('id', $snapshotIds)->delete();
+        InventoryImportBatch::query()->whereIn('id', $batchIds)->delete();
 
-        Storage::disk('local')->deleteDirectory('finance-imports/'.self::DEMO_MARKER);
+        Storage::disk('local')->deleteDirectory('inventory-uploads/'.self::DEMO_MARKER);
         Storage::disk('local')->deleteDirectory('warehouse-labels/'.self::DEMO_MARKER);
     }
 }

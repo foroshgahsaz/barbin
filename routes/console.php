@@ -105,6 +105,35 @@ Artisan::command('barbin:warehouse-demo-seed {--fresh : حذف داده دمو �
     return 0;
 })->purpose('سیدر کامل دمو بارکد انبار (موجودی، حواله، انتقال، خروج، گارانتی، PDF نمونه)');
 
+Artisan::command('barbin:warehouse-sync-finance-imports', function () {
+    if (! \Illuminate\Support\Facades\Schema::hasTable('finance_inventory_imports')) {
+        $this->error('migrate نشده');
+
+        return 1;
+    }
+
+    $batches = \App\Models\InventoryImportBatch::query()
+        ->where('status', \App\Enums\ImportBatchStatus::Confirmed)
+        ->whereDoesntHave('financeImport')
+        ->get();
+
+    if ($batches->isEmpty()) {
+        $this->info('همه بارگذاری‌های تأییدشده لینک بارکد دارند.');
+
+        return 0;
+    }
+
+    $sync = app(\App\Services\Warehouse\FinanceInventoryImportService::class);
+    foreach ($batches as $batch) {
+        $sync->syncFromInventoryBatch($batch);
+        $this->line('Batch #'.$batch->id.' — '.$batch->original_filename);
+    }
+
+    $this->info('تعداد همگام‌شده: '.$batches->count());
+
+    return 0;
+})->purpose('ساخت رکورد بارکد/مغایرت برای بارگذاری‌های قدیمی بدون لینک');
+
 Artisan::command('barbin:seed-demo {--force : بدون تأیید}', function () {
     if (! $this->option('force') && ! $this->confirm('داده دمو ~۳ ماه اضافه می‌شود (بدون حذف داده فعلی). ادامه؟', true)) {
         return 1;

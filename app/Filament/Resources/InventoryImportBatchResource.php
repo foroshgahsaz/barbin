@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources;
 
+use App\Enums\FinanceImportPurpose;
 use App\Enums\ImportBatchStatus;
 use App\Filament\Resources\InventoryImportBatchResource\Pages;
 use App\Models\CatalogProduct;
@@ -27,6 +28,8 @@ class InventoryImportBatchResource extends Resource
 
     protected static ?string $navigationGroup = 'انبار';
 
+    protected static ?string $navigationDescription = 'یک فایل: snapshot، PDF فروش/شبکه‌ها، چاپ بارکد انبار';
+
     public static function canViewAny(): bool
     {
         return auth()->user()?->can('inventory.upload') ?? false;
@@ -45,6 +48,15 @@ class InventoryImportBatchResource extends Resource
                     'text/csv',
                 ])
                 ->required(),
+            Forms\Components\Select::make('warehouse_purpose')
+                ->label('نوع برای بارکد انبار / مغایرت')
+                ->options([
+                    FinanceImportPurpose::Opening->value => 'موجودی اولیه (بدون مغایرت، چاپ لیبل)',
+                    FinanceImportPurpose::Periodic->value => 'به‌روز مالی (برای مغایرت با سریال‌ها)',
+                ])
+                ->default(FinanceImportPurpose::Opening->value)
+                ->required()
+                ->helperText('پس از تأیید فایل، همان بارگذاری برای چاپ بارکد و گزارش مغایرت هم ثبت می‌شود.'),
         ]);
     }
 
@@ -54,6 +66,7 @@ class InventoryImportBatchResource extends Resource
             ->columns([
                 Tables\Columns\TextColumn::make('original_filename')->label('نام فایل')->searchable(),
                 Tables\Columns\TextColumn::make('status')->label('وضعیت')->badge(),
+                Tables\Columns\TextColumn::make('warehouse_purpose')->label('نوع بارکد'),
                 Tables\Columns\TextColumn::make('row_count')->label('ردیف‌ها'),
                 Tables\Columns\TextColumn::make('duplicate_codes_count')->label('کد تکراری'),
                 Tables\Columns\TextColumn::make('positive_stock_count')->label('موجود'),
@@ -62,6 +75,7 @@ class InventoryImportBatchResource extends Resource
             ])
             ->defaultSort('created_at', 'desc')
             ->actions([
+                Tables\Actions\ViewAction::make(),
                 Tables\Actions\Action::make('confirm')
                     ->label('تأیید و ثبت Snapshot')
                     ->icon('heroicon-o-check-circle')
@@ -98,11 +112,17 @@ class InventoryImportBatchResource extends Resource
             ]);
     }
 
+    public static function getEloquentQuery(): \Illuminate\Database\Eloquent\Builder
+    {
+        return parent::getEloquentQuery()->with(['financeImport', 'snapshot']);
+    }
+
     public static function getPages(): array
     {
         return [
             'index' => Pages\ListInventoryImportBatches::route('/'),
             'create' => Pages\CreateInventoryImportBatch::route('/create'),
+            'view' => Pages\ViewInventoryImportBatch::route('/{record}'),
         ];
     }
 }

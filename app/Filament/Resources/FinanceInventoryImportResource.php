@@ -28,6 +28,11 @@ class FinanceInventoryImportResource extends Resource
 
     protected static ?int $navigationSort = 3;
 
+    public static function shouldRegisterNavigation(): bool
+    {
+        return false;
+    }
+
     public static function canViewAny(): bool
     {
         return auth()->user()?->can('warehouse.finance_import') ?? false;

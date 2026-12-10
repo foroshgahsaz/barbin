@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\InventoryImportBatchResource\Pages;
 
+use App\Enums\FinanceImportPurpose;
 use App\Filament\Resources\InventoryImportBatchResource;
 use App\Services\Inventory\InventoryImportService;
 use Filament\Notifications\Notification;
@@ -21,10 +22,14 @@ class CreateInventoryImportBatch extends CreateRecord
             throw new \RuntimeException('فایل انتخاب نشده است');
         }
 
+        $purpose = FinanceImportPurpose::tryFrom((string) ($data['warehouse_purpose'] ?? ''))
+            ?? FinanceImportPurpose::Opening;
+
         return app(InventoryImportService::class)->createPreview(
             auth()->user(),
             basename($path),
             $path,
+            $purpose,
         );
     }
 }

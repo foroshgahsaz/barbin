@@ -12,7 +12,6 @@ use App\Filament\Pages\WarehouseAnalyticsPage;
 use App\Filament\Pages\WarehouseCartonScanPage;
 use App\Filament\Pages\WarehouseVarianceReportPage;
 use App\Filament\Resources\CatalogProductPackingResource;
-use App\Filament\Resources\FinanceInventoryImportResource;
 use App\Filament\Resources\WarehouseInboundReceiptResource;
 use App\Filament\Resources\WarehouseOutboundReceiptResource;
 use App\Filament\Resources\WarehouseTransferReceiptResource;
@@ -82,7 +81,6 @@ class AdminPanelProvider extends PanelProvider
                 PdfAccessTokenResource::class,
                 WarehouseResource::class,
                 CatalogProductPackingResource::class,
-                FinanceInventoryImportResource::class,
                 WarehouseInboundReceiptResource::class,
                 WarehouseTransferReceiptResource::class,
                 WarehouseOutboundReceiptResource::class,

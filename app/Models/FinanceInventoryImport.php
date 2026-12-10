@@ -17,6 +17,7 @@ class FinanceInventoryImport extends Model
         'skip_reconciliation',
         'imported_at',
         'line_count',
+        'inventory_import_batch_id',
     ];
 
     protected function casts(): array
@@ -36,5 +37,10 @@ class FinanceInventoryImport extends Model
     public function lines(): HasMany
     {
         return $this->hasMany(FinanceInventoryLine::class);
+    }
+
+    public function inventoryBatch(): BelongsTo
+    {
+        return $this->belongsTo(InventoryImportBatch::class, 'inventory_import_batch_id');
     }
 }
