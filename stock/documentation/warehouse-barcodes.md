@@ -1,12 +1,23 @@
 # ماژول بارکد و حواله انبار
 
-## راه‌اندازی
+## راه‌اندازی (پاد production)
+
+بعد از **Redeploy** با آخرین `main` (شامل ماژول بارکد):
 
 ```bash
+cd /var/www
+composer require picqer/php-barcode-generator:^2.4 --no-interaction
+composer install --optimize-autoloader
 php artisan migrate --force
 php artisan db:seed --class=WarehouseSeeder
 php artisan barbin:sync-permissions
+php artisan optimize:clear
+php artisan config:cache
 ```
+
+اگر `Target class [WarehouseSeeder] does not exist` → کد روی پاد قدیمی است؛ redeploy کنید.
+
+دستور صحیح: `barbin:sync-permissions` (نه `sync-permissions3`).
 
 ## روال موجودی اولیه
 

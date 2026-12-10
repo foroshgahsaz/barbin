@@ -73,6 +73,20 @@ Artisan::command('barbin:sync-permissions', function () {
     return 0;
 })->purpose('ایجاد دسترسی‌های جدید در DB و به‌روزرسانی super_admin');
 
+Artisan::command('barbin:warehouse-bootstrap', function () {
+    if (! \Illuminate\Support\Facades\Schema::hasTable('warehouses')) {
+        $this->error('جدول warehouses نیست — ابتدا: php artisan migrate --force');
+
+        return 1;
+    }
+
+    $this->call('db:seed', ['--class' => 'Database\\Seeders\\WarehouseSeeder', '--force' => true]);
+    $this->call('barbin:sync-permissions');
+    $this->info('انبارها و دسترسی‌های بارکد آماده است.');
+
+    return 0;
+})->purpose('سید انبارها + همگام‌سازی دسترسی‌های ماژول بارکد');
+
 Artisan::command('barbin:seed-demo {--force : بدون تأیید}', function () {
     if (! $this->option('force') && ! $this->confirm('داده دمو ~۳ ماه اضافه می‌شود (بدون حذف داده فعلی). ادامه؟', true)) {
         return 1;
