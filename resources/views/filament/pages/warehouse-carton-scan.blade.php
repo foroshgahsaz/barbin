@@ -1,7 +1,11 @@
 <x-filament-panels::page>
+    <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">
+        بارکد روی کارتن را اسکن کنید — نام محصول، انبار فعلی و خط زمانی ورود / انتقال / خروج نمایش داده می‌شود.
+    </p>
+
     <form wire:submit="lookup" class="max-w-xl space-y-4">
         {{ $this->form }}
-        <x-filament::button type="submit">نمایش اطلاعات</x-filament::button>
+        <x-filament::button type="submit">نمایش کارتن و تایم‌لاین</x-filament::button>
     </form>
 
     @if ($error)
@@ -9,33 +13,37 @@
     @endif
 
     @if ($result)
-        <div class="mt-6 rounded-xl bg-white p-4 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 space-y-2 text-sm">
-            <div><strong>سریال:</strong> <span class="font-mono">{{ $result['serial'] }}</span></div>
-            <div><strong>کد کالا:</strong> {{ $result['product_code'] }}</div>
-            <div><strong>نوع کارتن:</strong> {{ $result['half_role'] }}</div>
-            <div><strong>شرح:</strong> {{ $result['description'] }}</div>
-            <div><strong>انبار:</strong> {{ $result['warehouse'] }}</div>
-            <div><strong>وضعیت:</strong> {{ $result['status'] }}</div>
-            @if (! empty($result['warranty_code']))
-                <div><strong>گارانتی:</strong> <span class="font-mono">{{ $result['warranty_code'] }}</span> ({{ $result['warranty_activated_at'] }})</div>
-            @endif
-            <div><strong>ورود:</strong> {{ $result['received_at'] }}</div>
-            @if ($result['shipped_at'])
-                <div><strong>خروج:</strong> {{ $result['shipped_at'] }}</div>
-            @endif
-            @if (! empty($result['events']))
-                <h4 class="font-semibold pt-2">تاریخچه</h4>
-                <ul class="list-disc pr-5">
-                    @foreach ($result['events'] as $event)
-                        <li>
-                            {{ $event['type'] }} — {{ $event['at'] }} {{ $event['user'] ? '(' . $event['user'] . ')' : '' }}
-                            @if (! empty($event['meta']['from_warehouse']) && ! empty($event['meta']['to_warehouse']))
-                                ({{ $event['meta']['from_warehouse'] }} → {{ $event['meta']['to_warehouse'] }})
-                            @endif
-                        </li>
-                    @endforeach
-                </ul>
-            @endif
+        <div class="mt-6 grid gap-4 lg:grid-cols-2">
+            <div class="rounded-xl bg-white p-5 shadow-sm ring-1 ring-amber-200/60 dark:bg-gray-900 space-y-2 text-sm">
+                <p class="text-lg font-bold text-amber-700 dark:text-amber-400">{{ $result['description'] ?? '—' }}</p>
+                <div><strong>کد:</strong> <span class="font-mono">{{ $result['product_code'] }}</span></div>
+                <div><strong>سریال:</strong> <span class="font-mono text-base">{{ $result['serial'] }}</span></div>
+                <div><strong>نوع کارتن:</strong> {{ $result['half_role'] }}</div>
+                <div><strong>انبار فعلی:</strong> {{ $result['warehouse'] }}</div>
+                <div><strong>وضعیت:</strong> {{ $result['status_fa'] ?? $result['status'] }}</div>
+                <div><strong>ورود:</strong> {{ $result['received_at'] }}
+                    @if (! empty($result['inbound_receipt']))
+                        ({{ $result['inbound_receipt'] }})
+                    @endif
+                </div>
+                @if (! empty($result['shipped_at']) && $result['shipped_at'] !== '—')
+                    <div><strong>خروج:</strong> {{ $result['shipped_at'] }}
+                        @if (! empty($result['outbound_receipt']))
+                            — {{ $result['outbound_receipt'] }}
+                        @endif
+                    </div>
+                @endif
+                @if (! empty($result['outbound_destination']))
+                    <div><strong>مقصد خروج:</strong> {{ $result['outbound_destination'] }}</div>
+                @endif
+                @if (! empty($result['warranty_code']))
+                    <div><strong>گارانتی:</strong> <span class="font-mono">{{ $result['warranty_code'] }}</span> ({{ $result['warranty_activated_at'] }})</div>
+                @endif
+            </div>
+
+            <div class="rounded-xl bg-white p-4 shadow-sm ring-1 ring-gray-200 dark:bg-gray-900 dark:ring-gray-700">
+                @include('filament.warehouse.carton-timeline', ['events' => $result['events'] ?? []])
+            </div>
         </div>
 
         @can('warehouse.warranty')

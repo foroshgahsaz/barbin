@@ -28,7 +28,7 @@ class ViewWarehouseTransferReceipt extends ViewRecord
             Infolists\Components\TextEntry::make('fromWarehouse.name')->label('از انبار'),
             Infolists\Components\TextEntry::make('toWarehouse.name')->label('به انبار'),
             Infolists\Components\TextEntry::make('status')->label('وضعیت'),
-            Infolists\Components\TextEntry::make('transferred_at')->label('تکمیل')->dateTime(),
+            Infolists\Components\TextEntry::make('transferred_at')->label('تکمیل')->shamsiDateTime(),
             Infolists\Components\TextEntry::make('notes')->label('یادداشت'),
         ]);
     }

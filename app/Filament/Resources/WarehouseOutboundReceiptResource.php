@@ -37,12 +37,18 @@ class WarehouseOutboundReceiptResource extends Resource
                 ->label('شماره خروج')
                 ->default(fn () => ReceiptNumber::outbound())
                 ->required()
-                ->unique(ignoreRecord: true),
+                ->unique(ignoreRecord: true)
+                ->readOnly()
+                ->dehydrated(),
             Forms\Components\Select::make('warehouse_id')
                 ->label('انبار')
                 ->relationship('warehouse', 'name')
                 ->default(fn () => Warehouse::central()?->id)
                 ->required(),
+            Forms\Components\TextInput::make('destination')
+                ->label('مقصد خروج')
+                ->placeholder('مثلاً مشتری، شعبه، یا حمل‌کننده')
+                ->maxLength(255),
             Forms\Components\Textarea::make('notes')->label('یادداشت'),
         ]);
     }
@@ -53,8 +59,9 @@ class WarehouseOutboundReceiptResource extends Resource
             ->columns([
                 Tables\Columns\TextColumn::make('receipt_number')->label('شماره')->searchable(),
                 Tables\Columns\TextColumn::make('warehouse.name')->label('انبار'),
+                Tables\Columns\TextColumn::make('destination')->label('مقصد')->placeholder('—'),
                 Tables\Columns\TextColumn::make('status')->label('وضعیت'),
-                Tables\Columns\TextColumn::make('shipped_at')->label('تکمیل')->dateTime(),
+                Tables\Columns\TextColumn::make('shipped_at')->label('تکمیل')->shamsiDateTime(),
             ])
             ->actions([
                 Tables\Actions\ViewAction::make(),

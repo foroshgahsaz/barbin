@@ -19,9 +19,9 @@ class WarehouseCartonScanPage extends Page implements HasForms
 
     protected static string $view = 'filament.pages.warehouse-carton-scan';
 
-    protected static ?string $navigationLabel = 'اسکن کارتن';
+    protected static ?string $navigationLabel = 'اسکن کارتن / تایم‌لاین';
 
-    protected static ?string $title = 'اسکن واحد کارتن';
+    protected static ?string $title = 'مسیر کارتن (تایم‌لاین)';
 
     protected static ?string $navigationGroup = 'بارکد انبار';
 
@@ -39,6 +39,15 @@ class WarehouseCartonScanPage extends Page implements HasForms
     public static function canAccess(): bool
     {
         return auth()->user()?->can('warehouse.scan') ?? false;
+    }
+
+    public function mount(): void
+    {
+        $preset = trim((string) request()->query('serial', ''));
+        if ($preset !== '') {
+            $this->form->fill(['serial' => $preset]);
+            $this->lookup();
+        }
     }
 
     public function form(Form $form): Form

@@ -70,7 +70,7 @@ class FinanceInventoryImportResource extends Resource
                 Tables\Columns\TextColumn::make('purpose')->label('نوع'),
                 Tables\Columns\TextColumn::make('line_count')->label('ردیف'),
                 Tables\Columns\IconColumn::make('skip_reconciliation')->label('بدون مغایرت')->boolean(),
-                Tables\Columns\TextColumn::make('imported_at')->label('تاریخ')->dateTime(),
+                Tables\Columns\TextColumn::make('imported_at')->label('تاریخ')->shamsiDateTime(),
             ])
             ->defaultSort('imported_at', 'desc')
             ->actions([

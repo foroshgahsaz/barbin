@@ -38,9 +38,9 @@ class WarehouseDemonstrationSeeder extends Seeder
     public static array $sampleSerials = [
         'BRB-VR-DEMO0001-S',
         'BRB-VR-DEMO0001-L',
-        'BRB-CN-DEMO0001-S',
-        'BRB-VR-DEMO0501-N',
-        'BRB-VR-DEMO0502-N',
+        'BRB-VR-DEMO0002-S',
+        'BRB-VR-DEMO0501-01-N',
+        'BRB-VR-DEMO0501-02-N',
     ];
 
     public function run(): void
@@ -211,6 +211,7 @@ class WarehouseDemonstrationSeeder extends Seeder
                 'status' => WarehouseReceiptStatus::Completed,
                 'shipped_at' => $receivedAt->copy()->addDays(7),
                 'notes' => 'خروج فروش دمو',
+                'destination' => 'مشتری نمایشی — تهران',
             ]);
 
             WarehouseOutboundLine::query()->create([
@@ -221,7 +222,7 @@ class WarehouseDemonstrationSeeder extends Seeder
                 'quantity_scanned' => 2,
             ]);
 
-            foreach (['BRB-VR-DEMO0501-N', 'BRB-VR-DEMO0502-N'] as $serial) {
+            foreach (['BRB-VR-DEMO0501-01-N', 'BRB-VR-DEMO0501-02-N'] as $serial) {
                 $unit = CartonUnit::query()->where('serial', $serial)->firstOrFail();
                 $unit->update([
                     'status' => CartonUnitStatus::Shipped,
@@ -239,7 +240,7 @@ class WarehouseDemonstrationSeeder extends Seeder
                 ]);
             }
 
-            $warrantyUnit = CartonUnit::query()->where('serial', 'BRB-VR-DEMO0501-N')->firstOrFail();
+            $warrantyUnit = CartonUnit::query()->where('serial', 'BRB-VR-DEMO0501-01-N')->firstOrFail();
             $warrantyUnit->update([
                 'warranty_code' => 'WR-DEMO-000001',
                 'warranty_customer_mobile' => '09121234567',

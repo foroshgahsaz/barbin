@@ -4,7 +4,8 @@ namespace App\Services\Warehouse;
 
 use App\Enums\CartonHalfRole;
 use App\Models\CatalogProduct;
-use App\Support\StoragePaths;
+use App\Support\MpdfTempDir;
+use App\Support\WarehouseLabelStorage;
 use Mpdf\Mpdf;
 use Picqer\Barcode\BarcodeGeneratorPNG;
 
@@ -19,6 +20,18 @@ class CartonLabelPdfGenerator
      */
     public function generateToStoragePath(array $labels, string $relativePath): string
     {
+        $binary = $this->renderPdfBinary($labels);
+        $token = WarehouseLabelStorage::put($relativePath, $binary);
+        $absolute = WarehouseLabelStorage::absolute($token);
+
+        return $absolute ?? throw new \RuntimeException('ذخیره PDF لیبل ناموفق بود.');
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $labels
+     */
+    public function renderPdfBinary(array $labels): string
+    {
         $cfg = $this->settings->get();
         $fields = $cfg['fields'];
         $cols = $cfg['cols'];
@@ -29,10 +42,12 @@ class CartonLabelPdfGenerator
         $html = '<html><head><meta charset="utf-8"><style>
             body { font-family: sans-serif; direction: rtl; }
             table.grid { width: 100%; border-collapse: collapse; }
-            td.cell { border: 1px dashed #999; padding: 6px; vertical-align: top; height: 110px; font-size: 10px; }
-            .role { color: #b45309; font-weight: bold; font-size: 11px; }
-            .code { font-family: monospace; direction: ltr; font-size: 9px; }
-            img.bc { width: 100%; max-height: 38px; }
+            td.cell { border: 1px dashed #bbb; padding: 10px 8px; vertical-align: top; height: 250px; font-size: 12px; line-height: 1.45; }
+            .role { color: #b45309; font-weight: bold; font-size: 14px; margin-top: 6px; }
+            .desc { font-size: 12px; font-weight: 600; margin-top: 4px; }
+            .code { font-family: DejaVu Sans Mono, monospace; direction: ltr; font-size: 11px; margin-top: 3px; }
+            .meta { font-size: 11px; color: #333; margin-top: 2px; }
+            img.bc { display: block; width: 82%; max-height: 26px; margin: 0 auto 4px auto; }
         </style></head><body>';
 
         $chunks = array_chunk($labels, $perPage);
@@ -67,13 +82,11 @@ class CartonLabelPdfGenerator
             'margin_right' => 8,
             'margin_top' => 8,
             'margin_bottom' => 8,
+            'tempDir' => MpdfTempDir::path(),
         ]);
         $mpdf->WriteHTML($html);
 
-        $binary = $mpdf->Output('', 'S');
-        StoragePaths::putGeneratedFile($relativePath, $binary);
-
-        return StoragePaths::absolutePath($relativePath);
+        return $mpdf->Output('', 'S');
     }
 
     /**
@@ -85,26 +98,26 @@ class CartonLabelPdfGenerator
         $pieces = $role === CartonHalfRole::Small ? $label['small_pieces'] : ($role === CartonHalfRole::Large ? $label['large_pieces'] : null);
         $roleText = $role->labelFa($pieces);
 
-        $png = base64_encode($generator->getBarcode($label['serial'], $generator::TYPE_CODE_128));
+        $png = base64_encode($generator->getBarcode($label['serial'], $generator::TYPE_CODE_128, 1.1, 24));
         $out = '<img class="bc" src="data:image/png;base64,'.$png.'" alt="" />';
 
         if (! empty($fields['show_half_role'])) {
             $out .= '<div class="role">'.e($roleText).'</div>';
         }
         if (! empty($fields['show_description']) && filled($label['description'])) {
-            $out .= '<div>'.e(mb_strimwidth((string) $label['description'], 0, 80, '…')).'</div>';
+            $out .= '<div class="desc">'.e(mb_strimwidth((string) $label['description'], 0, 72, '…')).'</div>';
         }
         if (! empty($fields['show_product_code'])) {
-            $out .= '<div class="code">'.e($label['product_code']).'</div>';
+            $out .= '<div class="code meta">'.e($label['product_code']).'</div>';
         }
         if (! empty($fields['show_warehouse'])) {
-            $out .= '<div>'.e($label['warehouse_name']).'</div>';
+            $out .= '<div class="meta">'.e($label['warehouse_name']).'</div>';
         }
         if (! empty($fields['show_received_at'])) {
-            $out .= '<div>'.e($label['received_at']).'</div>';
+            $out .= '<div class="meta">'.e($label['received_at']).'</div>';
         }
         if (! empty($fields['show_receipt_number']) && filled($label['receipt_number'])) {
-            $out .= '<div>حواله: '.e((string) $label['receipt_number']).'</div>';
+            $out .= '<div class="meta">حواله: '.e((string) $label['receipt_number']).'</div>';
         }
         if (! empty($fields['show_serial'])) {
             $out .= '<div class="code">'.e($label['serial']).'</div>';

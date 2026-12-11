@@ -75,6 +75,7 @@ final class StoragePaths
             'private',
             'tmp',
             'tmp/mpdf',
+            'warehouse-labels',
         ];
 
         foreach (self::disksToTry() as $diskName) {

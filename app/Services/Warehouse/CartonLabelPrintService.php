@@ -15,6 +15,9 @@ use App\Models\User;
 use App\Models\Warehouse;
 use App\Models\WarehouseInboundLine;
 use App\Models\WarehouseInboundReceipt;
+use App\Support\JalaliDate;
+use App\Support\WarehouseLabelStorage;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class CartonLabelPrintService
@@ -51,10 +54,9 @@ class CartonLabelPrintService
 
         $import->load('lines');
         $labels = [];
-        $receivedAtLabel = $import->imported_at->format('Y-m-d H:i');
+        $receivedAtLabel = JalaliDate::format($import->imported_at, 'Y/m/d H:i');
 
         foreach ($import->lines as $line) {
-            $packing = $this->packingResolver->forProductCode($line->product_code);
             $inboundLine = WarehouseInboundLine::query()->firstOrCreate(
                 [
                     'warehouse_inbound_receipt_id' => $receipt->id,
@@ -66,27 +68,10 @@ class CartonLabelPrintService
                 ],
             );
 
-            $count = $this->countForRole($packing, $halfRole, (int) $line->quantity);
-            if ($count === 0) {
-                continue;
-            }
-
-            for ($i = 0; $i < $count; $i++) {
-                $unit = $this->createUnit(
-                    $warehouse,
-                    $line->product_code,
-                    $halfRole,
-                    $packing,
-                    $receipt,
-                    $inboundLine,
-                    $import,
-                    $user,
-                    $receivedAtLabel,
-                );
-                $labels[] = $this->labelPayload($unit, $packing, $receipt->receipt_number, $receivedAtLabel);
-            }
-
-            $this->bumpPrintedCounters($inboundLine, $halfRole, $count);
+            $labels = array_merge(
+                $labels,
+                $this->labelsForInboundLineRole($inboundLine->fresh(), $user, $halfRole, $import),
+            );
         }
 
         if ($labels === []) {
@@ -105,41 +90,189 @@ class CartonLabelPrintService
         CartonHalfRole $halfRole,
         int $quantity,
     ): array {
+        $line->load('receipt');
+        $labels = $this->labelsForInboundLineRole($line, $user, $halfRole);
+        if ($labels === []) {
+            throw new \InvalidArgumentException('این کالا برای این نیمه برچسب ندارد.');
+        }
+
+        $receipt = $line->receipt;
+
+        return $this->storePdf($labels, 'warehouse-labels/inbound-'.$receipt->id.'-'.$line->id.'-'.$halfRole->value.'-'.now()->timestamp.'.pdf');
+    }
+
+    public function generateSerialsForInboundLine(WarehouseInboundLine $line, User $user): int
+    {
+        $line->load('receipt.warehouse');
+        $this->reconcileInboundLineSerialCounts($line);
+
+        $packing = $this->packingResolver->forProductCode($line->product_code);
+        $roles = $packing->packing_type === WarehousePackingType::Single
+            ? [CartonHalfRole::Single]
+            : [CartonHalfRole::Small, CartonHalfRole::Large];
+
+        $created = 0;
+        foreach ($roles as $role) {
+            $created += $this->ensureInboundLineUnits($line, $user, $role);
+        }
+
+        $this->syncLabelCountersFromUnits($line->fresh());
+
+        return $created;
+    }
+
+    /**
+     * حذف سریال اضافی (از باگ چاپ تکراری) و هم‌تراز کردن شمارنده‌ها با تعداد حواله.
+     */
+    public function reconcileInboundLineSerialCounts(WarehouseInboundLine $line): void
+    {
+        $line->load('receipt');
+        $packing = $this->packingResolver->forProductCode($line->product_code);
+        $quantity = (int) $line->quantity;
+
+        $roles = $packing->packing_type === WarehousePackingType::Single
+            ? [CartonHalfRole::Single]
+            : [CartonHalfRole::Small, CartonHalfRole::Large];
+
+        foreach ($roles as $role) {
+            $expected = $this->countForRole($packing, $role, $quantity);
+            $this->trimExcessInStockUnits($line, $role, $expected);
+        }
+
+        $this->syncLabelCountersFromUnits($line->fresh());
+    }
+
+    /**
+     * @return list<array{serial: string, product_code: string, description: ?string, half_role: CartonHalfRole, small_pieces: ?int, large_pieces: ?int, warehouse_name: string, receipt_number: ?string, received_at: string}>
+     */
+    private function labelsForInboundLineRole(
+        WarehouseInboundLine $line,
+        User $user,
+        CartonHalfRole $halfRole,
+        ?FinanceInventoryImport $import = null,
+    ): array {
+        if ($this->countForRole($this->packingResolver->forProductCode($line->product_code), $halfRole, (int) $line->quantity) === 0) {
+            return [];
+        }
+
+        $this->reconcileInboundLineSerialCounts($line);
+        $this->ensureInboundLineUnits($line, $user, $halfRole, $import);
+
+        $line->load('receipt.warehouse');
+        $packing = $this->packingResolver->forProductCode($line->product_code);
+        $receivedAtLabel = JalaliDate::format($line->receipt->received_at ?? now(), 'Y/m/d H:i');
+
+        return $this->unitsForLineRole($line, $halfRole)
+            ->map(fn (CartonUnit $unit) => $this->labelPayload($unit, $packing, $line->receipt->receipt_number, $receivedAtLabel))
+            ->all();
+    }
+
+    private function ensureInboundLineUnits(
+        WarehouseInboundLine $line,
+        User $user,
+        CartonHalfRole $halfRole,
+        ?FinanceInventoryImport $import = null,
+    ): int {
         $line->load('receipt.warehouse');
         $receipt = $line->receipt;
         $warehouse = $receipt->warehouse;
         $packing = $this->packingResolver->forProductCode($line->product_code);
+        $remaining = $this->remainingForLineRole($line, $packing, $halfRole, (int) $line->quantity);
 
-        $count = $this->countForRole($packing, $halfRole, $quantity);
-        if ($count === 0) {
-            throw new \InvalidArgumentException('این کالا برای این نیمه برچسب ندارد.');
+        if ($remaining === 0) {
+            return 0;
         }
 
-        $labels = [];
-        $receivedAtLabel = ($receipt->received_at ?? now())->format('Y-m-d H:i');
+        $receivedAtLabel = JalaliDate::format($receipt->received_at ?? now(), 'Y/m/d H:i');
 
-        DB::transaction(function () use ($count, $warehouse, $line, $halfRole, $packing, $receipt, $user, $receivedAtLabel, &$labels) {
-            for ($i = 0; $i < $count; $i++) {
-                $unit = $this->createUnit(
+        DB::transaction(function () use ($remaining, $warehouse, $line, $halfRole, $packing, $receipt, $user, $receivedAtLabel, $import) {
+            for ($i = 0; $i < $remaining; $i++) {
+                $this->createUnit(
                     $warehouse,
                     $line->product_code,
                     $halfRole,
                     $packing,
                     $receipt,
                     $line,
-                    null,
+                    $import,
                     $user,
                     $receivedAtLabel,
                 );
-                $labels[] = $this->labelPayload($unit, $packing, $receipt->receipt_number, $receivedAtLabel);
             }
-            $this->bumpPrintedCounters($line, $halfRole, $count);
             if ($receipt->status === WarehouseReceiptStatus::Draft) {
                 $receipt->update(['status' => WarehouseReceiptStatus::Labeling]);
             }
         });
 
-        return $this->storePdf($labels, 'warehouse-labels/inbound-'.$receipt->id.'-'.$line->id.'-'.$halfRole->value.'-'.now()->timestamp.'.pdf');
+        $this->syncLabelCountersFromUnits($line->fresh());
+
+        return $remaining;
+    }
+
+    private function remainingForLineRole(
+        WarehouseInboundLine $line,
+        CatalogProductPacking $packing,
+        CartonHalfRole $halfRole,
+        int $quantity,
+    ): int {
+        $expected = $this->countForRole($packing, $halfRole, $quantity);
+        if ($expected === 0) {
+            return 0;
+        }
+
+        $already = $this->unitsForLineRole($line, $halfRole)->count();
+
+        return max(0, $expected - $already);
+    }
+
+    private function trimExcessInStockUnits(WarehouseInboundLine $line, CartonHalfRole $halfRole, int $expected): int
+    {
+        $units = $this->unitsForLineRole($line, $halfRole);
+        if ($units->count() <= $expected) {
+            return 0;
+        }
+
+        $removed = 0;
+        foreach ($units->slice($expected) as $unit) {
+            if ($unit->status !== CartonUnitStatus::InStock) {
+                continue;
+            }
+            CartonUnitEvent::query()->where('carton_unit_id', $unit->id)->delete();
+            $unit->delete();
+            $removed++;
+        }
+
+        return $removed;
+    }
+
+    private function syncLabelCountersFromUnits(WarehouseInboundLine $line): void
+    {
+        $line->update([
+            'labels_small_printed' => CartonUnit::query()
+                ->where('warehouse_inbound_line_id', $line->id)
+                ->where('half_role', CartonHalfRole::Small)
+                ->count(),
+            'labels_large_printed' => CartonUnit::query()
+                ->where('warehouse_inbound_line_id', $line->id)
+                ->where('half_role', CartonHalfRole::Large)
+                ->count(),
+            'labels_single_printed' => CartonUnit::query()
+                ->where('warehouse_inbound_line_id', $line->id)
+                ->where('half_role', CartonHalfRole::Single)
+                ->count(),
+        ]);
+    }
+
+    /**
+     * @return Collection<int, CartonUnit>
+     */
+    private function unitsForLineRole(WarehouseInboundLine $line, CartonHalfRole $halfRole): Collection
+    {
+        return CartonUnit::query()
+            ->where('warehouse_inbound_line_id', $line->id)
+            ->where('half_role', $halfRole)
+            ->orderBy('id')
+            ->get();
     }
 
     private function countForRole(CatalogProductPacking $packing, CartonHalfRole $halfRole, int $quantity): int
@@ -195,16 +328,6 @@ class CartonLabelPrintService
         return $unit;
     }
 
-    private function bumpPrintedCounters(WarehouseInboundLine $line, CartonHalfRole $halfRole, int $count): void
-    {
-        $field = match ($halfRole) {
-            CartonHalfRole::Small => 'labels_small_printed',
-            CartonHalfRole::Large => 'labels_large_printed',
-            CartonHalfRole::Single => 'labels_single_printed',
-        };
-        $line->increment($field, $count);
-    }
-
     /**
      * @return array{serial: string, product_code: string, description: ?string, half_role: CartonHalfRole, small_pieces: ?int, large_pieces: ?int, warehouse_name: string, receipt_number: ?string, received_at: string}
      */
@@ -231,8 +354,13 @@ class CartonLabelPrintService
      */
     private function storePdf(array $labels, string $relative): array
     {
-        $absolute = $this->pdfGenerator->generateToStoragePath($labels, $relative);
+        $binary = $this->pdfGenerator->renderPdfBinary($labels);
+        $token = WarehouseLabelStorage::put($relative, $binary);
 
-        return ['path' => $absolute, 'relative' => $relative, 'count' => count($labels)];
+        return [
+            'path' => WarehouseLabelStorage::absolute($token) ?? '',
+            'relative' => $token,
+            'count' => count($labels),
+        ];
     }
 }

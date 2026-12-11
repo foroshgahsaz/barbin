@@ -112,7 +112,6 @@ class InventoryImportService
         string $storedPath,
         ?\App\Enums\FinanceImportPurpose $warehousePurpose = null,
     ): InventoryImportBatch {
-    {
         $absolute = Storage::disk('local')->path($storedPath);
         $result = $this->parseFile($absolute);
 
