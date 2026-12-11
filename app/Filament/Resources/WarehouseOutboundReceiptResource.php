@@ -4,6 +4,7 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\WarehouseOutboundReceiptResource\Pages;
 use App\Filament\Resources\WarehouseOutboundReceiptResource\RelationManagers\OutboundLinesRelationManager;
+use App\Filament\Resources\WarehouseOutboundReceiptResource\RelationManagers\ShippedCartonsRelationManager;
 use App\Models\Warehouse;
 use App\Models\WarehouseOutboundReceipt;
 use App\Support\Warehouse\ReceiptNumber;
@@ -73,7 +74,10 @@ class WarehouseOutboundReceiptResource extends Resource
 
     public static function getRelations(): array
     {
-        return [OutboundLinesRelationManager::class];
+        return [
+            OutboundLinesRelationManager::class,
+            ShippedCartonsRelationManager::class,
+        ];
     }
 
     public static function getPages(): array
