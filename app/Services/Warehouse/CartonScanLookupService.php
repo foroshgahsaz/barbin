@@ -7,6 +7,7 @@ use App\Models\CartonUnit;
 use App\Models\CatalogProduct;
 use App\Models\CatalogProductPacking;
 use App\Support\JalaliDate;
+use Picqer\Barcode\BarcodeGeneratorPNG;
 
 class CartonScanLookupService
 {
@@ -35,8 +36,14 @@ class CartonScanLookupService
             CartonUnitStatus::Void => 'باطل',
         };
 
+        $generator = new BarcodeGeneratorPNG;
+        $barcodeDataUri = 'data:image/png;base64,'.base64_encode(
+            $generator->getBarcode($unit->serial, $generator::TYPE_CODE_128, 1.15, 32),
+        );
+
         return [
             'serial' => $unit->serial,
+            'barcode_data_uri' => $barcodeDataUri,
             'product_code' => $unit->product_code,
             'description' => $description,
             'half_role' => $unit->half_role->labelFa($pieces),
@@ -53,6 +60,7 @@ class CartonScanLookupService
             'warranty_customer_mobile' => $unit->warranty_customer_mobile,
             'events' => $unit->events->map(fn ($e) => [
                 'type' => $e->event_type->labelFa(),
+                'type_key' => $e->event_type->value,
                 'at' => JalaliDate::format($e->occurred_at, 'Y/m/d H:i'),
                 'user' => $e->user?->name,
                 'meta' => $e->meta,
