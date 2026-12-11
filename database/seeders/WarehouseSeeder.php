@@ -33,8 +33,8 @@ class WarehouseSeeder extends Seeder
         if (BarcodeLabelSetting::query()->doesntExist()) {
             BarcodeLabelSetting::query()->create([
                 'fields' => [],
-                'cols' => 3,
-                'rows' => 8,
+                'cols' => 2,
+                'rows' => 5,
             ]);
         }
     }

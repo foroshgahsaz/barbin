@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Models\Warehouse;
 use App\Models\WarehouseInboundLine;
 use App\Models\WarehouseInboundReceipt;
+use App\Support\JalaliDate;
 use App\Support\WarehouseLabelStorage;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -53,7 +54,7 @@ class CartonLabelPrintService
 
         $import->load('lines');
         $labels = [];
-        $receivedAtLabel = $import->imported_at->format('Y-m-d H:i');
+        $receivedAtLabel = JalaliDate::format($import->imported_at, 'Y/m/d H:i');
 
         foreach ($import->lines as $line) {
             $inboundLine = WarehouseInboundLine::query()->firstOrCreate(
@@ -154,11 +155,12 @@ class CartonLabelPrintService
             return [];
         }
 
+        $this->reconcileInboundLineSerialCounts($line);
         $this->ensureInboundLineUnits($line, $user, $halfRole, $import);
 
         $line->load('receipt.warehouse');
         $packing = $this->packingResolver->forProductCode($line->product_code);
-        $receivedAtLabel = ($line->receipt->received_at ?? now())->format('Y-m-d H:i');
+        $receivedAtLabel = JalaliDate::format($line->receipt->received_at ?? now(), 'Y/m/d H:i');
 
         return $this->unitsForLineRole($line, $halfRole)
             ->map(fn (CartonUnit $unit) => $this->labelPayload($unit, $packing, $line->receipt->receipt_number, $receivedAtLabel))
@@ -181,7 +183,7 @@ class CartonLabelPrintService
             return 0;
         }
 
-        $receivedAtLabel = ($receipt->received_at ?? now())->format('Y-m-d H:i');
+        $receivedAtLabel = JalaliDate::format($receipt->received_at ?? now(), 'Y/m/d H:i');
 
         DB::transaction(function () use ($remaining, $warehouse, $line, $halfRole, $packing, $receipt, $user, $receivedAtLabel, $import) {
             for ($i = 0; $i < $remaining; $i++) {

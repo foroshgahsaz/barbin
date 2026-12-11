@@ -68,7 +68,7 @@ class WarehouseTransferReceiptResource extends Resource
                 Tables\Columns\TextColumn::make('fromWarehouse.name')->label('از'),
                 Tables\Columns\TextColumn::make('toWarehouse.name')->label('به'),
                 Tables\Columns\TextColumn::make('status')->label('وضعیت'),
-                Tables\Columns\TextColumn::make('transferred_at')->label('تکمیل')->dateTime(),
+                Tables\Columns\TextColumn::make('transferred_at')->label('تکمیل')->shamsiDateTime(),
             ])
             ->defaultSort('id', 'desc')
             ->actions([

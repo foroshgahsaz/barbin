@@ -61,7 +61,7 @@ class WarehouseInboundReceiptResource extends Resource
                 Tables\Columns\TextColumn::make('receipt_number')->label('شماره')->searchable(),
                 Tables\Columns\TextColumn::make('warehouse.name')->label('انبار'),
                 Tables\Columns\TextColumn::make('status')->label('وضعیت'),
-                Tables\Columns\TextColumn::make('received_at')->label('تاریخ')->dateTime(),
+                Tables\Columns\TextColumn::make('received_at')->label('تاریخ')->shamsiDateTime(),
             ])
             ->defaultSort('created_at', 'desc')
             ->actions([

@@ -8,6 +8,7 @@
                     <th class="p-2">سریال</th>
                     <th class="p-2">نوع</th>
                     <th class="p-2">وضعیت</th>
+                    <th class="p-2"></th>
                 </tr>
             </thead>
             <tbody>
@@ -16,6 +17,13 @@
                         <td class="p-2 font-mono text-xs ltr:text-left">{{ $unit->serial }}</td>
                         <td class="p-2">{{ $unit->half_role->labelFa(null) }}</td>
                         <td class="p-2">{{ $unit->status->value }}</td>
+                        <td class="p-2">
+                            <a
+                                href="{{ \App\Filament\Pages\WarehouseCartonScanPage::getUrl().'?serial='.urlencode($unit->serial) }}"
+                                class="text-amber-700 hover:underline text-xs"
+                                target="_blank"
+                            >تایم‌لاین</a>
+                        </td>
                     </tr>
                 @endforeach
             </tbody>

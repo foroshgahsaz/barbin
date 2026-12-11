@@ -2,20 +2,27 @@
 
 namespace App\Support\Warehouse;
 
+use Morilog\Jalali\Jalalian;
+
 final class ReceiptNumber
 {
+    private static function dateSegment(): string
+    {
+        return Jalalian::fromDateTime(now())->format('ymd');
+    }
+
     public static function inbound(): string
     {
-        return 'IN-'.now()->format('ymd').'-'.strtoupper(bin2hex(random_bytes(3)));
+        return 'IN-'.self::dateSegment().'-'.strtoupper(bin2hex(random_bytes(3)));
     }
 
     public static function outbound(): string
     {
-        return 'OUT-'.now()->format('ymd').'-'.strtoupper(bin2hex(random_bytes(3)));
+        return 'OUT-'.self::dateSegment().'-'.strtoupper(bin2hex(random_bytes(3)));
     }
 
     public static function transfer(): string
     {
-        return 'XFR-'.now()->format('ymd').'-'.strtoupper(bin2hex(random_bytes(3)));
+        return 'XFR-'.self::dateSegment().'-'.strtoupper(bin2hex(random_bytes(3)));
     }
 }
