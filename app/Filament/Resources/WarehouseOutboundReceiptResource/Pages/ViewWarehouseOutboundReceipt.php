@@ -30,6 +30,11 @@ class ViewWarehouseOutboundReceipt extends ViewRecord
             Infolists\Components\TextEntry::make('status')->label('وضعیت'),
             Infolists\Components\TextEntry::make('shipped_at')->label('تکمیل')->shamsiDateTime(),
             Infolists\Components\TextEntry::make('notes')->label('یادداشت')->placeholder('—'),
+            Infolists\Components\TextEntry::make('carton_units_hint')
+                ->label('')
+                ->state('در بخش‌های پایین، کارتن‌های اسکن‌شده را با بارکد و تایم‌لاین ببینید.')
+                ->columnSpanFull()
+                ->color('gray'),
         ]);
     }
 }
