@@ -1,0 +1,157 @@
+/* Barbin admin — local theme, mobile-first, no external assets */
+
+.barbin-ui {
+    --barbin-radius: 1rem;
+    --barbin-glow: 0 20px 50px -20px rgb(245 158 11 / 0.35);
+}
+
+.barbin-ui .fi-body {
+    background: linear-gradient(160deg, #fffbeb 0%, #f8fafc 42%, #eff6ff 100%);
+}
+
+.dark .barbin-ui .fi-body {
+    background: linear-gradient(165deg, #0c0a09 0%, #1c1917 45%, #0f172a 100%);
+}
+
+/* Sidebar */
+.barbin-ui .fi-sidebar {
+    background: linear-gradient(180deg, rgb(255 251 235 / 0.95) 0%, rgb(255 255 255 / 0.98) 55%, rgb(240 249 255 / 0.9) 100%) !important;
+    border-inline-end: 1px solid rgb(245 158 11 / 0.15) !important;
+    backdrop-filter: blur(12px);
+}
+
+.dark .barbin-ui .fi-sidebar {
+    background: linear-gradient(180deg, #1c1917 0%, #0f172a 100%) !important;
+    border-color: rgb(245 158 11 / 0.12) !important;
+}
+
+.barbin-ui .fi-sidebar-item-button {
+    border-radius: 0.85rem;
+    margin-inline: 0.35rem;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+.barbin-ui .fi-sidebar-item-button:hover {
+    transform: translateX(-2px);
+    box-shadow: var(--barbin-glow);
+}
+
+.barbin-ui .fi-sidebar-item-active .fi-sidebar-item-button {
+    background: linear-gradient(90deg, rgb(245 158 11 / 0.2), rgb(251 191 36 / 0.08)) !important;
+    font-weight: 600;
+}
+
+/* Top bar */
+.barbin-ui .fi-topbar {
+    backdrop-filter: blur(10px);
+    background: rgb(255 255 255 / 0.75) !important;
+    border-bottom: 1px solid rgb(245 158 11 / 0.12);
+}
+
+.dark .barbin-ui .fi-topbar {
+    background: rgb(15 23 42 / 0.8) !important;
+}
+
+/* Cards & sections */
+.barbin-ui .fi-section,
+.barbin-ui .fi-wi-stats-overview-stat,
+.barbin-ui .fi-ta-ctn,
+.barbin-ui .fi-fo-component-ctn {
+    border-radius: var(--barbin-radius) !important;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px -12px rgb(245 158 11 / 0.2);
+    border: 1px solid rgb(245 158 11 / 0.1) !important;
+}
+
+.dark .barbin-ui .fi-section,
+.dark .barbin-ui .fi-wi-stats-overview-stat,
+.dark .barbin-ui .fi-ta-ctn {
+    border-color: rgb(245 158 11 / 0.08) !important;
+    box-shadow: 0 8px 32px -16px rgb(0 0 0 / 0.55);
+}
+
+/* Buttons */
+.barbin-ui .fi-btn {
+    border-radius: 0.75rem;
+    font-weight: 600;
+}
+
+.barbin-ui .fi-btn-size-lg {
+    min-height: 3rem;
+    padding-inline: 1.25rem;
+}
+
+/* Forms — touch-friendly on mobile */
+@media (max-width: 768px) {
+    .barbin-ui .fi-input-wrp input,
+    .barbin-ui .fi-select-input,
+    .barbin-ui textarea {
+        font-size: 16px !important;
+        min-height: 3rem;
+    }
+
+    .barbin-ui .fi-main {
+        padding-inline: 0.75rem;
+    }
+
+    .barbin-ui .fi-ta-table {
+        display: block;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .barbin-ui .fi-ta-content-grid .fi-ta-record {
+        border-radius: 1rem;
+    }
+
+    .barbin-ui .fi-sidebar {
+        box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.25);
+    }
+}
+
+/* Login */
+.barbin-ui .fi-simple-layout {
+    background: radial-gradient(ellipse at top, rgb(251 191 36 / 0.25), transparent 55%),
+        linear-gradient(180deg, #fffbeb, #f8fafc) !important;
+}
+
+.dark .barbin-ui .fi-simple-layout {
+    background: radial-gradient(ellipse at top, rgb(245 158 11 / 0.15), transparent 50%),
+        linear-gradient(180deg, #1c1917, #0f172a) !important;
+}
+
+.barbin-ui .fi-simple-main-ctn {
+    border-radius: 1.25rem;
+    box-shadow: var(--barbin-glow);
+    border: 1px solid rgb(245 158 11 / 0.15);
+}
+
+/* Dashboard hero */
+.barbin-dashboard-hero {
+    border-radius: 1.25rem;
+    background: linear-gradient(115deg, rgb(245 158 11 / 0.18), rgb(14 165 233 / 0.12), rgb(167 139 250 / 0.1));
+    border: 1px solid rgb(245 158 11 / 0.2);
+    padding: 1.5rem;
+}
+
+.barbin-quick-link {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.85rem 1rem;
+    border-radius: 0.9rem;
+    background: rgb(255 255 255 / 0.85);
+    border: 1px solid rgb(245 158 11 / 0.12);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    font-weight: 600;
+    font-size: 0.9rem;
+}
+
+.dark .barbin-quick-link {
+    background: rgb(30 41 59 / 0.6);
+    border-color: rgb(245 158 11 / 0.1);
+}
+
+.barbin-quick-link:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--barbin-glow);
+}

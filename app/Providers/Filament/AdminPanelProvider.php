@@ -38,10 +38,13 @@ use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use App\Filament\Pages\Dashboard;
+use Filament\Enums\ThemeMode;
 use Filament\Pages;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
+use Filament\Support\Enums\MaxWidth;
 use Filament\Widgets;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -62,8 +65,20 @@ class AdminPanelProvider extends PanelProvider
             ->brandName('Barbin')
             ->font('Peyda', url: '/css/peyda-font.css', provider: LocalFontProvider::class)
             ->colors([
-                'primary' => Color::Amber,
+                'primary' => Color::hex('#f59e0b'),
+                'gray' => Color::Zinc,
+                'success' => Color::Emerald,
+                'warning' => Color::Amber,
+                'danger' => Color::Rose,
+                'info' => Color::Sky,
             ])
+            ->defaultThemeMode(ThemeMode::Light)
+            ->darkMode(true)
+            ->spa()
+            ->sidebarCollapsibleOnDesktop()
+            ->sidebarFullyCollapsibleOnDesktop()
+            ->maxContentWidth(MaxWidth::Full)
+            ->breadcrumbs(true)
             ->resources([
                 InventoryImportBatchResource::class,
                 InventorySnapshotResource::class,
@@ -86,7 +101,7 @@ class AdminPanelProvider extends PanelProvider
                 WarehouseOutboundReceiptResource::class,
             ])
             ->pages([
-                Pages\Dashboard::class,
+                Dashboard::class,
                 SmsSettingsPage::class,
                 BrandingSettingsPage::class,
                 WarehouseAnalyticsPage::class,

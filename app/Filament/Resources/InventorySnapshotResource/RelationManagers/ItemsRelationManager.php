@@ -21,7 +21,7 @@ class ItemsRelationManager extends RelationManager
                 Tables\Columns\TextColumn::make('description')->label('شرح')->limit(40),
                 Tables\Columns\TextColumn::make('unit')->label('واحد'),
                 Tables\Columns\TextColumn::make('quantity')->label('موجودی')->numeric(decimalPlaces: 0),
-                Tables\Columns\TextColumn::make('purchase_price')->label('قیمت خرید')->money('IRR', locale: 'fa'),
+                Tables\Columns\TextColumn::make('purchase_price')->label('قیمت خرید')->barbinMoney(),
             ])
             ->defaultSort('product_code')
             ->paginated([25, 50, 100]);
