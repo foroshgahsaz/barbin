@@ -103,6 +103,8 @@ class CartonLabelPrintService
     public function generateSerialsForInboundLine(WarehouseInboundLine $line, User $user): int
     {
         $line->load('receipt.warehouse');
+        $this->reconcileInboundLineSerialCounts($line);
+
         $packing = $this->packingResolver->forProductCode($line->product_code);
         $roles = $packing->packing_type === WarehousePackingType::Single
             ? [CartonHalfRole::Single]
@@ -113,7 +115,30 @@ class CartonLabelPrintService
             $created += $this->ensureInboundLineUnits($line, $user, $role);
         }
 
+        $this->syncLabelCountersFromUnits($line->fresh());
+
         return $created;
+    }
+
+    /**
+     * حذف سریال اضافی (از باگ چاپ تکراری) و هم‌تراز کردن شمارنده‌ها با تعداد حواله.
+     */
+    public function reconcileInboundLineSerialCounts(WarehouseInboundLine $line): void
+    {
+        $line->load('receipt');
+        $packing = $this->packingResolver->forProductCode($line->product_code);
+        $quantity = (int) $line->quantity;
+
+        $roles = $packing->packing_type === WarehousePackingType::Single
+            ? [CartonHalfRole::Single]
+            : [CartonHalfRole::Small, CartonHalfRole::Large];
+
+        foreach ($roles as $role) {
+            $expected = $this->countForRole($packing, $role, $quantity);
+            $this->trimExcessInStockUnits($line, $role, $expected);
+        }
+
+        $this->syncLabelCountersFromUnits($line->fresh());
     }
 
     /**
@@ -172,11 +197,12 @@ class CartonLabelPrintService
                     $receivedAtLabel,
                 );
             }
-            $this->bumpPrintedCounters($line, $halfRole, $remaining);
             if ($receipt->status === WarehouseReceiptStatus::Draft) {
                 $receipt->update(['status' => WarehouseReceiptStatus::Labeling]);
             }
         });
+
+        $this->syncLabelCountersFromUnits($line->fresh());
 
         return $remaining;
     }
@@ -192,13 +218,47 @@ class CartonLabelPrintService
             return 0;
         }
 
-        $already = match ($halfRole) {
-            CartonHalfRole::Small => (int) $line->labels_small_printed,
-            CartonHalfRole::Large => (int) $line->labels_large_printed,
-            CartonHalfRole::Single => (int) $line->labels_single_printed,
-        };
+        $already = $this->unitsForLineRole($line, $halfRole)->count();
 
         return max(0, $expected - $already);
+    }
+
+    private function trimExcessInStockUnits(WarehouseInboundLine $line, CartonHalfRole $halfRole, int $expected): int
+    {
+        $units = $this->unitsForLineRole($line, $halfRole);
+        if ($units->count() <= $expected) {
+            return 0;
+        }
+
+        $removed = 0;
+        foreach ($units->slice($expected) as $unit) {
+            if ($unit->status !== CartonUnitStatus::InStock) {
+                continue;
+            }
+            CartonUnitEvent::query()->where('carton_unit_id', $unit->id)->delete();
+            $unit->delete();
+            $removed++;
+        }
+
+        return $removed;
+    }
+
+    private function syncLabelCountersFromUnits(WarehouseInboundLine $line): void
+    {
+        $line->update([
+            'labels_small_printed' => CartonUnit::query()
+                ->where('warehouse_inbound_line_id', $line->id)
+                ->where('half_role', CartonHalfRole::Small)
+                ->count(),
+            'labels_large_printed' => CartonUnit::query()
+                ->where('warehouse_inbound_line_id', $line->id)
+                ->where('half_role', CartonHalfRole::Large)
+                ->count(),
+            'labels_single_printed' => CartonUnit::query()
+                ->where('warehouse_inbound_line_id', $line->id)
+                ->where('half_role', CartonHalfRole::Single)
+                ->count(),
+        ]);
     }
 
     /**
@@ -264,16 +324,6 @@ class CartonLabelPrintService
         ]);
 
         return $unit;
-    }
-
-    private function bumpPrintedCounters(WarehouseInboundLine $line, CartonHalfRole $halfRole, int $count): void
-    {
-        $field = match ($halfRole) {
-            CartonHalfRole::Small => 'labels_small_printed',
-            CartonHalfRole::Large => 'labels_large_printed',
-            CartonHalfRole::Single => 'labels_single_printed',
-        };
-        $line->increment($field, $count);
     }
 
     /**

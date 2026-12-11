@@ -3,7 +3,9 @@
 namespace App\Filament\Resources\WarehouseInboundReceiptResource\RelationManagers;
 
 use App\Enums\CartonHalfRole;
+use App\Enums\WarehousePackingType;
 use App\Models\CatalogProduct;
+use App\Models\CatalogProductPacking;
 use App\Services\Warehouse\CartonLabelPrintService;
 use Filament\Forms;
 use Filament\Forms\Form;
@@ -37,7 +39,8 @@ class LinesRelationManager extends RelationManager
                 }),
             Forms\Components\TextInput::make('description')->label('شرح')->maxLength(255),
             Forms\Components\TextInput::make('quantity')
-                ->label('تعداد (هر نیمه / تک کارتن)')
+                ->label('تعداد ست در حواله')
+                ->helperText('کالای دوکارتنی: عدد ۲ یعنی ۲ کارتن کوچک + ۲ کارتن بزرگ (۴ برچسب).')
                 ->numeric()
                 ->minValue(1)
                 ->required(),
@@ -50,13 +53,26 @@ class LinesRelationManager extends RelationManager
             ->columns([
                 Tables\Columns\TextColumn::make('product_code')->label('کد'),
                 Tables\Columns\TextColumn::make('description')->label('شرح')->wrap(),
-                Tables\Columns\TextColumn::make('quantity')->label('تعداد'),
-                Tables\Columns\TextColumn::make('labels_small_printed')->label('چاپ کوچک'),
-                Tables\Columns\TextColumn::make('labels_large_printed')->label('چاپ بزرگ'),
-                Tables\Columns\TextColumn::make('labels_single_printed')->label('چاپ تک'),
-                Tables\Columns\TextColumn::make('carton_units_count')
-                    ->label('سریال‌ها')
-                    ->counts('cartonUnits'),
+                Tables\Columns\TextColumn::make('quantity')->label('تعداد ست'),
+                Tables\Columns\TextColumn::make('small_done')
+                    ->label('کوچک')
+                    ->getStateUsing(fn ($record) => $record->cartonUnits()->where('half_role', CartonHalfRole::Small)->count().' / '.$record->quantity),
+                Tables\Columns\TextColumn::make('large_done')
+                    ->label('بزرگ')
+                    ->getStateUsing(fn ($record) => $record->cartonUnits()->where('half_role', CartonHalfRole::Large)->count().' / '.$record->quantity),
+                Tables\Columns\TextColumn::make('single_done')
+                    ->label('تک')
+                    ->getStateUsing(fn ($record) => $record->cartonUnits()->where('half_role', CartonHalfRole::Single)->count().' / '.$record->quantity)
+                    ->toggleable(isToggledHiddenByDefault: true),
+                Tables\Columns\TextColumn::make('total_cartons')
+                    ->label('جمع کارتن')
+                    ->getStateUsing(function ($record) {
+                        $packing = CatalogProductPacking::query()->where('product_code', $record->product_code)->first();
+                        $sets = (int) $record->quantity;
+                        $total = $packing?->packing_type === WarehousePackingType::TwoCarton ? $sets * 2 : $sets;
+
+                        return $record->cartonUnits()->count().' / '.$total;
+                    }),
             ])
             ->headerActions([
                 Tables\Actions\CreateAction::make(),
@@ -79,13 +95,17 @@ class LinesRelationManager extends RelationManager
                     ->modalDescription('سریال‌ها در سیستم ثبت می‌شوند؛ بعداً می‌توانید PDF چاپ کنید یا فقط از لیست سریال‌ها استفاده کنید.')
                     ->action(function ($record): void {
                         try {
-                            $count = app(CartonLabelPrintService::class)->generateSerialsForInboundLine(
-                                $record,
+                            $service = app(CartonLabelPrintService::class);
+                            $service->reconcileInboundLineSerialCounts($record);
+                            $count = $service->generateSerialsForInboundLine(
+                                $record->fresh(),
                                 auth()->user(),
                             );
+                            $record->refresh();
+                            $sets = (int) $record->quantity;
                             Notification::make()
                                 ->title('سریال تولید شد')
-                                ->body("تعداد جدید: {$count}")
+                                ->body("جدید: {$count} — جمع کارتن: ".$record->cartonUnits()->count().' (برای دوکارتنی معمولاً '.($sets * 2).')')
                                 ->success()
                                 ->send();
                         } catch (\Throwable $e) {
@@ -109,7 +129,9 @@ class LinesRelationManager extends RelationManager
     private function print($record, CartonHalfRole $role): void
     {
         try {
-            $result = app(CartonLabelPrintService::class)->printForInboundLine(
+            $service = app(CartonLabelPrintService::class);
+            $service->reconcileInboundLineSerialCounts($record);
+            $result = $service->printForInboundLine(
                 $record,
                 auth()->user(),
                 $role,
