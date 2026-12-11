@@ -57,7 +57,12 @@ class BarcodeLabelSettingsPage extends Page implements HasForms
                     Forms\Components\Toggle::make('fields.show_receipt_number')->label('شماره حواله'),
                     Forms\Components\Toggle::make('fields.show_serial')->label('سریال زیر بارکد'),
                 ]),
-            Forms\Components\TextInput::make('cols')->label('ستون در A4')->numeric()->minValue(1)->maxValue(5),
+            Forms\Components\TextInput::make('cols')
+                ->label('ستون در A4')
+                ->numeric()
+                ->minValue(1)
+                ->maxValue(5)
+                ->helperText('پیشنهاد: ۲ ستون × ۵ ردیف = ۱۰ برچسب در هر صفحه A4'),
             Forms\Components\TextInput::make('rows')->label('ردیف در A4')->numeric()->minValue(1)->maxValue(12),
         ])->statePath('data');
     }
@@ -67,8 +72,8 @@ class BarcodeLabelSettingsPage extends Page implements HasForms
         $state = $this->form->getState();
         app(BarcodeLabelSettingsService::class)->save(
             $state['fields'] ?? [],
-            (int) ($state['cols'] ?? 3),
-            (int) ($state['rows'] ?? 8),
+            (int) ($state['cols'] ?? 2),
+            (int) ($state['rows'] ?? 5),
         );
         Notification::make()->title('ذخیره شد')->success()->send();
     }

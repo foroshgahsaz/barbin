@@ -211,6 +211,7 @@ class WarehouseDemonstrationSeeder extends Seeder
                 'status' => WarehouseReceiptStatus::Completed,
                 'shipped_at' => $receivedAt->copy()->addDays(7),
                 'notes' => 'خروج فروش دمو',
+                'destination' => 'مشتری نمایشی — تهران',
             ]);
 
             WarehouseOutboundLine::query()->create([

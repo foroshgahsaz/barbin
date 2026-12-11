@@ -16,6 +16,7 @@ class WarehouseOutboundReceipt extends Model
         'status',
         'shipped_at',
         'notes',
+        'destination',
     ];
 
     protected function casts(): array

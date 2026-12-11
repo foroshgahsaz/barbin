@@ -61,7 +61,10 @@ class OutboundScanService
                 'warehouse_id' => $receipt->warehouse_id,
                 'user_id' => $user->id,
                 'warehouse_outbound_receipt_id' => $receipt->id,
-                'meta' => ['receipt_number' => $receipt->receipt_number],
+                'meta' => array_filter([
+                    'receipt_number' => $receipt->receipt_number,
+                    'destination' => $receipt->destination,
+                ]),
                 'occurred_at' => now(),
             ]);
 

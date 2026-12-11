@@ -2,9 +2,11 @@
 
 namespace App\Services\Warehouse;
 
+use App\Enums\CartonUnitStatus;
 use App\Models\CartonUnit;
 use App\Models\CatalogProduct;
 use App\Models\CatalogProductPacking;
+use App\Support\JalaliDate;
 
 class CartonScanLookupService
 {
@@ -27,23 +29,31 @@ class CartonScanLookupService
             default => null,
         };
 
+        $statusFa = match ($unit->status) {
+            CartonUnitStatus::InStock => 'در انبار',
+            CartonUnitStatus::Shipped => 'خارج شده',
+            CartonUnitStatus::Void => 'باطل',
+        };
+
         return [
             'serial' => $unit->serial,
             'product_code' => $unit->product_code,
             'description' => $description,
             'half_role' => $unit->half_role->labelFa($pieces),
             'status' => $unit->status->value,
+            'status_fa' => $statusFa,
             'warehouse' => $unit->warehouse->name,
-            'received_at' => $unit->received_at?->toDateTimeString(),
-            'shipped_at' => $unit->shipped_at?->toDateTimeString(),
+            'received_at' => JalaliDate::format($unit->received_at, 'Y/m/d H:i'),
+            'shipped_at' => JalaliDate::format($unit->shipped_at, 'Y/m/d H:i'),
             'inbound_receipt' => $unit->inboundReceipt?->receipt_number,
             'outbound_receipt' => $unit->outboundReceipt?->receipt_number,
+            'outbound_destination' => $unit->outboundReceipt?->destination,
             'warranty_code' => $unit->warranty_code,
-            'warranty_activated_at' => $unit->warranty_activated_at?->toDateTimeString(),
+            'warranty_activated_at' => JalaliDate::format($unit->warranty_activated_at, 'Y/m/d H:i'),
             'warranty_customer_mobile' => $unit->warranty_customer_mobile,
             'events' => $unit->events->map(fn ($e) => [
                 'type' => $e->event_type->labelFa(),
-                'at' => $e->occurred_at->toDateTimeString(),
+                'at' => JalaliDate::format($e->occurred_at, 'Y/m/d H:i'),
                 'user' => $e->user?->name,
                 'meta' => $e->meta,
             ])->all(),

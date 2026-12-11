@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\WarehouseOutboundReceiptResource\Pages;
 
 use App\Filament\Resources\WarehouseOutboundReceiptResource;
+use App\Services\Warehouse\CartonScanLookupService;
 use App\Services\Warehouse\OutboundScanService;
 use Filament\Resources\Pages\Concerns\InteractsWithRecord;
 use Filament\Resources\Pages\Page;
@@ -25,6 +26,9 @@ class ScanWarehouseOutboundReceipt extends Page
 
     public bool $lastOk = false;
 
+    /** @var array<string, mixed>|null */
+    public ?array $lastScan = null;
+
     public function mount(int|string $record): void
     {
         $this->record = $this->resolveRecord($record);
@@ -35,18 +39,21 @@ class ScanWarehouseOutboundReceipt extends Page
     {
         $this->validate();
         try {
+            $scannedSerial = $this->serial;
             $result = app(OutboundScanService::class)->scanSerial(
                 $this->record->fresh(['lines']),
-                $this->serial,
+                $scannedSerial,
                 auth()->user(),
             );
             $this->lastOk = true;
-            $this->lastMessage = 'ثبت شد: '.$result['unit']->product_code.' — '.$result['unit']->serial;
+            $this->lastMessage = 'ثبت شد و از موجودی کم شد.';
+            $this->lastScan = app(CartonScanLookupService::class)->bySerial($result['unit']->serial);
             $this->serial = '';
             $this->record->refresh()->load('lines');
         } catch (\Throwable $e) {
             $this->lastOk = false;
             $this->lastMessage = $e->getMessage();
+            $this->lastScan = null;
         }
     }
 }

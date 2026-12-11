@@ -24,7 +24,7 @@ class BarcodeLabelSettingsService
         ];
 
         if ($row === null) {
-            return ['fields' => $defaults, 'cols' => 3, 'rows' => 8];
+            return ['fields' => $defaults, 'cols' => 2, 'rows' => 5];
         }
 
         return [
