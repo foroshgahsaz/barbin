@@ -32,4 +32,13 @@ class Warehouse extends Model
     {
         return self::query()->where('is_central', true)->where('is_active', true)->orderBy('id')->first();
     }
+
+    protected static function booted(): void
+    {
+        static::saved(function (self $warehouse): void {
+            if ($warehouse->is_central) {
+                self::query()->whereKeyNot($warehouse->id)->update(['is_central' => false]);
+            }
+        });
+    }
 }
