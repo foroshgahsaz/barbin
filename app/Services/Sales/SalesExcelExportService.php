@@ -16,6 +16,17 @@ class SalesExcelExportService
     {
         $salesFile->loadMissing('items');
 
+        app(SalesFileInventorySyncService::class)->sync($salesFile);
+        $salesFile->load('items');
+
+        $resolved = SalesOutputFilter::resolveForOutput($salesFile->items);
+        $exportItems = $resolved['items'];
+        if ($exportItems === []) {
+            throw new \RuntimeException(
+                'خروجی Excel خالی است — Snapshot انبار را تأیید کنید یا فایل فروش را دوباره بارگذاری کنید.',
+            );
+        }
+
         $spreadsheet = new Spreadsheet;
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->setRightToLeft(true);
@@ -24,7 +35,7 @@ class SalesExcelExportService
         $sheet->fromArray($headers, null, 'A1');
 
         $row = 2;
-        foreach (SalesOutputFilter::filterItems($salesFile->items) as $item) {
+        foreach ($exportItems as $item) {
             $sheet->fromArray([
                 $item->row_number,
                 $item->product_code,

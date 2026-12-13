@@ -33,6 +33,7 @@ return [
     ],
     'sales_output' => [
         'min_stock_quantity' => (int) env('BARBIN_SALES_MIN_STOCK', 5),
+        'fallback_when_filter_empty' => (bool) env('BARBIN_SALES_OUTPUT_FALLBACK', true),
     ],
     'sms_ir' => [
         'base_url' => env('SMS_IR_BASE_URL', 'https://api.sms.ir/v1'),
