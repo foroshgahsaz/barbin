@@ -37,9 +37,10 @@ CSS;
         $branding = $this->branding();
         $imageMap = ProductImageLookup::mapForSalesItems($items);
         $cards = SalesPdfCardGrouper::group($items, $imageMap);
-        $cardRows = array_chunk($cards, 2);
         $imgW = PdfImageEmbed::catalogDisplayWidthPx();
         $imgH = PdfImageEmbed::catalogDisplayHeightPx();
+        $cards = $this->withCatalogImageLayout($cards, $imgW, $imgH);
+        $cardRows = array_chunk($cards, 2);
 
         $mpdf = new Mpdf([
             'mode' => 'utf-8',
@@ -124,6 +125,24 @@ CSS;
         $site = e($branding['website']);
 
         return "<div style='text-align:center;font-size:9px;'>{$name} | {$phone} | {$site}</div>";
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $cards
+     * @return list<array<string, mixed>>
+     */
+    private function withCatalogImageLayout(array $cards, int $imgW, int $imgH): array
+    {
+        foreach ($cards as &$card) {
+            $path = $card['image_path'] ?? null;
+            if (! filled($path) || ! is_readable((string) $path)) {
+                continue;
+            }
+            $card['image_layout'] = PdfImageEmbed::layoutForSalesCard((string) $path, $imgW, $imgH);
+        }
+        unset($card);
+
+        return $cards;
     }
 
 }

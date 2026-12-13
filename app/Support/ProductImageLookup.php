@@ -222,17 +222,15 @@ final class ProductImageLookup
             $image->thumbnail_path,
         ]));
 
-        $embedded = PdfImageEmbed::firstEmbedded($candidates);
+        $embedded = PdfImageEmbed::firstEmbeddedForSalesCatalog($candidates);
         if ($embedded !== null) {
             return $embedded;
         }
 
         foreach ($candidates as $relative) {
-            $absolute = MediaPath::absolute($relative);
-            if ($absolute !== null && is_readable($absolute)) {
-                $retry = PdfImageEmbed::absoluteForMpdf($relative);
-
-                return $retry ?? $absolute;
+            $retry = PdfImageEmbed::absoluteOriginalForSalesCatalog($relative);
+            if ($retry !== null) {
+                return $retry;
             }
         }
 
