@@ -5,7 +5,16 @@
                 <tr>
                     <td align="center" valign="middle" style="background-color: #f8f9fa; min-height: 200px; height: {{ $imgH + 16 }}px; text-align: center; vertical-align: middle; padding: 6px;">
                         @if(filled($card['image_path'] ?? null) && file_exists($card['image_path']))
-                            <img src="{{ $card['image_path'] }}" width="{{ $imgW }}" style="width: {{ $imgW }}px; max-width: 100%; height: auto; max-height: {{ $imgH }}px; object-fit: contain;">
+                            @php($layout = $card['image_layout'] ?? null)
+                            <img src="{{ $card['image_path'] }}"
+                                @if($layout)
+                                    width="{{ $layout['width_mm'] }}mm"
+                                    height="{{ $layout['height_mm'] }}mm"
+                                    dpi="{{ $layout['dpi'] }}"
+                                @else
+                                    width="{{ $imgW }}"
+                                @endif
+                                style="max-width: 100%; margin: 0 auto;">
                         @else
                             <span style="color: #9ca3af; font-size: 9pt;">بدون تصویر</span>
                         @endif

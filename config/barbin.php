@@ -4,7 +4,7 @@ return [
     /*
     | بعد از هر دیپلوی این مقدار عوض می‌شود — با barbin:verify-deploy یا /deploy-status چک کنید.
     */
-    'release' => '2026-12-02-branding-logos-flex',
+    'release' => '2026-12-13-pdf-catalog-original-image',
 
     'files_disk' => env('BARBIN_FILES_DISK', 'barbin'),
     'inventory' => [
@@ -32,6 +32,8 @@ return [
         'partner_logos_per_row' => (int) env('BARBIN_PDF_PARTNER_LOGOS_PER_ROW', 4),
         'cover_main_logo_width' => (int) env('BARBIN_PDF_COVER_MAIN_LOGO_WIDTH', 280),
         'cover_partner_logo_width' => (int) env('BARBIN_PDF_COVER_PARTNER_LOGO_WIDTH', 104),
+        'catalog_embed_original' => (bool) env('BARBIN_PDF_CATALOG_ORIGINAL', true),
+        'catalog_max_image_dpi' => (int) env('BARBIN_PDF_CATALOG_MAX_DPI', 1200),
     ],
     'sales_output' => [
         'min_stock_quantity' => (int) env('BARBIN_SALES_MIN_STOCK', 5),

@@ -38,6 +38,91 @@ final class PdfImageEmbed
         return null;
     }
 
+    /**
+     * فایل اصلی بارگذاری‌شده برای PDF کاتالوگ فروش (بدون JPEG مجدد و کوچک‌سازی).
+     */
+    public static function absoluteOriginalForSalesCatalog(?string $relativePath): ?string
+    {
+        if (! filled($relativePath)) {
+            return null;
+        }
+
+        if (! config('barbin.pdf.catalog_embed_original', true)) {
+            return self::absoluteForMpdf($relativePath);
+        }
+
+        $absolute = MediaPath::absolute((string) $relativePath);
+        if ($absolute === null || ! is_readable($absolute)) {
+            return null;
+        }
+
+        if (self::mpdfSupportsAbsoluteImage($absolute)) {
+            return $absolute;
+        }
+
+        return self::toCatalogJpeg($absolute, self::catalogNativeMaxWidth(), 95);
+    }
+
+    /**
+     * @param  list<string|null>  $relativeCandidates
+     */
+    public static function firstEmbeddedForSalesCatalog(array $relativeCandidates): ?string
+    {
+        foreach ($relativeCandidates as $relative) {
+            $path = self::absoluteOriginalForSalesCatalog($relative);
+            if ($path !== null) {
+                return $path;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * اندازه نمایش همان layout فعلی (px→mm) با DPI به‌قدر کافی برای زوم روی فایل اصلی.
+     *
+     * @return array{width_mm: float, height_mm: float, dpi: int}
+     */
+    public static function layoutForSalesCard(string $absolutePath, int $displayWidthPx, int $displayHeightPx): array
+    {
+        $displayMaxWmm = max(1.0, $displayWidthPx / 96 * 25.4);
+        $displayMaxHmm = max(1.0, $displayHeightPx / 96 * 25.4);
+
+        $nativeW = 0;
+        $nativeH = 0;
+        $info = @getimagesize($absolutePath);
+        if (is_array($info)) {
+            $nativeW = (int) ($info[0] ?? 0);
+            $nativeH = (int) ($info[1] ?? 0);
+        }
+
+        $widthMm = $displayMaxWmm;
+        $heightMm = $displayMaxHmm;
+
+        if ($nativeW > 0 && $nativeH > 0) {
+            $ratio = $nativeW / $nativeH;
+            $widthMm = min($displayMaxWmm, $displayMaxHmm * $ratio);
+            $heightMm = $widthMm / $ratio;
+            if ($heightMm > $displayMaxHmm) {
+                $heightMm = $displayMaxHmm;
+                $widthMm = $heightMm * $ratio;
+            }
+        }
+
+        $maxDpi = max(96, (int) config('barbin.pdf.catalog_max_image_dpi', 1200));
+        $dpi = 96;
+        if ($nativeW > 0 && $widthMm > 0) {
+            $dpi = (int) round($nativeW * 25.4 / $widthMm);
+            $dpi = max(96, min($maxDpi, $dpi));
+        }
+
+        return [
+            'width_mm' => round($widthMm, 2),
+            'height_mm' => round($heightMm, 2),
+            'dpi' => $dpi,
+        ];
+    }
+
     public static function logoForMpdf(string $absoluteSource): ?string
     {
         if (! is_readable($absoluteSource)) {
@@ -96,6 +181,18 @@ final class PdfImageEmbed
     private static function catalogMaxWidth(): int
     {
         return max(200, (int) config('barbin.pdf.catalog_image_max_width', 960));
+    }
+
+    private static function catalogNativeMaxWidth(): int
+    {
+        return max(self::catalogMaxWidth(), 4096);
+    }
+
+    private static function mpdfSupportsAbsoluteImage(string $absolute): bool
+    {
+        $ext = strtolower(pathinfo($absolute, PATHINFO_EXTENSION));
+
+        return in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'], true);
     }
 
     private static function catalogQuality(): int
