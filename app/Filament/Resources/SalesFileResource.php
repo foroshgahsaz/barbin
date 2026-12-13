@@ -11,6 +11,7 @@ use App\Services\Logs\AdminErrorLogger;
 use App\Services\Messengers\MessengerManager;
 use App\Services\Pdf\SalesPdfGenerator;
 use App\Services\Sales\SalesExcelExportService;
+use App\Services\Sales\SalesFileDeletionService;
 use App\Support\SalesFileDownloadName;
 use App\Support\StoragePaths;
 use Filament\Forms;
@@ -57,6 +58,24 @@ class SalesFileResource extends Resource
         return auth()->user()?->can('sales.upload') ?? false;
     }
 
+    public static function canDelete($record): bool
+    {
+        return static::canAccessSalesFile($record);
+    }
+
+    private static function canAccessSalesFile(?SalesFile $record): bool
+    {
+        $user = auth()->user();
+        if ($user === null || $record === null) {
+            return false;
+        }
+        if ($user->can('sales.view_all')) {
+            return true;
+        }
+
+        return $user->can('sales.view_own') && (int) $record->user_id === (int) $user->id;
+    }
+
     public static function form(Form $form): Form
     {
         return $form->schema([
@@ -94,11 +113,12 @@ class SalesFileResource extends Resource
                     ->visible(fn () => auth()->user()?->can('sales.pdf'))
                     ->action(function (SalesFile $record) {
                         try {
-                            app(SalesPdfGenerator::class)->generate($record->fresh(['items']));
-                            $inList = count(\App\Support\SalesOutputFilter::filterItems($record->fresh()->items));
-                            $body = $inList > 0
-                                ? "تعداد کارت در لیست مشتری: {$inList}"
-                                : 'توجه: هیچ ردیفی موجودی ≥ حداقل تنظیمات نداشت؛ PDF با همه ردیف‌های فایل فروش ساخته شد.';
+                            app(SalesPdfGenerator::class)->generate($record);
+                            $fresh = $record->fresh(['items']);
+                            $resolved = \App\Support\SalesOutputFilter::resolveForOutput($fresh->items);
+                            $body = $resolved['used_fallback']
+                                ? 'هیچ ردیفی موجودی کافی (حداقل '. \App\Support\SalesOutputFilter::minimumStockQuantity().') نداشت؛ PDF با همه ردیف‌های فایل فروش ساخته شد.'
+                                : 'تعداد کارت در لیست مشتری: '.count($resolved['items']);
                             Notification::make()->title('PDF تولید شد')->body($body)->success()->send();
                         } catch (\Throwable $e) {
                             Notification::make()->title($e->getMessage())->danger()->send();
@@ -213,6 +233,24 @@ class SalesFileResource extends Resource
                             Notification::make()->title('خطا')->body($result['error'] ?? '')->danger()->send();
                         }
                     }),
+                Tables\Actions\DeleteAction::make()
+                    ->label('حذف')
+                    ->requiresConfirmation()
+                    ->modalHeading('حذف فایل فروش')
+                    ->modalDescription('فایل آپلود، PDF و Excel تولیدشده و ردیف‌های دیتابیس حذف می‌شوند.')
+                    ->action(fn (SalesFile $record) => app(SalesFileDeletionService::class)->delete($record))
+                    ->successNotificationTitle('فایل فروش حذف شد'),
+            ])
+            ->bulkActions([
+                Tables\Actions\BulkActionGroup::make([
+                    Tables\Actions\DeleteBulkAction::make()
+                        ->action(function (\Illuminate\Database\Eloquent\Collection $records): void {
+                            $service = app(SalesFileDeletionService::class);
+                            foreach ($records as $record) {
+                                $service->delete($record);
+                            }
+                        }),
+                ]),
             ]);
     }
 
