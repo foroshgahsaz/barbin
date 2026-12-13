@@ -63,7 +63,7 @@ CSS;
 
         $mpdf->WriteHTML(self::PDF_STYLES, HTMLParserMode::HEADER_CSS);
         $mpdf->WriteHTML(
-            view('pdf.sales-cover', compact('salesFile', 'branding'))->render(),
+            view('pdf.sales-cover', compact('branding'))->render(),
             HTMLParserMode::HTML_BODY,
         );
 
@@ -115,6 +115,7 @@ CSS;
             'partner_logos_per_row' => max(3, min(6, (int) config('barbin.pdf.partner_logos_per_row', 4))),
             'cover_main_logo_width' => (int) config('barbin.pdf.cover_main_logo_width', 280),
             'cover_partner_logo_width' => (int) config('barbin.pdf.cover_partner_logo_width', 104),
+            'cover_content_height_mm' => (int) config('barbin.pdf.cover_content_height_mm', 265),
         ];
     }
 
