@@ -118,7 +118,7 @@ final class SalesPdfCardGrouper
             return '—';
         }
 
-        return JalaliDate::toPersianDigits(number_format((float) $item->price, 0));
+        return JalaliDate::toPersianDigits(number_format((float) $item->price, 0, '.', ','));
     }
 
 }
