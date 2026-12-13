@@ -24,6 +24,23 @@ CSS;
 
     public function generate(SalesFile $salesFile): string
     {
+        $relativePath = $this->renderToStorage($salesFile, uniqid('list_', true).'.pdf');
+
+        $salesFile->update([
+            'pdf_path' => $relativePath,
+            'pdf_generated_at' => now(),
+        ]);
+
+        return $relativePath;
+    }
+
+    public function generateMessengerCopy(SalesFile $salesFile): string
+    {
+        return $this->renderToStorage($salesFile, uniqid('messenger_', true).'.pdf');
+    }
+
+    private function renderToStorage(SalesFile $salesFile, string $filename): string
+    {
         $salesFile->loadMissing(['items', 'owner']);
 
         $resolved = SalesOutputFilter::resolveForOutput($salesFile->items);
@@ -78,16 +95,11 @@ CSS;
 
         $mpdf->WriteHTML('</table>', HTMLParserMode::HTML_BODY);
 
-        $relativePath = 'sales-pdfs/'.$salesFile->id.'/'.uniqid('list_', true).'.pdf';
+        $relativePath = 'sales-pdfs/'.$salesFile->id.'/'.$filename;
         StoragePaths::ensureDirectory('sales-pdfs/'.$salesFile->id);
 
         $pdfBinary = $mpdf->Output('', Destination::STRING_RETURN);
         StoragePaths::putGeneratedFile($relativePath, $pdfBinary);
-
-        $salesFile->update([
-            'pdf_path' => $relativePath,
-            'pdf_generated_at' => now(),
-        ]);
 
         return $relativePath;
     }

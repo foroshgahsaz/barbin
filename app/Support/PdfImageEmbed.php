@@ -9,7 +9,7 @@ final class PdfImageEmbed
     /**
      * مسیر مطلق JPEG برای embed در mPDF (ابعاد و کیفیت از config).
      */
-    public static function absoluteForMpdf(?string $relativePath): ?string
+    public static function absoluteForMpdf(?string $relativePath, ?int $maxWidth = null, ?int $quality = null): ?string
     {
         if (! filled($relativePath)) {
             return null;
@@ -20,7 +20,11 @@ final class PdfImageEmbed
             return null;
         }
 
-        return self::toCatalogJpeg($absolute, self::catalogMaxWidth(), self::catalogQuality());
+        return self::toCatalogJpeg(
+            $absolute,
+            $maxWidth ?? self::catalogMaxWidth(),
+            $quality ?? self::catalogQuality(),
+        );
     }
 
     /**
@@ -45,6 +49,14 @@ final class PdfImageEmbed
     {
         if (! filled($relativePath)) {
             return null;
+        }
+
+        if (SalesPdfGenerationContext::isMessenger()) {
+            return self::absoluteForMpdf(
+                $relativePath,
+                (int) config('barbin.pdf.messenger.catalog_image_max_width', 1600),
+                (int) config('barbin.pdf.messenger.catalog_image_quality', 88),
+            );
         }
 
         if (! config('barbin.pdf.catalog_embed_original', true)) {
@@ -109,7 +121,9 @@ final class PdfImageEmbed
             }
         }
 
-        $maxDpi = max(96, (int) config('barbin.pdf.catalog_max_image_dpi', 1200));
+        $maxDpi = SalesPdfGenerationContext::isMessenger()
+            ? max(96, (int) config('barbin.pdf.messenger.catalog_max_image_dpi', 320))
+            : max(96, (int) config('barbin.pdf.catalog_max_image_dpi', 1200));
         $dpi = 96;
         if ($nativeW > 0 && $widthMm > 0) {
             $dpi = (int) round($nativeW * 25.4 / $widthMm);
