@@ -16,7 +16,7 @@
         </div>
 
         <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <a href="{{ WarehouseCartonScanPage::getUrl() }}" class="barbin-quick-link">
+            <a href="{{ \App\Filament\Pages\WarehouseCartonScanPage::getUrl() }}" class="barbin-quick-link">
                 <x-filament::icon icon="heroicon-o-qr-code" class="h-6 w-6 text-amber-600" />
                 اسکن کارتن / تایم‌لاین
             </a>
