@@ -24,7 +24,7 @@
                                     <th style="background-color: #806b45; color: #ffffff; padding: 8px 4px; border: 1px solid #e5e5e5; font-weight: bold;">ردیف</th>
                                     <th style="background-color: #806b45; color: #ffffff; padding: 8px 4px; border: 1px solid #e5e5e5; font-weight: bold;">تعداد پارچه</th>
                                     <th style="background-color: #806b45; color: #ffffff; padding: 8px 4px; border: 1px solid #e5e5e5; font-weight: bold;">تعداد نفرات</th>
-                                    <th style="background-color: #806b45; color: #ffffff; padding: 8px 4px; border: 1px solid #e5e5e5; font-weight: bold;">قیمت (تومان)</th>
+                                    <th style="background-color: #806b45; color: #ffffff; padding: 8px 4px; border: 1px solid #e5e5e5; font-weight: bold;">قیمت (ریال)</th>
                                 </tr>
                             </thead>
                             <tbody>

@@ -114,11 +114,7 @@ final class SalesPdfCardGrouper
 
     private static function formatPrice(SalesFileItem $item): string
     {
-        if ($item->price === null) {
-            return '—';
-        }
-
-        return JalaliDate::toPersianDigits(number_format((float) $item->price, 0));
+        return SalesPdfPrice::formatItemForPdf($item);
     }
 
 }
