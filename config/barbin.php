@@ -4,7 +4,7 @@ return [
     /*
     | بعد از هر دیپلوی این مقدار عوض می‌شود — با barbin:verify-deploy یا /deploy-status چک کنید.
     */
-    'release' => '2026-12-13-pdf-cover-logos-centered',
+    'release' => '2026-12-13-messenger-pdf-upload-size',
 
     'files_disk' => env('BARBIN_FILES_DISK', 'barbin'),
     'inventory' => [
@@ -35,6 +35,14 @@ return [
         'cover_content_height_mm' => (int) env('BARBIN_PDF_COVER_HEIGHT_MM', 265),
         'catalog_embed_original' => (bool) env('BARBIN_PDF_CATALOG_ORIGINAL', true),
         'catalog_max_image_dpi' => (int) env('BARBIN_PDF_CATALOG_MAX_DPI', 1200),
+        'messenger' => [
+            'catalog_image_max_width' => (int) env('BARBIN_PDF_MESSENGER_IMAGE_WIDTH', 1600),
+            'catalog_image_quality' => (int) env('BARBIN_PDF_MESSENGER_IMAGE_QUALITY', 88),
+            'catalog_max_image_dpi' => (int) env('BARBIN_PDF_MESSENGER_MAX_DPI', 320),
+        ],
+    ],
+    'messenger' => [
+        'max_document_bytes' => (int) env('BARBIN_MESSENGER_MAX_PDF_BYTES', 8_388_608),
     ],
     'sales_output' => [
         'min_stock_quantity' => (int) env('BARBIN_SALES_MIN_STOCK', 5),

@@ -10,6 +10,7 @@ use App\Models\SalesFile;
 use App\Services\Logs\AdminErrorLogger;
 use App\Services\Messengers\MessengerManager;
 use App\Services\Pdf\SalesPdfGenerator;
+use App\Services\Sales\SalesPdfMessengerUploadPreparer;
 use App\Services\Sales\SalesExcelExportService;
 use App\Services\Sales\SalesFileDeletionService;
 use App\Support\SalesFileDownloadName;
@@ -207,11 +208,12 @@ class SalesFileResource extends Resource
                             }
                         }
 
-                        $pdf = StoragePaths::absolutePath((string) $record->pdf_path);
-                        if (! is_file($pdf)) {
+                        try {
+                            $pdf = app(SalesPdfMessengerUploadPreparer::class)->resolveAbsolutePath($record);
+                        } catch (\Throwable $e) {
                             Notification::make()
-                                ->title('فایل PDF روی دیسک نیست')
-                                ->body('دیسک دائم را mount کنید یا دوباره «تولید PDF» را بزنید.')
+                                ->title('آماده‌سازی PDF برای ارسال ممکن نشد')
+                                ->body($e->getMessage())
                                 ->danger()
                                 ->send();
 
