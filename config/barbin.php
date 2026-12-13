@@ -32,8 +32,6 @@ return [
         'partner_logos_per_row' => (int) env('BARBIN_PDF_PARTNER_LOGOS_PER_ROW', 4),
         'cover_main_logo_width' => (int) env('BARBIN_PDF_COVER_MAIN_LOGO_WIDTH', 280),
         'cover_partner_logo_width' => (int) env('BARBIN_PDF_COVER_PARTNER_LOGO_WIDTH', 104),
-        /** ضریب تبدیل تومان (فایل فروش) به ریال در PDF مشتری */
-        'sales_price_toman_to_rial' => (int) env('BARBIN_PDF_TOMAN_TO_RIAL', 10),
     ],
     'sales_output' => [
         'min_stock_quantity' => (int) env('BARBIN_SALES_MIN_STOCK', 5),
