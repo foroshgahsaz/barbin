@@ -4,7 +4,7 @@ return [
     /*
     | بعد از هر دیپلوی این مقدار عوض می‌شود — با barbin:verify-deploy یا /deploy-status چک کنید.
     */
-    'release' => '2026-12-13-pdf-catalog-original-image',
+    'release' => '2026-12-13-pdf-cover-logos-centered',
 
     'files_disk' => env('BARBIN_FILES_DISK', 'barbin'),
     'inventory' => [
@@ -32,6 +32,7 @@ return [
         'partner_logos_per_row' => (int) env('BARBIN_PDF_PARTNER_LOGOS_PER_ROW', 4),
         'cover_main_logo_width' => (int) env('BARBIN_PDF_COVER_MAIN_LOGO_WIDTH', 280),
         'cover_partner_logo_width' => (int) env('BARBIN_PDF_COVER_PARTNER_LOGO_WIDTH', 104),
+        'cover_content_height_mm' => (int) env('BARBIN_PDF_COVER_HEIGHT_MM', 265),
         'catalog_embed_original' => (bool) env('BARBIN_PDF_CATALOG_ORIGINAL', true),
         'catalog_max_image_dpi' => (int) env('BARBIN_PDF_CATALOG_MAX_DPI', 1200),
     ],
