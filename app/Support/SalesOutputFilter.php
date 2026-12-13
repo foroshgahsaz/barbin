@@ -45,4 +45,33 @@ final class SalesOutputFilter
 
         return $out;
     }
+
+    /**
+     * خروجی مشتری؛ اگر فیلتر خالی شد ولی ردیف فروش داریم، همه ردیف‌ها (برای جلوگیری از PDF/Excel خالی).
+     *
+     * @param  iterable<int, SalesFileItem>  $items
+     * @return array{items: list<SalesFileItem>, used_fallback: bool}
+     */
+    public static function resolveForOutput(iterable $items): array
+    {
+        $filtered = self::filterItems($items);
+        if ($filtered !== []) {
+            return ['items' => $filtered, 'used_fallback' => false];
+        }
+
+        $all = [];
+        foreach ($items as $item) {
+            $all[] = $item;
+        }
+
+        if ($all === []) {
+            return ['items' => [], 'used_fallback' => false];
+        }
+
+        if (! config('barbin.sales_output.fallback_when_filter_empty', true)) {
+            return ['items' => [], 'used_fallback' => false];
+        }
+
+        return ['items' => $all, 'used_fallback' => true];
+    }
 }

@@ -94,8 +94,12 @@ class SalesFileResource extends Resource
                     ->visible(fn () => auth()->user()?->can('sales.pdf'))
                     ->action(function (SalesFile $record) {
                         try {
-                            app(SalesPdfGenerator::class)->generate($record);
-                            Notification::make()->title('PDF تولید شد')->success()->send();
+                            app(SalesPdfGenerator::class)->generate($record->fresh(['items']));
+                            $inList = count(\App\Support\SalesOutputFilter::filterItems($record->fresh()->items));
+                            $body = $inList > 0
+                                ? "تعداد کارت در لیست مشتری: {$inList}"
+                                : 'توجه: هیچ ردیفی موجودی ≥ حداقل تنظیمات نداشت؛ PDF با همه ردیف‌های فایل فروش ساخته شد.';
+                            Notification::make()->title('PDF تولید شد')->body($body)->success()->send();
                         } catch (\Throwable $e) {
                             Notification::make()->title($e->getMessage())->danger()->send();
                         }

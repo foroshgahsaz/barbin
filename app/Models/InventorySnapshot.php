@@ -53,11 +53,36 @@ class InventorySnapshot extends Model
 
     public function stockMapForCodes(iterable $codes): array
     {
-        $normalized = collect($codes)->map(fn ($c) => \App\Support\ProductCode::normalize($c))->filter()->unique()->values();
+        $normalized = collect($codes)
+            ->map(fn ($c) => \App\Support\ProductCode::normalize($c))
+            ->filter()
+            ->unique()
+            ->values();
 
-        return $this->items()
-            ->whereIn('product_code', $normalized)
+        $lookupKeys = $normalized
+            ->flatMap(fn (string $code) => \App\Support\ProductCode::lookupVariants($code))
+            ->unique()
+            ->values();
+
+        if ($lookupKeys->isEmpty()) {
+            return [];
+        }
+
+        $byStoredCode = $this->items()
+            ->whereIn('product_code', $lookupKeys->all())
             ->pluck('quantity', 'product_code')
             ->all();
+
+        $result = [];
+        foreach ($normalized as $code) {
+            foreach (\App\Support\ProductCode::lookupVariants($code) as $variant) {
+                if (array_key_exists($variant, $byStoredCode)) {
+                    $result[$code] = (float) $byStoredCode[$variant];
+                    break;
+                }
+            }
+        }
+
+        return $result;
     }
 }
