@@ -12,7 +12,7 @@ final class SalesPdfCardGrouper
      * @return list<array{
      *     image_path: ?string,
      *     title: string,
-     *     variants: list<array{pieces: string, persons: string, price: string, stock: string}>
+     *     variants: list<array{pieces: string, persons: string, price: string}>
      * }>
      */
     public static function group(array $items, array $imageMap): array
@@ -30,7 +30,6 @@ final class SalesPdfCardGrouper
                 'pieces' => $labels['pieces'],
                 'persons' => $labels['persons'],
                 'price' => self::formatPrice($item),
-                'stock' => self::formatStock($item),
             ];
         }
 
@@ -56,7 +55,6 @@ final class SalesPdfCardGrouper
                     'pieces' => $entries[$i]['pieces'],
                     'persons' => $entries[$i]['persons'],
                     'price' => $entries[$i]['price'],
-                    'stock' => $entries[$i]['stock'],
                 ];
             }
 
@@ -123,13 +121,4 @@ final class SalesPdfCardGrouper
         return JalaliDate::toPersianDigits(number_format((float) $item->price, 0));
     }
 
-    private static function formatStock(SalesFileItem $item): string
-    {
-        $stock = StockDisplay::quantityForDisplay(
-            $item->stock_quantity !== null ? (float) $item->stock_quantity : null,
-            $item->stock_status,
-        );
-
-        return JalaliDate::toPersianDigits($stock);
-    }
 }

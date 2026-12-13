@@ -23,8 +23,10 @@ return [
     'pdf' => [
         'font_path' => storage_path('fonts/Vazirmatn-Regular.ttf'),
         'font_family' => 'vazirmatn',
-        'catalog_image_max_width' => (int) env('BARBIN_PDF_IMAGE_WIDTH', 380),
-        'catalog_image_quality' => (int) env('BARBIN_PDF_IMAGE_QUALITY', 68),
+        'catalog_image_max_width' => (int) env('BARBIN_PDF_IMAGE_WIDTH', 960),
+        'catalog_image_quality' => (int) env('BARBIN_PDF_IMAGE_QUALITY', 90),
+        'catalog_display_width_ratio' => (float) env('BARBIN_PDF_DISPLAY_WIDTH_RATIO', 0.92),
+        'catalog_display_height_ratio' => (float) env('BARBIN_PDF_DISPLAY_HEIGHT_RATIO', 0.82),
         'catalog_logo_max_width' => (int) env('BARBIN_PDF_LOGO_WIDTH', 640),
         'partner_logo_max_width' => (int) env('BARBIN_PDF_PARTNER_LOGO_WIDTH', 192),
         'partner_logos_per_row' => (int) env('BARBIN_PDF_PARTNER_LOGOS_PER_ROW', 4),

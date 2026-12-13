@@ -3,17 +3,14 @@
 namespace App\Services\Pdf;
 
 use App\Models\SalesFile;
-use App\Models\SalesFileItem;
 use App\Models\SystemSetting;
 use App\Support\MediaPath;
 use App\Support\MpdfTempDir;
 use App\Support\PdfBrandingLogos;
 use App\Support\PdfImageEmbed;
 use App\Support\ProductImageLookup;
-use App\Services\Sales\SalesFileInventorySyncService;
 use App\Support\SalesOutputFilter;
 use App\Support\SalesPdfCardGrouper;
-use App\Support\StockDisplay;
 use App\Support\StoragePaths;
 use Mpdf\HTMLParserMode;
 use Mpdf\Mpdf;
@@ -29,15 +26,10 @@ CSS;
     {
         $salesFile->loadMissing(['items', 'owner']);
 
-        app(SalesFileInventorySyncService::class)->sync($salesFile);
-        $salesFile->load('items');
-
         $resolved = SalesOutputFilter::resolveForOutput($salesFile->items);
         $items = $resolved['items'];
         if ($items === []) {
-            throw new \RuntimeException(
-                'هیچ ردیفی در فایل فروش نیست، یا Snapshot موجودی تأیید‌شده وجود ندارد. ابتدا از منوی انبار، بارگذاری موجودی را تأیید کنید.',
-            );
+            throw new \RuntimeException('هیچ ردیفی در فایل فروش نیست.');
         }
 
         @ini_set('pcre.backtrack_limit', (string) max(1_000_000, (int) ini_get('pcre.backtrack_limit')));
@@ -134,11 +126,4 @@ CSS;
         return "<div style='text-align:center;font-size:9px;'>{$name} | {$phone} | {$site}</div>";
     }
 
-    public function formatStockCell(SalesFileItem $item): string
-    {
-        return StockDisplay::quantityForDisplay(
-            $item->stock_quantity !== null ? (float) $item->stock_quantity : null,
-            $item->stock_status,
-        );
-    }
 }

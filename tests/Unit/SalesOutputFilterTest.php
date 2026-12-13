@@ -34,14 +34,14 @@ class SalesOutputFilterTest extends TestCase
         ));
     }
 
-    public function test_fallback_returns_all_when_filter_empty(): void
+    public function test_resolve_returns_all_sales_rows_without_stock_filter(): void
     {
-        config(['barbin.sales_output.fallback_when_filter_empty' => true]);
         $items = [
             $this->item(StockMatchStatus::NotFound, null),
+            $this->item(StockMatchStatus::Matched, 2),
         ];
         $resolved = SalesOutputFilter::resolveForOutput($items);
-        $this->assertTrue($resolved['used_fallback']);
-        $this->assertCount(1, $resolved['items']);
+        $this->assertFalse($resolved['used_fallback']);
+        $this->assertCount(2, $resolved['items']);
     }
 }
