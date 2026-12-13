@@ -7,7 +7,7 @@ use Intervention\Image\Laravel\Facades\Image;
 final class PdfImageEmbed
 {
     /**
-     * مسیر مطلق JPEG کوچک‌شده برای embed در mPDF (کاهش حجم PDF).
+     * مسیر مطلق JPEG برای embed در mPDF (ابعاد و کیفیت از config).
      */
     public static function absoluteForMpdf(?string $relativePath): ?string
     {
@@ -62,12 +62,16 @@ final class PdfImageEmbed
 
     public static function catalogDisplayWidthPx(): int
     {
-        return (int) round(self::catalogMaxWidth() * 0.48);
+        $ratio = (float) config('barbin.pdf.catalog_display_width_ratio', 0.92);
+
+        return (int) round(self::catalogMaxWidth() * max(0.5, min(1.0, $ratio)));
     }
 
     public static function catalogDisplayHeightPx(): int
     {
-        return (int) round(self::catalogDisplayWidthPx() * 0.68);
+        $ratio = (float) config('barbin.pdf.catalog_display_height_ratio', 0.82);
+
+        return (int) round(self::catalogDisplayWidthPx() * max(0.5, min(1.2, $ratio)));
     }
 
     public static function dataUriFromAbsolute(?string $absolutePath): ?string
@@ -91,14 +95,14 @@ final class PdfImageEmbed
 
     private static function catalogMaxWidth(): int
     {
-        return max(120, (int) config('barbin.pdf.catalog_image_max_width', 380));
+        return max(200, (int) config('barbin.pdf.catalog_image_max_width', 960));
     }
 
     private static function catalogQuality(): int
     {
-        $q = (int) config('barbin.pdf.catalog_image_quality', 68);
+        $q = (int) config('barbin.pdf.catalog_image_quality', 90);
 
-        return max(40, min(92, $q));
+        return max(55, min(98, $q));
     }
 
     private static function toCatalogJpeg(string $sourceAbsolute, int $maxWidth, int $quality): ?string

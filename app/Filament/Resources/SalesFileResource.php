@@ -114,12 +114,12 @@ class SalesFileResource extends Resource
                     ->action(function (SalesFile $record) {
                         try {
                             app(SalesPdfGenerator::class)->generate($record);
-                            $fresh = $record->fresh(['items']);
-                            $resolved = \App\Support\SalesOutputFilter::resolveForOutput($fresh->items);
-                            $body = $resolved['used_fallback']
-                                ? 'هیچ ردیفی موجودی کافی (حداقل '. \App\Support\SalesOutputFilter::minimumStockQuantity().') نداشت؛ PDF با همه ردیف‌های فایل فروش ساخته شد.'
-                                : 'تعداد کارت در لیست مشتری: '.count($resolved['items']);
-                            Notification::make()->title('PDF تولید شد')->body($body)->success()->send();
+                            $itemCount = $record->fresh(['items'])->items->count();
+                            Notification::make()
+                                ->title('PDF تولید شد')
+                                ->body('تعداد ردیف در خروجی: '.$itemCount)
+                                ->success()
+                                ->send();
                         } catch (\Throwable $e) {
                             Notification::make()->title($e->getMessage())->danger()->send();
                         }

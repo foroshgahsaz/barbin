@@ -218,8 +218,8 @@ final class ProductImageLookup
         }
 
         $candidates = array_values(array_filter([
-            $image->thumbnail_path,
             $image->file_path,
+            $image->thumbnail_path,
         ]));
 
         $embedded = PdfImageEmbed::firstEmbedded($candidates);
