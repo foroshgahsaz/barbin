@@ -10,6 +10,7 @@ use App\Models\SalesFile;
 use App\Services\Logs\AdminErrorLogger;
 use App\Services\Messengers\MessengerManager;
 use App\Services\Pdf\SalesPdfGenerator;
+use App\Services\Pdf\SalesPdfOptions;
 use App\Services\Sales\SalesPdfMessengerUploadPreparer;
 use App\Services\Sales\SalesExcelExportService;
 use App\Services\Sales\SalesFileDeletionService;
@@ -112,13 +113,21 @@ class SalesFileResource extends Resource
                     ->label('تولید PDF')
                     ->icon('heroicon-o-document-arrow-down')
                     ->visible(fn () => auth()->user()?->can('sales.pdf'))
-                    ->action(function (SalesFile $record) {
+                    ->modalHeading('تولید PDF برای مشتری')
+                    ->form(fn (SalesFile $record) => [
+                        Forms\Components\Toggle::make('show_stock')
+                            ->label('نمایش موجودی در PDF')
+                            ->default((bool) data_get($record->meta, 'pdf_show_stock', false))
+                            ->helperText('در صورت فعال بودن، موجودی از snapshot انبار در جدول هر کارت چاپ می‌شود.'),
+                    ])
+                    ->action(function (SalesFile $record, array $data) {
                         try {
-                            app(SalesPdfGenerator::class)->generate($record);
-                            $itemCount = $record->fresh(['items'])->items->count();
+                            $options = SalesPdfOptions::forCustomerPrompt((bool) ($data['show_stock'] ?? false));
+                            app(SalesPdfGenerator::class)->generate($record, $options);
+                            $showStock = $options->showStock ? 'با موجودی' : 'بدون موجودی';
                             Notification::make()
                                 ->title('PDF تولید شد')
-                                ->body('تعداد ردیف در خروجی: '.$itemCount)
+                                ->body('خروجی کاتالوگ فقط محصولات دارای تصویر است ('.$showStock.').')
                                 ->success()
                                 ->send();
                         } catch (\Throwable $e) {
@@ -192,7 +201,10 @@ class SalesFileResource extends Resource
 
                         if (! $record->pdf_path || ! StoragePaths::exists($record->pdf_path)) {
                             try {
-                                app(SalesPdfGenerator::class)->generate($record);
+                                app(SalesPdfGenerator::class)->generate(
+                                    $record,
+                                    SalesPdfOptions::fromSalesFile($record),
+                                );
                                 $record->refresh();
                             } catch (\Throwable $e) {
                                 AdminErrorLogger::record('sales.send_channel', $e->getMessage(), context: [

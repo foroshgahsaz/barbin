@@ -4,6 +4,7 @@ namespace App\Services\Sales;
 
 use App\Models\SalesFile;
 use App\Services\Pdf\SalesPdfGenerator;
+use App\Services\Pdf\SalesPdfOptions;
 use App\Support\SalesPdfGenerationContext;
 use App\Support\StoragePaths;
 use RuntimeException;
@@ -57,7 +58,10 @@ class SalesPdfMessengerUploadPreparer
 
                 $relative = SalesPdfGenerationContext::using(
                     'messenger',
-                    fn () => app(SalesPdfGenerator::class)->generateMessengerCopy($salesFile),
+                    fn () => app(SalesPdfGenerator::class)->generateMessengerCopy(
+                        $salesFile,
+                        SalesPdfOptions::fromSalesFile($salesFile),
+                    ),
                 );
                 $absolute = StoragePaths::absolutePath($relative);
                 if (is_file($absolute) && filesize($absolute) <= $maxBytes) {

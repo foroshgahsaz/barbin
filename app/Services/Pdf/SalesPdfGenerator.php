@@ -4,6 +4,8 @@ namespace App\Services\Pdf;
 
 use App\Models\SalesFile;
 use App\Models\SystemSetting;
+use App\Services\Sales\SalesFileInventorySyncService;
+use App\Support\ProductCode;
 use App\Support\MediaPath;
 use App\Support\MpdfTempDir;
 use App\Support\PdfBrandingLogos;
@@ -22,26 +24,36 @@ class SalesPdfGenerator
 body { font-family: dejavusans, sans-serif; font-size: 10pt; color: #1a1a1a; margin: 0; padding: 0; }
 CSS;
 
-    public function generate(SalesFile $salesFile): string
+    public function generate(SalesFile $salesFile, ?SalesPdfOptions $options = null): string
     {
-        $relativePath = $this->renderToStorage($salesFile, uniqid('list_', true).'.pdf');
+        $options ??= SalesPdfOptions::fromSalesFile($salesFile);
+        $relativePath = $this->renderToStorage($salesFile, uniqid('list_', true).'.pdf', $options);
 
+        $options->applyToSalesFile($salesFile);
         $salesFile->update([
             'pdf_path' => $relativePath,
             'pdf_generated_at' => now(),
+            'meta' => $salesFile->meta,
         ]);
 
         return $relativePath;
     }
 
-    public function generateMessengerCopy(SalesFile $salesFile): string
+    public function generateMessengerCopy(SalesFile $salesFile, ?SalesPdfOptions $options = null): string
     {
-        return $this->renderToStorage($salesFile, uniqid('messenger_', true).'.pdf');
+        $options ??= SalesPdfOptions::fromSalesFile($salesFile);
+
+        return $this->renderToStorage($salesFile, uniqid('messenger_', true).'.pdf', $options);
     }
 
-    private function renderToStorage(SalesFile $salesFile, string $filename): string
+    private function renderToStorage(SalesFile $salesFile, string $filename, SalesPdfOptions $options): string
     {
         $salesFile->loadMissing(['items', 'owner']);
+
+        if ($options->showStock) {
+            app(SalesFileInventorySyncService::class)->sync($salesFile);
+            $salesFile->load('items');
+        }
 
         $resolved = SalesOutputFilter::resolveForOutput($salesFile->items);
         $items = $resolved['items'];
@@ -53,9 +65,24 @@ CSS;
 
         $branding = $this->branding();
         $imageMap = ProductImageLookup::mapForSalesItems($items);
-        $cards = SalesPdfCardGrouper::group($items, $imageMap);
+        if ($options->excludeWithoutImages) {
+            $items = $this->itemsWithReadableImage($items, $imageMap);
+            if ($items === []) {
+                throw new \RuntimeException('هیچ محصولی با تصویر برای کاتالوگ PDF پیدا نشد.');
+            }
+        }
+
+        $cards = SalesPdfCardGrouper::group($items, $imageMap, $options->showStock);
+        if ($options->excludeWithoutImages) {
+            $cards = $this->cardsWithReadableImage($cards);
+        }
+        if ($cards === []) {
+            throw new \RuntimeException('هیچ کارت کاتالوگ با تصویر برای PDF ساخته نشد.');
+        }
+
         $imgW = PdfImageEmbed::catalogDisplayWidthPx();
         $imgH = PdfImageEmbed::catalogDisplayHeightPx();
+        $showStock = $options->showStock;
         $cards = $this->withCatalogImageLayout($cards, $imgW, $imgH);
         $cardRows = array_chunk($cards, 2);
 
@@ -88,7 +115,7 @@ CSS;
 
         foreach ($cardRows as $pair) {
             $mpdf->WriteHTML(
-                view('pdf.sales-card-row', compact('pair', 'imgW', 'imgH'))->render(),
+                view('pdf.sales-card-row', compact('pair', 'imgW', 'imgH', 'showStock'))->render(),
                 HTMLParserMode::HTML_BODY,
             );
         }
@@ -156,6 +183,37 @@ CSS;
         unset($card);
 
         return $cards;
+    }
+
+    /**
+     * @param  list<\App\Models\SalesFileItem>  $items
+     * @param  array<string, string>  $imageMap
+     * @return list<\App\Models\SalesFileItem>
+     */
+    private function itemsWithReadableImage(array $items, array $imageMap): array
+    {
+        $out = [];
+        foreach ($items as $item) {
+            $codeKey = ProductCode::normalize($item->product_code) ?? $item->product_code;
+            $path = $imageMap[$codeKey] ?? null;
+            if (filled($path) && is_readable((string) $path)) {
+                $out[] = $item;
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $cards
+     * @return list<array<string, mixed>>
+     */
+    private function cardsWithReadableImage(array $cards): array
+    {
+        return array_values(array_filter(
+            $cards,
+            fn (array $card) => filled($card['image_path'] ?? null) && is_readable((string) $card['image_path']),
+        ));
     }
 
 }
