@@ -4,6 +4,7 @@ namespace App\Providers\Filament;
 
 use App\Filament\Pages\Auth\Login;
 use App\Filament\Pages\BrandingSettingsPage;
+use App\Filament\Pages\InventorySettingsPage;
 use App\Filament\Pages\ExecutiveAnalyticsPage;
 use App\Filament\Pages\LaravelLogViewerPage;
 use App\Filament\Pages\SmsSettingsPage;
@@ -42,6 +43,8 @@ use Filament\Pages;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
+use Filament\Support\Enums\MaxWidth;
+use Filament\View\PanelsRenderHook;
 use Filament\Widgets;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -61,9 +64,15 @@ class AdminPanelProvider extends PanelProvider
             ->login(Login::class)
             ->brandName('Barbin')
             ->font('Peyda', url: '/css/peyda-font.css', provider: LocalFontProvider::class)
+            ->sidebarCollapsibleOnDesktop()
+            ->maxContentWidth(MaxWidth::Full)
             ->colors([
                 'primary' => Color::Amber,
             ])
+            ->renderHook(
+                PanelsRenderHook::STYLES_AFTER,
+                fn (): string => '<link rel="stylesheet" href="'.asset('css/barbin-filament-admin.css').'" />',
+            )
             ->resources([
                 InventoryImportBatchResource::class,
                 InventorySnapshotResource::class,
@@ -87,6 +96,7 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->pages([
                 Pages\Dashboard::class,
+                InventorySettingsPage::class,
                 SmsSettingsPage::class,
                 BrandingSettingsPage::class,
                 WarehouseAnalyticsPage::class,
