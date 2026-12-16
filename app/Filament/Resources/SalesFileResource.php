@@ -10,7 +10,8 @@ use App\Models\SalesFile;
 use App\Services\Logs\AdminErrorLogger;
 use App\Services\Messengers\MessengerManager;
 use App\Services\Pdf\SalesPdfGenerator;
-use App\Services\Pdf\SalesPdfOptions;
+use App\Filament\Forms\SalesCustomerOutputForm;
+use App\Services\Sales\SalesCustomerOutputOptions;
 use App\Services\Sales\SalesPdfMessengerUploadPreparer;
 use App\Services\Sales\SalesExcelExportService;
 use App\Services\Sales\SalesFileDeletionService;
@@ -114,20 +115,14 @@ class SalesFileResource extends Resource
                     ->icon('heroicon-o-document-arrow-down')
                     ->visible(fn () => auth()->user()?->can('sales.pdf'))
                     ->modalHeading('تولید PDF برای مشتری')
-                    ->form(fn (SalesFile $record) => [
-                        Forms\Components\Toggle::make('show_stock')
-                            ->label('نمایش موجودی در PDF')
-                            ->default((bool) data_get($record->meta, 'pdf_show_stock', false))
-                            ->helperText('در صورت فعال بودن، موجودی از snapshot انبار در جدول هر کارت چاپ می‌شود.'),
-                    ])
+                    ->form(fn (SalesFile $record) => SalesCustomerOutputForm::toggles($record))
                     ->action(function (SalesFile $record, array $data) {
                         try {
-                            $options = SalesPdfOptions::forCustomerPrompt((bool) ($data['show_stock'] ?? false));
+                            $options = SalesCustomerOutputForm::optionsFromFormData($data);
                             app(SalesPdfGenerator::class)->generate($record, $options);
-                            $showStock = $options->showStock ? 'با موجودی' : 'بدون موجودی';
                             Notification::make()
                                 ->title('PDF تولید شد')
-                                ->body('خروجی کاتالوگ فقط محصولات دارای تصویر است ('.$showStock.').')
+                                ->body(self::customerOutputSummary($options).' — فقط محصولات دارای تصویر.')
                                 ->success()
                                 ->send();
                         } catch (\Throwable $e) {
@@ -145,9 +140,16 @@ class SalesFileResource extends Resource
                     ->label('Excel نهایی')
                     ->icon('heroicon-o-table-cells')
                     ->visible(fn () => auth()->user()?->can('sales.pdf'))
-                    ->action(function (SalesFile $record) {
-                        $path = app(SalesExcelExportService::class)->export($record);
-                        Notification::make()->title('فایل Excel آماده شد')->success()->send();
+                    ->modalHeading('دریافت Excel برای مشتری')
+                    ->form(fn (SalesFile $record) => SalesCustomerOutputForm::toggles($record))
+                    ->action(function (SalesFile $record, array $data) {
+                        $options = SalesCustomerOutputForm::optionsFromFormData($data);
+                        $path = app(SalesExcelExportService::class)->export($record, $options);
+                        Notification::make()
+                            ->title('فایل Excel آماده شد')
+                            ->body(self::customerOutputSummary($options))
+                            ->success()
+                            ->send();
 
                         return StoragePaths::downloadResponse($path, SalesFileDownloadName::xlsx($record));
                     }),
@@ -203,7 +205,7 @@ class SalesFileResource extends Resource
                             try {
                                 app(SalesPdfGenerator::class)->generate(
                                     $record,
-                                    SalesPdfOptions::fromSalesFile($record),
+                                    SalesCustomerOutputOptions::fromSalesFile($record),
                                 );
                                 $record->refresh();
                             } catch (\Throwable $e) {
@@ -275,5 +277,14 @@ class SalesFileResource extends Resource
             'create' => Pages\CreateSalesFile::route('/create'),
             'view' => Pages\ViewSalesFile::route('/{record}'),
         ];
+    }
+
+    private static function customerOutputSummary(SalesCustomerOutputOptions $options): string
+    {
+        $parts = [];
+        $parts[] = $options->showPrice ? 'با قیمت' : 'بدون قیمت';
+        $parts[] = $options->showStock ? 'با موجودی' : 'بدون موجودی';
+
+        return implode('، ', $parts);
     }
 }

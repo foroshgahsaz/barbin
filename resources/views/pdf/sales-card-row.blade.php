@@ -31,7 +31,9 @@
                                     <th style="background-color: #806b45; color: #ffffff; padding: 8px 4px; border: 1px solid #e5e5e5; font-weight: bold;">ردیف</th>
                                     <th style="background-color: #806b45; color: #ffffff; padding: 8px 4px; border: 1px solid #e5e5e5; font-weight: bold;">تعداد پارچه</th>
                                     <th style="background-color: #806b45; color: #ffffff; padding: 8px 4px; border: 1px solid #e5e5e5; font-weight: bold;">تعداد نفرات</th>
-                                    <th style="background-color: #806b45; color: #ffffff; padding: 8px 4px; border: 1px solid #e5e5e5; font-weight: bold;">قیمت (ریال)</th>
+                                    @if(!empty($showPrice))
+                                        <th style="background-color: #806b45; color: #ffffff; padding: 8px 4px; border: 1px solid #e5e5e5; font-weight: bold;">قیمت (ریال)</th>
+                                    @endif
                                     @if(!empty($showStock))
                                         <th style="background-color: #806b45; color: #ffffff; padding: 8px 4px; border: 1px solid #e5e5e5; font-weight: bold;">موجودی</th>
                                     @endif
@@ -47,7 +49,9 @@
                                         <td style="padding: 8px 4px; border: 1px solid #e5e5e5; background-color: {{ $rowBg }}; text-align: center;">{{ $rowNum }}</td>
                                         <td style="padding: 8px 4px; border: 1px solid #e5e5e5; background-color: {{ $rowBg }}; text-align: center;">{{ $variant['pieces'] }} پارچه</td>
                                         <td style="padding: 8px 4px; border: 1px solid #e5e5e5; background-color: {{ $rowBg }}; text-align: center;">{{ $variant['persons'] }} نفره</td>
-                                        <td dir="ltr" style="padding: 8px 4px; border: 1px solid #e5e5e5; background-color: {{ $rowBg }}; text-align: center; color: #218838; font-weight: bold; font-family: dejavusans, sans-serif; unicode-bidi: embed;">{{ $variant['price'] }}</td>
+                                        @if(!empty($showPrice))
+                                            <td dir="ltr" style="padding: 8px 4px; border: 1px solid #e5e5e5; background-color: {{ $rowBg }}; text-align: center; color: #218838; font-weight: bold; font-family: dejavusans, sans-serif; unicode-bidi: embed;">{{ $variant['price'] ?? '—' }}</td>
+                                        @endif
                                         @if(!empty($showStock))
                                             <td style="padding: 8px 4px; border: 1px solid #e5e5e5; background-color: {{ $rowBg }}; text-align: center; font-weight: bold;">{{ $variant['stock'] ?? '—' }}</td>
                                         @endif
