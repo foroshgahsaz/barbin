@@ -2,6 +2,7 @@
 
 namespace App\Services\Warehouse;
 
+use App\Enums\CartonContentStatus;
 use App\Enums\CartonEventType;
 use App\Enums\CartonUnitStatus;
 use App\Enums\WarehouseReceiptStatus;
@@ -38,6 +39,12 @@ class OutboundScanService
 
             if ($unit->warehouse_id !== $receipt->warehouse_id) {
                 throw new \InvalidArgumentException('این کارتن در انبار این حواله خروج نیست.');
+            }
+
+            if ($unit->content_status === CartonContentStatus::Incomplete && ! $receipt->allowsIncompleteOutbound()) {
+                throw new \InvalidArgumentException(
+                    'کارتن ناقص است و بدون تأیید مدیر روی حواله قابل خروج نیست.',
+                );
             }
 
             $line = $receipt->lines->firstWhere('product_code', $unit->product_code);

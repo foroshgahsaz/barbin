@@ -10,8 +10,10 @@ use App\Filament\Pages\LaravelLogViewerPage;
 use App\Filament\Pages\SmsSettingsPage;
 use App\Filament\Pages\BarcodeLabelSettingsPage;
 use App\Filament\Pages\WarehouseAnalyticsPage;
+use App\Filament\Pages\WarehouseCartonContentInspectionPage;
 use App\Filament\Pages\WarehouseCartonScanPage;
 use App\Filament\Pages\WarehouseVarianceReportPage;
+use App\Filament\Resources\CatalogProductCartonContentResource;
 use App\Filament\Resources\CatalogProductPackingResource;
 use App\Filament\Resources\WarehouseInboundReceiptResource;
 use App\Filament\Resources\WarehouseOutboundReceiptResource;
@@ -90,6 +92,7 @@ class AdminPanelProvider extends PanelProvider
                 PdfAccessTokenResource::class,
                 WarehouseResource::class,
                 CatalogProductPackingResource::class,
+                CatalogProductCartonContentResource::class,
                 WarehouseInboundReceiptResource::class,
                 WarehouseTransferReceiptResource::class,
                 WarehouseOutboundReceiptResource::class,
@@ -103,6 +106,7 @@ class AdminPanelProvider extends PanelProvider
                 ExecutiveAnalyticsPage::class,
                 LaravelLogViewerPage::class,
                 WarehouseCartonScanPage::class,
+                WarehouseCartonContentInspectionPage::class,
                 WarehouseVarianceReportPage::class,
                 BarcodeLabelSettingsPage::class,
             ])

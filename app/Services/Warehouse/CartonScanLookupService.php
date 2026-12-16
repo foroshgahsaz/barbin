@@ -49,6 +49,8 @@ class CartonScanLookupService
             'half_role' => $unit->half_role->labelFa($pieces),
             'status' => $unit->status->value,
             'status_fa' => $statusFa,
+            'content_status' => $unit->content_status->value,
+            'content_status_fa' => $unit->content_status->labelFa(),
             'warehouse' => $unit->warehouse->name,
             'received_at' => JalaliDate::format($unit->received_at, 'Y/m/d H:i'),
             'shipped_at' => JalaliDate::format($unit->shipped_at, 'Y/m/d H:i'),

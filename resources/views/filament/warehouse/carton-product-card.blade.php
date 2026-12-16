@@ -43,6 +43,12 @@
                 <dt class="text-xs text-gray-500 dark:text-gray-400">انبار فعلی</dt>
                 <dd class="mt-1 font-semibold text-gray-900 dark:text-gray-100">{{ $result['warehouse'] }}</dd>
             </div>
+            @if (! empty($result['content_status_fa']))
+                <div class="rounded-xl bg-violet-500/10 p-3 ring-1 ring-violet-500/15 dark:bg-violet-500/5">
+                    <dt class="text-xs text-gray-500 dark:text-gray-400">محتوای کارتن</dt>
+                    <dd class="mt-1 font-semibold text-gray-900 dark:text-gray-100">{{ $result['content_status_fa'] }}</dd>
+                </div>
+            @endif
             <div class="col-span-2 rounded-xl bg-gray-50 p-3 ring-1 ring-gray-200/80 dark:bg-gray-800/50 dark:ring-gray-700">
                 <dt class="text-xs text-gray-500 dark:text-gray-400">ورود به انبار</dt>
                 <dd class="mt-1 font-medium text-gray-900 dark:text-gray-100">

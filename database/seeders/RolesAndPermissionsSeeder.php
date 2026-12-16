@@ -32,6 +32,10 @@ class RolesAndPermissionsSeeder extends Seeder
                 'inventory.upload', 'inventory.confirm', 'inventory.view', 'inventory.history', 'reports.warehouse_ops',
                 'warehouse.manage', 'warehouse.labels', 'warehouse.outbound', 'warehouse.finance_import',
                 'warehouse.reconcile', 'warehouse.scan', 'warehouse.settings',
+                'warehouse.content_define', 'warehouse.content_inspect', 'warehouse.outbound_incomplete_approve',
+            ],
+            RoleName::CustomsClearance->value => [
+                'warehouse.content_define', 'warehouse.content_inspect', 'warehouse.scan', 'warehouse.labels',
             ],
             RoleName::SalesManager->value => [
                 'sales.upload', 'sales.view_own', 'sales.pdf', 'sales.notify', 'customers.manage_own', 'images.manage',

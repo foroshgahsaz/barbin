@@ -9,4 +9,5 @@ enum RoleName: string
     case SalesManager = 'sales_manager';
     case SalesOperator = 'sales_operator';
     case OrganizationViewer = 'organization_viewer';
+    case CustomsClearance = 'customs_clearance';
 }

@@ -24,6 +24,7 @@ class CartonLabelPrintService
 {
     public function __construct(
         private ProductPackingResolver $packingResolver,
+        private ProductCartonContentDefinitionService $contentDefinitions,
         private CartonSerialGenerator $serialGenerator,
         private CartonLabelPdfGenerator $pdfGenerator,
     ) {}
@@ -302,6 +303,8 @@ class CartonLabelPrintService
             $halfRole = CartonHalfRole::Single;
         }
 
+        $this->contentDefinitions->requireDefined($productCode, $halfRole);
+
         $serial = $this->serialGenerator->generate($warehouse, $halfRole);
         $unit = CartonUnit::query()->create([
             'serial' => $serial,
@@ -362,5 +365,19 @@ class CartonLabelPrintService
             'relative' => $token,
             'count' => count($labels),
         ];
+    }
+
+    /**
+     * @return array{path: string, relative: string, count: int}
+     */
+    public function printForCartonUnit(CartonUnit $unit, User $user): array
+    {
+        $unit->load('warehouse', 'inboundReceipt');
+        $packing = $this->packingResolver->forProductCode($unit->product_code);
+        $receivedAtLabel = JalaliDate::format($unit->received_at, 'Y/m/d H:i');
+        $receiptNumber = $unit->inboundReceipt?->receipt_number;
+        $labels = [$this->labelPayload($unit, $packing, $receiptNumber, $receivedAtLabel)];
+
+        return $this->storePdf($labels, 'warehouse-labels/unit-'.$unit->id.'-'.now()->timestamp.'.pdf');
     }
 }
