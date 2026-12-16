@@ -4,6 +4,7 @@ namespace App\Services\Pdf;
 
 use App\Models\SalesFile;
 use App\Models\SystemSetting;
+use App\Services\Sales\SalesCustomerOutputOptions;
 use App\Services\Sales\SalesFileInventorySyncService;
 use App\Support\ProductCode;
 use App\Support\MediaPath;
@@ -24,9 +25,9 @@ class SalesPdfGenerator
 body { font-family: dejavusans, sans-serif; font-size: 10pt; color: #1a1a1a; margin: 0; padding: 0; }
 CSS;
 
-    public function generate(SalesFile $salesFile, ?SalesPdfOptions $options = null): string
+    public function generate(SalesFile $salesFile, ?SalesCustomerOutputOptions $options = null): string
     {
-        $options ??= SalesPdfOptions::fromSalesFile($salesFile);
+        $options ??= SalesCustomerOutputOptions::fromSalesFile($salesFile);
         $relativePath = $this->renderToStorage($salesFile, uniqid('list_', true).'.pdf', $options);
 
         $options->applyToSalesFile($salesFile);
@@ -39,14 +40,14 @@ CSS;
         return $relativePath;
     }
 
-    public function generateMessengerCopy(SalesFile $salesFile, ?SalesPdfOptions $options = null): string
+    public function generateMessengerCopy(SalesFile $salesFile, ?SalesCustomerOutputOptions $options = null): string
     {
-        $options ??= SalesPdfOptions::fromSalesFile($salesFile);
+        $options ??= SalesCustomerOutputOptions::fromSalesFile($salesFile);
 
         return $this->renderToStorage($salesFile, uniqid('messenger_', true).'.pdf', $options);
     }
 
-    private function renderToStorage(SalesFile $salesFile, string $filename, SalesPdfOptions $options): string
+    private function renderToStorage(SalesFile $salesFile, string $filename, SalesCustomerOutputOptions $options): string
     {
         $salesFile->loadMissing(['items', 'owner']);
 
@@ -72,7 +73,7 @@ CSS;
             }
         }
 
-        $cards = SalesPdfCardGrouper::group($items, $imageMap, $options->showStock);
+        $cards = SalesPdfCardGrouper::group($items, $imageMap, $options->showStock, $options->showPrice);
         if ($options->excludeWithoutImages) {
             $cards = $this->cardsWithReadableImage($cards);
         }
@@ -83,6 +84,7 @@ CSS;
         $imgW = PdfImageEmbed::catalogDisplayWidthPx();
         $imgH = PdfImageEmbed::catalogDisplayHeightPx();
         $showStock = $options->showStock;
+        $showPrice = $options->showPrice;
         $cards = $this->withCatalogImageLayout($cards, $imgW, $imgH);
         $cardRows = array_chunk($cards, 2);
 
@@ -115,7 +117,7 @@ CSS;
 
         foreach ($cardRows as $pair) {
             $mpdf->WriteHTML(
-                view('pdf.sales-card-row', compact('pair', 'imgW', 'imgH', 'showStock'))->render(),
+                view('pdf.sales-card-row', compact('pair', 'imgW', 'imgH', 'showStock', 'showPrice'))->render(),
                 HTMLParserMode::HTML_BODY,
             );
         }
