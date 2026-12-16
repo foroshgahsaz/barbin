@@ -21,3 +21,31 @@
 .dark .fi-sidebar-collapse-button {
     color: #f9fafb;
 }
+
+/* جداکننده سایدبار از محتوا (RTL: لبه سمت محتوا) */
+.fi-main-sidebar.fi-sidebar,
+.fi-sidebar.fi-main-sidebar {
+    border-inline-end: 1px solid #e5e7eb;
+    box-shadow: none !important;
+}
+
+.dark .fi-main-sidebar.fi-sidebar,
+.dark .fi-sidebar.fi-main-sidebar {
+    border-inline-end-color: #374151;
+}
+
+/* حذف نوار اسکرول سایدبار (اسکرول با چرخ ماوس همچنان ممکن است) */
+.fi-sidebar-nav,
+.fi-sidebar .fi-sidebar-nav-groups,
+.fi-sidebar .overflow-y-auto {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.fi-sidebar-nav::-webkit-scrollbar,
+.fi-sidebar .fi-sidebar-nav-groups::-webkit-scrollbar,
+.fi-sidebar .overflow-y-auto::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+}
