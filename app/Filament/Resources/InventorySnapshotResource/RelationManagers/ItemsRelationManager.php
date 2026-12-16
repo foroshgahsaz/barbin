@@ -18,7 +18,7 @@ class ItemsRelationManager extends RelationManager
             ->recordTitleAttribute('product_code')
             ->columns([
                 Tables\Columns\TextColumn::make('product_code')->label('کد کالا')->searchable(),
-                Tables\Columns\TextColumn::make('description')->label('شرح')->limit(40),
+                Tables\Columns\TextColumn::make('description')->label('شرح')->limit(40)->searchable(),
                 Tables\Columns\TextColumn::make('unit')->label('واحد'),
                 Tables\Columns\TextColumn::make('quantity')->label('موجودی')->numeric(decimalPlaces: 0),
                 Tables\Columns\TextColumn::make('purchase_price')->label('قیمت خرید')->money('IRR', locale: 'fa'),
