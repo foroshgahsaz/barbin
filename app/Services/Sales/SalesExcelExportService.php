@@ -3,6 +3,7 @@
 namespace App\Services\Sales;
 
 use App\Models\SalesFile;
+use App\Services\Inventory\InventoryOutputSettings;
 use App\Support\SalesOutputFilter;
 use App\Support\StockDisplay;
 use App\Support\StoragePaths;
@@ -17,15 +18,17 @@ class SalesExcelExportService
 
         $salesFile->loadMissing('items');
 
-        if ($options->showStock) {
+        if ($options->showStock || InventoryOutputSettings::requiresInventorySyncForChannel(SalesOutputFilter::CHANNEL_EXCEL)) {
             app(SalesFileInventorySyncService::class)->sync($salesFile);
             $salesFile->load('items');
         }
 
-        $resolved = SalesOutputFilter::resolveForOutput($salesFile->items);
+        $resolved = SalesOutputFilter::resolveForOutput($salesFile->items, SalesOutputFilter::CHANNEL_EXCEL);
         $exportItems = $resolved['items'];
         if ($exportItems === []) {
-            throw new \RuntimeException('خروجی Excel خالی است — فایل فروش ردیفی ندارد.');
+            throw new \RuntimeException(
+                'خروجی Excel خالی است — فیلتر موجودی همه ردیف‌ها را حذف کرد یا فایل فروش خالی است.',
+            );
         }
 
         $spreadsheet = new Spreadsheet;

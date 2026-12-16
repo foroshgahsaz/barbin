@@ -12,6 +12,7 @@ use App\Support\MpdfTempDir;
 use App\Support\PdfBrandingLogos;
 use App\Support\PdfImageEmbed;
 use App\Support\ProductImageLookup;
+use App\Services\Inventory\InventoryOutputSettings;
 use App\Support\SalesOutputFilter;
 use App\Support\SalesPdfCardGrouper;
 use App\Support\StoragePaths;
@@ -51,15 +52,17 @@ CSS;
     {
         $salesFile->loadMissing(['items', 'owner']);
 
-        if ($options->showStock) {
+        if ($options->showStock || InventoryOutputSettings::requiresInventorySyncForChannel(SalesOutputFilter::CHANNEL_PDF)) {
             app(SalesFileInventorySyncService::class)->sync($salesFile);
             $salesFile->load('items');
         }
 
-        $resolved = SalesOutputFilter::resolveForOutput($salesFile->items);
+        $resolved = SalesOutputFilter::resolveForOutput($salesFile->items, SalesOutputFilter::CHANNEL_PDF);
         $items = $resolved['items'];
         if ($items === []) {
-            throw new \RuntimeException('هیچ ردیفی در فایل فروش نیست.');
+            throw new \RuntimeException(
+                'هیچ ردیفی برای PDF باقی نماند (فیلتر موجودی یا نبود تصویر). حداقل موجودی را در تنظیمات › موجودی بررسی کنید.',
+            );
         }
 
         @ini_set('pcre.backtrack_limit', (string) max(1_000_000, (int) ini_get('pcre.backtrack_limit')));

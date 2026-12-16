@@ -1,0 +1,23 @@
+/* سایدبار: آیکون‌های مشکی، فضای بیشتر برای محتوا */
+.fi-sidebar-item-icon,
+.fi-sidebar-group-icon {
+    color: #111827 !important;
+}
+
+.dark .fi-sidebar-item-icon,
+.dark .fi-sidebar-group-icon {
+    color: #f9fafb !important;
+}
+
+.fi-sidebar-item.fi-active .fi-sidebar-item-icon {
+    color: inherit !important;
+}
+
+/* دکمه جمع‌شدن سایدبار Filament (fi-sidebar-collapse-button) واضح‌تر */
+.fi-sidebar-collapse-button {
+    color: #111827;
+}
+
+.dark .fi-sidebar-collapse-button {
+    color: #f9fafb;
+}
