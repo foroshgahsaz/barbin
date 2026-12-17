@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\WarehousePurpose;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -11,6 +12,7 @@ class Warehouse extends Model
         'code',
         'name',
         'is_central',
+        'purpose',
         'is_active',
         'sort_order',
     ];
@@ -20,6 +22,7 @@ class Warehouse extends Model
         return [
             'is_central' => 'boolean',
             'is_active' => 'boolean',
+            'purpose' => WarehousePurpose::class,
         ];
     }
 
@@ -31,6 +34,15 @@ class Warehouse extends Model
     public static function central(): ?self
     {
         return self::query()->where('is_central', true)->where('is_active', true)->orderBy('id')->first();
+    }
+
+    public static function incomplete(): ?self
+    {
+        return self::query()
+            ->where('purpose', WarehousePurpose::Incomplete)
+            ->where('is_active', true)
+            ->orderBy('id')
+            ->first();
     }
 
     protected static function booted(): void
