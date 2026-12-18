@@ -100,6 +100,22 @@ class WarehouseAnalyticsService
     }
 
     /**
+     * @return list<array{date: string, value: float}>
+     */
+    public function capitalTimeline(int $days = 90): array
+    {
+        return InventorySnapshot::query()
+            ->where('recorded_at', '>=', Carbon::now()->subDays($days))
+            ->orderBy('recorded_at')
+            ->get()
+            ->map(fn (InventorySnapshot $s) => [
+                'date' => JalaliDate::format($s->recorded_at, 'Y/m/d'),
+                'value' => $this->capitalAtRest($s)['total_value'],
+            ])
+            ->all();
+    }
+
+    /**
      * موجودی مازاد (آستانه بالا — بدون قیمت خرید فقط تعداد)
      *
      * @return list<object>

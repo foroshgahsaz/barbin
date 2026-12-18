@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Filament\Widgets\Analytics\AbcQuantityPolarChart;
 use App\Filament\Widgets\Analytics\AbcValueBarChart;
+use App\Filament\Widgets\Analytics\CapitalTimelineLineChart;
 use App\Filament\Widgets\Analytics\CapitalTopProductsDoughnutChart;
 use App\Filament\Widgets\Analytics\CriticalStockBarChart;
 use App\Filament\Widgets\Analytics\ExcessStockBarChart;
@@ -38,6 +39,7 @@ class WarehouseAnalyticsPage extends Page
     {
         return [
             StockStatusDoughnutChart::class,
+            CapitalTimelineLineChart::class,
             CapitalTopProductsDoughnutChart::class,
             UnchangedStockPieChart::class,
             InventoryTimelineLineChart::class,

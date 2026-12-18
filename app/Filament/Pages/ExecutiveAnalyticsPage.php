@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Widgets\Analytics\CapitalTimelineLineChart;
 use App\Filament\Widgets\Analytics\CapitalTopProductsDoughnutChart;
 use App\Filament\Widgets\Analytics\DeliveryStatusPieChart;
 use App\Filament\Widgets\Analytics\MonthlySalesFilesBarChart;
@@ -34,6 +35,7 @@ class ExecutiveAnalyticsPage extends Page
             SalesMatchDoughnutChart::class,
             DeliveryStatusPieChart::class,
             MonthlySalesFilesBarChart::class,
+            CapitalTimelineLineChart::class,
             CapitalTopProductsDoughnutChart::class,
             TopProductsSalesBarChart::class,
         ];

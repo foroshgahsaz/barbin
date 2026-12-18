@@ -20,7 +20,7 @@ class AbcValueBarChart extends AbstractBarbinAnalyticsChart
 
     protected function getOptions(): array|\Filament\Support\RawJs|null
     {
-        return $this->chartOptions();
+        return $this->rialChartOptions();
     }
 
     protected function getData(): array

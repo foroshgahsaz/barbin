@@ -33,6 +33,11 @@ trait BarbinChartStyle
 
     protected function chartOptions(bool $horizontal = false): RawJs
     {
+        return $this->countChartOptions($horizontal);
+    }
+
+    protected function countChartOptions(bool $horizontal = false): RawJs
+    {
         if ($horizontal) {
             return RawJs::make(<<<'JS'
             {
@@ -40,10 +45,26 @@ trait BarbinChartStyle
                 responsive: true,
                 maintainAspectRatio: false,
                 plugins: {
-                    legend: { display: false }
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: (ctx) => {
+                                const v = ctx.parsed.x;
+                                const n = new Intl.NumberFormat('en-US').format(v);
+                                return (ctx.dataset.label ? ctx.dataset.label + ': ' : '') + n;
+                            }
+                        }
+                    }
                 },
                 scales: {
-                    x: { beginAtZero: true, grid: { color: 'rgba(148, 163, 184, 0.15)' } },
+                    x: {
+                        beginAtZero: true,
+                        grid: { color: 'rgba(148, 163, 184, 0.15)' },
+                        title: { display: true, text: 'تعداد' },
+                        ticks: {
+                            callback: (value) => new Intl.NumberFormat('en-US').format(value)
+                        }
+                    },
                     y: { grid: { display: false } }
                 }
             }
@@ -60,11 +81,117 @@ trait BarbinChartStyle
                     position: 'bottom',
                     rtl: true,
                     labels: { usePointStyle: true, padding: 16 }
+                },
+                tooltip: {
+                    callbacks: {
+                        label: (ctx) => {
+                            const v = ctx.parsed.y ?? ctx.parsed;
+                            const n = new Intl.NumberFormat('en-US').format(v);
+                            return (ctx.dataset.label ? ctx.dataset.label + ': ' : '') + n;
+                        }
+                    }
                 }
             },
             scales: {
                 x: { grid: { display: false } },
-                y: { grid: { color: 'rgba(148, 163, 184, 0.15)' }, beginAtZero: true }
+                y: {
+                    beginAtZero: true,
+                    grid: { color: 'rgba(148, 163, 184, 0.15)' },
+                    title: { display: true, text: 'تعداد' },
+                    ticks: {
+                        callback: (value) => new Intl.NumberFormat('en-US').format(value)
+                    }
+                }
+            }
+        }
+        JS);
+    }
+
+    protected function rialChartOptions(bool $horizontal = false): RawJs
+    {
+        if ($horizontal) {
+            return RawJs::make(<<<'JS'
+            {
+                indexAxis: 'y',
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: (ctx) => {
+                                const v = ctx.parsed.x;
+                                const n = new Intl.NumberFormat('en-US').format(v);
+                                return (ctx.dataset.label ? ctx.dataset.label + ': ' : '') + n + ' ریال';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        beginAtZero: true,
+                        grid: { color: 'rgba(148, 163, 184, 0.15)' },
+                        title: { display: true, text: 'ریال' },
+                        ticks: {
+                            callback: (value) => new Intl.NumberFormat('en-US').format(value)
+                        }
+                    },
+                    y: { grid: { display: false } }
+                }
+            }
+            JS);
+        }
+
+        return RawJs::make(<<<'JS'
+        {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: true,
+                    position: 'bottom',
+                    rtl: true,
+                    labels: { usePointStyle: true, padding: 16 }
+                },
+                tooltip: {
+                    callbacks: {
+                        label: (ctx) => {
+                            const v = ctx.parsed.y ?? ctx.parsed;
+                            const n = new Intl.NumberFormat('en-US').format(v);
+                            return (ctx.dataset.label ? ctx.dataset.label + ': ' : '') + n + ' ریال';
+                        }
+                    }
+                }
+            },
+            scales: {
+                x: { grid: { display: false } },
+                y: {
+                    beginAtZero: true,
+                    grid: { color: 'rgba(148, 163, 184, 0.15)' },
+                    title: { display: true, text: 'ریال' },
+                    ticks: {
+                        callback: (value) => new Intl.NumberFormat('en-US').format(value)
+                    }
+                }
+            }
+        }
+        JS);
+    }
+
+    protected function rialPieChartOptions(): RawJs
+    {
+        return RawJs::make(<<<'JS'
+        {
+            plugins: {
+                legend: { position: 'bottom', rtl: true, labels: { usePointStyle: true, boxWidth: 8 } },
+                tooltip: {
+                    callbacks: {
+                        label: (ctx) => {
+                            const n = new Intl.NumberFormat('en-US').format(ctx.parsed);
+                            return ctx.label + ': ' + n + ' ریال';
+                        }
+                    }
+                }
             }
         }
         JS);

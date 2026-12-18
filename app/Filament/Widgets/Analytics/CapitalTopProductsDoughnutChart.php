@@ -23,11 +23,7 @@ class CapitalTopProductsDoughnutChart extends AbstractBarbinAnalyticsChart
 
     protected function getOptions(): array|RawJs|null
     {
-        return RawJs::make(<<<'JS'
-        {
-            plugins: { legend: { position: 'bottom', rtl: true, labels: { usePointStyle: true, boxWidth: 8 } } }
-        }
-        JS);
+        return $this->rialPieChartOptions();
     }
 
     protected function getData(): array
