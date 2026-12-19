@@ -91,15 +91,61 @@ class CartonLabelPrintService
         CartonHalfRole $halfRole,
         int $quantity,
     ): array {
+        return $this->producePdfForInboundLineRole($line, $user, $halfRole);
+    }
+
+    /**
+     * تولید سریال‌های کم‌مانده (در صورت نیاز) و ساخت PDF.
+     *
+     * @return array{path: string, relative: string, count: int}
+     */
+    public function producePdfForInboundLineRole(
+        WarehouseInboundLine $line,
+        User $user,
+        CartonHalfRole $halfRole,
+    ): array {
         $line->load('receipt');
-        $labels = $this->labelsForInboundLineRole($line, $user, $halfRole);
-        if ($labels === []) {
+        $packing = $this->packingResolver->forProductCode($line->product_code);
+        if ($this->countForRole($packing, $halfRole, (int) $line->quantity) === 0) {
             throw new \InvalidArgumentException('این کالا برای این نیمه برچسب ندارد.');
         }
 
+        $this->reconcileInboundLineSerialCounts($line);
+        $this->ensureInboundLineUnits($line, $user, $halfRole);
+
+        return $this->downloadPdfForInboundLineRole($line, $halfRole);
+    }
+
+    /**
+     * فقط PDF از سریال‌های موجود — بدون ایجاد سریال جدید.
+     *
+     * @return array{path: string, relative: string, count: int}
+     */
+    public function downloadPdfForInboundLineRole(
+        WarehouseInboundLine $line,
+        CartonHalfRole $halfRole,
+    ): array {
+        $line->load('receipt');
+        $packing = $this->packingResolver->forProductCode($line->product_code);
+        $expected = $this->countForRole($packing, $halfRole, (int) $line->quantity);
+        if ($expected === 0) {
+            throw new \InvalidArgumentException('این کالا برای این نیمه برچسب ندارد.');
+        }
+
+        $actual = $this->unitsForLineRole($line, $halfRole)->count();
+        if ($actual < $expected) {
+            throw new \InvalidArgumentException(
+                "سریال کافی نیست ({$actual}/{$expected}). یک‌بار «تولید سریال» یا دکمه تولید همان نیمه را بزنید.",
+            );
+        }
+
+        $labels = $this->labelsFromExistingUnits($line, $halfRole);
         $receipt = $line->receipt;
 
-        return $this->storePdf($labels, 'warehouse-labels/inbound-'.$receipt->id.'-'.$line->id.'-'.$halfRole->value.'-'.now()->timestamp.'.pdf');
+        return $this->storePdf(
+            $labels,
+            'warehouse-labels/inbound-'.$receipt->id.'-'.$line->id.'-'.$halfRole->value.'-'.now()->timestamp.'.pdf',
+        );
     }
 
     public function generateSerialsForInboundLine(WarehouseInboundLine $line, User $user): int
@@ -159,6 +205,18 @@ class CartonLabelPrintService
         $this->reconcileInboundLineSerialCounts($line);
         $this->ensureInboundLineUnits($line, $user, $halfRole, $import);
 
+        $line->load('receipt.warehouse');
+        $packing = $this->packingResolver->forProductCode($line->product_code);
+        $receivedAtLabel = JalaliDate::format($line->receipt->received_at ?? now(), 'Y/m/d H:i');
+
+        return $this->labelsFromExistingUnits($line, $halfRole);
+    }
+
+    /**
+     * @return list<array{serial: string, product_code: string, description: ?string, half_role: CartonHalfRole, small_pieces: ?int, large_pieces: ?int, warehouse_name: string, receipt_number: ?string, received_at: string}>
+     */
+    private function labelsFromExistingUnits(WarehouseInboundLine $line, CartonHalfRole $halfRole): array
+    {
         $line->load('receipt.warehouse');
         $packing = $this->packingResolver->forProductCode($line->product_code);
         $receivedAtLabel = JalaliDate::format($line->receipt->received_at ?? now(), 'Y/m/d H:i');
