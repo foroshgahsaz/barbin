@@ -3,7 +3,7 @@
     /** @var list<array{role: string, applicable: bool, expected: int, actual: int, complete: bool, label: string}> $halves */
 @endphp
 
-<div class="barbin-inbound-labels flex min-w-[13rem] flex-col gap-4 py-1">
+<div class="barbin-inbound-labels flex min-w-[13rem] flex-col gap-5 py-2">
     @foreach ($halves as $status)
         <div @class([
             'flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between',

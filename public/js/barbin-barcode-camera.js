@@ -1,6 +1,4 @@
 (function () {
-    const ZXING_SCRIPT = '/js/zxing-browser.min.js?v=20261219';
-
     const loadScript = (src) =>
         new Promise((resolve, reject) => {
             if (document.querySelector(`script[src^="${src.split('?')[0]}"]`)) {
@@ -41,6 +39,7 @@
             wireModel: config.wireModel ?? 'serial',
             afterScan: config.afterScan ?? null,
             label: config.label ?? 'اسکن با دوربین',
+            zxingScript: config.zxingScript ?? '/js/zxing-browser.min.js',
 
             init() {
                 this.regionId = this.$id('barcode-camera-region');
@@ -78,7 +77,7 @@
                 if (this.zxingReader) {
                     return this.zxingReader;
                 }
-                const ZXing = await loadScript(ZXING_SCRIPT);
+                const ZXing = await loadScript(this.zxingScript);
                 const hints = new Map();
                 hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [ZXing.BarcodeFormat.CODE_128]);
                 hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
@@ -211,16 +210,23 @@
             },
 
             async startZxing(video) {
-                const reader = await this.ensureZxing();
-                this.zxingControls = await reader.decodeFromVideoElement(video, (result, error) => {
-                    if (!this.open || !result) {
-                        return;
-                    }
-                    const raw = this.normalizeSerial(result.getText());
-                    if (raw) {
-                        this.onDecoded(raw);
-                    }
-                });
+                try {
+                    const reader = await this.ensureZxing();
+                    this.zxingControls = await reader.decodeFromVideoElement(video, (result) => {
+                        if (!this.open || !result) {
+                            return;
+                        }
+                        const raw = this.normalizeSerial(result.getText());
+                        if (raw) {
+                            this.onDecoded(raw);
+                        }
+                    });
+                } catch (e) {
+                    this.error =
+                        (e?.message ?? 'اسکن زنده ناموفق بود.') +
+                        ' — دکمه «عکس از بارکد» را امتحان کنید.';
+                    await this.stop();
+                }
             },
 
             async stop() {

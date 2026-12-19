@@ -16,6 +16,7 @@ use App\Models\Warehouse;
 use App\Models\WarehouseInboundLine;
 use App\Models\WarehouseInboundReceipt;
 use App\Support\JalaliDate;
+use App\Support\Warehouse\InboundLineLabelStatus;
 use App\Support\WarehouseLabelStorage;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -146,6 +147,49 @@ class CartonLabelPrintService
             $labels,
             'warehouse-labels/inbound-'.$receipt->id.'-'.$line->id.'-'.$halfRole->value.'-'.now()->timestamp.'.pdf',
         );
+    }
+
+    /**
+     * یک PDF شامل همه نیمه‌های این ردیف (مثلاً ۲ کوچک + ۲ بزرگ = ۴ برچسب).
+     *
+     * @return array{path: string, relative: string, count: int}
+     */
+    public function downloadPdfForInboundLineCombined(WarehouseInboundLine $line): array
+    {
+        $line->load('receipt');
+        $labels = [];
+
+        foreach (InboundLineLabelStatus::halvesFor($line) as $half) {
+            if (! $half['complete']) {
+                throw new \InvalidArgumentException(
+                    "سریال کامل نیست ({$half['label']}: {$half['actual']}/{$half['expected']}).",
+                );
+            }
+            $role = CartonHalfRole::from($half['role']);
+            $labels = array_merge($labels, $this->labelsFromExistingUnits($line, $role));
+        }
+
+        if ($labels === []) {
+            throw new \InvalidArgumentException('برچسبی برای این ردیف تعریف نشده است.');
+        }
+
+        $receipt = $line->receipt;
+
+        return $this->storePdf(
+            $labels,
+            'warehouse-labels/inbound-'.$receipt->id.'-'.$line->id.'-all-'.now()->timestamp.'.pdf',
+        );
+    }
+
+    public function ensureInboundLineRoleSerials(
+        WarehouseInboundLine $line,
+        User $user,
+        CartonHalfRole $halfRole,
+    ): int {
+        $line->load('receipt.warehouse');
+        $this->reconcileInboundLineSerialCounts($line);
+
+        return $this->ensureInboundLineUnits($line, $user, $halfRole);
     }
 
     public function generateSerialsForInboundLine(WarehouseInboundLine $line, User $user): int
