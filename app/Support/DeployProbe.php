@@ -75,6 +75,11 @@ class DeployProbe
                     && str_contains((string) file_get_contents(base_path('package.json')), 'Skip Vite on deploy'),
             ],
             [
+                'key' => 'mpdf_qrcode',
+                'label' => 'QR روی PDF برچسب (mpdf/qrcode)',
+                'ok' => class_exists(\Mpdf\QrCode\QrCode::class),
+            ],
+            [
                 'key' => 'warehouse_camera_scan',
                 'label' => 'اسکن بارکد با دوربین موبایل',
                 'ok' => is_file(public_path('js/barbin-barcode-camera.js'))
