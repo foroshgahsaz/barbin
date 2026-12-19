@@ -1,6 +1,27 @@
 (function () {
-    const ZXING_BROWSER = 'https://esm.sh/@zxing/browser@0.1.5';
-    const ZXING_LIBRARY = 'https://esm.sh/@zxing/library@0.21.3';
+    const ZXING_SCRIPT = '/js/zxing-browser.min.js?v=20261219';
+
+    const loadScript = (src) =>
+        new Promise((resolve, reject) => {
+            if (document.querySelector(`script[src^="${src.split('?')[0]}"]`)) {
+                if (window.ZXing?.BrowserMultiFormatReader) {
+                    resolve(window.ZXing);
+                    return;
+                }
+            }
+            const script = document.createElement('script');
+            script.src = src;
+            script.async = true;
+            script.onload = () => {
+                if (window.ZXing?.BrowserMultiFormatReader) {
+                    resolve(window.ZXing);
+                    return;
+                }
+                reject(new Error('کتابخانه ZXing بارگذاری نشد.'));
+            };
+            script.onerror = () => reject(new Error('بارگذاری ZXing از سرور ناموفق بود.'));
+            document.head.appendChild(script);
+        });
 
     const register = () => {
         if (typeof Alpine === 'undefined') {
@@ -16,6 +37,7 @@
             videoEl: null,
             detectRaf: null,
             zxingControls: null,
+            zxingReader: null,
             wireModel: config.wireModel ?? 'serial',
             afterScan: config.afterScan ?? null,
             label: config.label ?? 'اسکن با دوربین',
@@ -40,13 +62,61 @@
             },
 
             normalizeSerial(text) {
-                const value = String(text ?? '').trim();
+                let value = String(text ?? '').trim().toUpperCase();
                 if (value === '') {
                     return '';
                 }
-                const upper = value.toUpperCase();
-                const match = upper.match(/BRB-[A-Z0-9]+-[A-Z0-9]+-[SLN]/);
+                value = value.split(/\s/)[0].replace(/[^A-Z0-9-]/g, '');
+                if (value.startsWith('BRB-')) {
+                    return value;
+                }
+                const match = value.match(/BRB-[A-Z0-9-]+/);
                 return match ? match[0] : value;
+            },
+
+            async ensureZxing() {
+                if (this.zxingReader) {
+                    return this.zxingReader;
+                }
+                const ZXing = await loadScript(ZXING_SCRIPT);
+                const hints = new Map();
+                hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [ZXing.BarcodeFormat.CODE_128]);
+                hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
+                this.zxingReader = new ZXing.BrowserMultiFormatReader(hints, 350);
+                return this.zxingReader;
+            },
+
+            async scanImageFile(file) {
+                if (!file) {
+                    return;
+                }
+                this.error = null;
+                this.busy = true;
+                try {
+                    const reader = await this.ensureZxing();
+                    const url = URL.createObjectURL(file);
+                    try {
+                        const img = new Image();
+                        img.decoding = 'async';
+                        await new Promise((resolve, reject) => {
+                            img.onload = () => resolve();
+                            img.onerror = () => reject(new Error('خواندن تصویر ناموفق بود.'));
+                            img.src = url;
+                        });
+                        const result = await reader.decodeFromImageElement(img);
+                        const raw = this.normalizeSerial(result.getText());
+                        if (!raw) {
+                            throw new Error('بارکدی در تصویر شناخته نشد.');
+                        }
+                        await this.onDecoded(raw);
+                    } finally {
+                        URL.revokeObjectURL(url);
+                    }
+                } catch (e) {
+                    this.error = e?.message ?? 'اسکن از عکس ناموفق بود.';
+                } finally {
+                    this.busy = false;
+                }
             },
 
             async start() {
@@ -58,7 +128,7 @@
                         throw new Error('برای دوربین باید از HTTPS استفاده شود.');
                     }
                     if (!navigator.mediaDevices?.getUserMedia) {
-                        throw new Error('این مرورگر از دوربین پشتیبانی نمی‌کند — سریال را دستی وارد کنید.');
+                        throw new Error('دوربین در دسترس نیست — از «عکس از بارکد» استفاده کنید.');
                     }
                     await this.$nextTick();
                     const region = document.getElementById(this.regionId);
@@ -104,7 +174,7 @@
                 }
                 try {
                     const supported = await BarcodeDetector.getSupportedFormats();
-                    const formats = ['code_128', 'code_39', 'ean_13'].filter((f) => supported.includes(f));
+                    const formats = ['code_128', 'code_39'].filter((f) => supported.includes(f));
                     if (formats.length === 0) {
                         return false;
                     }
@@ -141,15 +211,8 @@
             },
 
             async startZxing(video) {
-                const browserMod = await import(ZXING_BROWSER);
-                const libMod = await import(ZXING_LIBRARY);
-                const reader = new browserMod.BrowserMultiFormatReader();
-                const hints = new Map();
-                hints.set(libMod.DecodeHintType.POSSIBLE_FORMATS, [libMod.BarcodeFormat.CODE_128]);
-                hints.set(libMod.DecodeHintType.TRY_HARDER, true);
-                reader.setHints(hints);
-
-                this.zxingControls = await reader.decodeFromVideoElement(video, (result) => {
+                const reader = await this.ensureZxing();
+                this.zxingControls = await reader.decodeFromVideoElement(video, (result, error) => {
                     if (!this.open || !result) {
                         return;
                     }
