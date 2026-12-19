@@ -4,7 +4,7 @@ return [
     /*
     | بعد از هر دیپلوی این مقدار عوض می‌شود — با barbin:verify-deploy یا /deploy-status چک کنید.
     */
-    'release' => '2026-12-19-zxing-local',
+    'release' => '2026-12-19-inbound-label-btns',
 
     'files_disk' => env('BARBIN_FILES_DISK', 'barbin'),
     'inventory' => [
