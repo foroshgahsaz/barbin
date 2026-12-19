@@ -80,6 +80,11 @@ class DeployProbe
                 'ok' => class_exists(\Mpdf\QrCode\QrCode::class),
             ],
             [
+                'key' => 'outbound_create_form',
+                'label' => 'فرم ایجاد حواله خروج (شماره قفل + جستجوی مقصد)',
+                'ok' => is_file(app_path('Support/Warehouse/OutboundDestinationOptions.php')),
+            ],
+            [
                 'key' => 'warehouse_camera_scan',
                 'label' => 'اسکن بارکد با دوربین موبایل',
                 'ok' => is_file(public_path('js/barbin-barcode-camera.js'))
