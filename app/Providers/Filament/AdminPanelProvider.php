@@ -73,7 +73,7 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->renderHook(
                 PanelsRenderHook::STYLES_AFTER,
-                fn (): string => '<link rel="stylesheet" href="'.asset('css/barbin-filament-admin.css?v=20261219-inbound-btns').'" />',
+                fn (): string => '<link rel="stylesheet" href="'.asset('css/barbin-filament-admin.css?v=20261219-wireclick').'" />',
             )
             ->renderHook(
                 PanelsRenderHook::SCRIPTS_AFTER,
