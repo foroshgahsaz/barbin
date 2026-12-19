@@ -12,6 +12,7 @@ use App\Filament\Pages\BarcodeLabelSettingsPage;
 use App\Filament\Pages\WarehouseAnalyticsPage;
 use App\Filament\Pages\WarehouseCartonContentInspectionPage;
 use App\Filament\Pages\WarehouseCartonScanPage;
+use App\Filament\Pages\WarehouseOutboundDestinationsPage;
 use App\Filament\Pages\WarehouseVarianceReportPage;
 use App\Filament\Resources\CatalogProductCartonContentResource;
 use App\Filament\Resources\CatalogProductPackingResource;
@@ -111,6 +112,7 @@ class AdminPanelProvider extends PanelProvider
                 LaravelLogViewerPage::class,
                 WarehouseCartonScanPage::class,
                 WarehouseCartonContentInspectionPage::class,
+                WarehouseOutboundDestinationsPage::class,
                 WarehouseVarianceReportPage::class,
                 BarcodeLabelSettingsPage::class,
             ])

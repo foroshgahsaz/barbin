@@ -80,6 +80,12 @@ class DeployProbe
                 'ok' => class_exists(\Mpdf\QrCode\QrCode::class),
             ],
             [
+                'key' => 'outbound_destinations',
+                'label' => 'گزارش مقاصد خروج',
+                'ok' => is_file(app_path('Filament/Pages/WarehouseOutboundDestinationsPage.php'))
+                    && is_file(app_path('Services/Warehouse/OutboundDestinationReportService.php')),
+            ],
+            [
                 'key' => 'outbound_create_form',
                 'label' => 'فرم ایجاد حواله خروج (شماره قفل + جستجوی مقصد)',
                 'ok' => is_file(app_path('Support/Warehouse/OutboundDestinationOptions.php')),
