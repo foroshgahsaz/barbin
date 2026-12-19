@@ -11,7 +11,7 @@
             wireModel: @js($wireModel),
             afterScan: @js($afterScan),
             label: @js($label),
-            zxingScript: @js(asset('js/zxing-browser.min.js?v=20261219-scan2')),
+            zxingScript: @js(asset('js/zxing-browser.min.js?v=20261219-zxingbrowser-fix')),
         })"
         wire:ignore.self
     >
@@ -45,10 +45,10 @@
         </div>
 
         <ul class="list-inside list-disc space-y-0.5 text-xs text-gray-500 dark:text-gray-400">
-            <li>بارکد خطی <strong class="font-medium text-gray-600 dark:text-gray-300">Code 128</strong> (سریال <span dir="ltr" class="font-mono">BRB-…</span>) — نه QR.</li>
-            <li>برچسب را افقی نگه دارید، نور کافی، فاصله ۲۰–۳۰ سانتی‌متری از دوربین.</li>
-            <li>روی گوشی معمولاً <strong>عکس از بارکد</strong> از «دوربین زنده» بهتر جواب می‌دهد.</li>
-            <li>Chrome اندروید؛ برچسب چاپی را با نور کافی و افقی بگیرید.</li>
+            <li>برچسب جدید <strong class="font-medium text-gray-600 dark:text-gray-300">QR</strong> (بالا) + <strong>Code 128</strong> (پایین) — هر دو همان سریال <span dir="ltr" class="font-mono">BRB-…</span> را دارند.</li>
+            <li>روی گوشی: <strong>عکس از بارکد</strong> را بزنید و مربع QR را در کادر بگیرید (از دوربین زنده معمولاً راحت‌تر است).</li>
+            <li>اسکنر دستی انبار همچنان روی نوار Code 128 کار می‌کند.</li>
+            <li>برچسب قدیمی فقط Code 128؟ همان دکمه عکس را با نور کافی و افقی امتحان کنید.</li>
         </ul>
 
         <template x-if="error">

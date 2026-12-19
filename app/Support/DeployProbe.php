@@ -78,6 +78,8 @@ class DeployProbe
                 'key' => 'warehouse_camera_scan',
                 'label' => 'اسکن بارکد با دوربین موبایل',
                 'ok' => is_file(public_path('js/barbin-barcode-camera.js'))
+                    && is_file(public_path('js/zxing-browser.min.js'))
+                    && filesize(public_path('js/zxing-browser.min.js')) > 100_000
                     && array_key_exists('warehouse.scan_camera', \App\Support\BarbinPermissions::labels()),
             ],
         ];

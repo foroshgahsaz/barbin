@@ -1,22 +1,45 @@
 (function () {
+    const resolveZxingLib = () => {
+        const lib = window.ZXingBrowser ?? window.ZXing;
+        if (lib?.BrowserMultiFormatReader) {
+            return lib;
+        }
+
+        return null;
+    };
+
     const loadScript = (src) =>
         new Promise((resolve, reject) => {
-            if (document.querySelector(`script[src^="${src.split('?')[0]}"]`)) {
-                if (window.ZXing?.BrowserMultiFormatReader) {
-                    resolve(window.ZXing);
-                    return;
-                }
+            const existing = resolveZxingLib();
+            if (existing) {
+                resolve(existing);
+                return;
             }
-            const script = document.createElement('script');
-            script.src = src;
-            script.async = true;
-            script.onload = () => {
-                if (window.ZXing?.BrowserMultiFormatReader) {
-                    resolve(window.ZXing);
+
+            const base = src.split('?')[0];
+            const tag = document.querySelector(`script[src^="${base}"]`);
+
+            const settle = () => {
+                const lib = resolveZxingLib();
+                if (lib) {
+                    resolve(lib);
                     return;
                 }
                 reject(new Error('کتابخانه ZXing بارگذاری نشد.'));
             };
+
+            if (tag) {
+                tag.addEventListener('load', settle, { once: true });
+                tag.addEventListener('error', () => reject(new Error('بارگذاری ZXing از سرور ناموفق بود.')), {
+                    once: true,
+                });
+                return;
+            }
+
+            const script = document.createElement('script');
+            script.src = src;
+            script.async = true;
+            script.onload = settle;
             script.onerror = () => reject(new Error('بارگذاری ZXing از سرور ناموفق بود.'));
             document.head.appendChild(script);
         });
@@ -78,10 +101,8 @@
                     return this.zxingReader;
                 }
                 const ZXing = await loadScript(this.zxingScript);
-                const hints = new Map();
-                hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [ZXing.BarcodeFormat.CODE_128]);
-                hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
-                this.zxingReader = new ZXing.BrowserMultiFormatReader(hints, 350);
+                this.zxingReader = new ZXing.BrowserMultiFormatReader(undefined, 300);
+
                 return this.zxingReader;
             },
 
@@ -131,32 +152,32 @@
                     }
                     await this.$nextTick();
                     const region = document.getElementById(this.regionId);
-                    if (!region) {
+                    if (region) {
+                        const video = document.createElement('video');
+                        video.setAttribute('playsinline', 'true');
+                        video.setAttribute('muted', 'true');
+                        video.className = 'barbin-camera-video';
+                        region.appendChild(video);
+                        this.videoEl = video;
+
+                        this.mediaStream = await navigator.mediaDevices.getUserMedia({
+                            audio: false,
+                            video: {
+                                facingMode: { ideal: 'environment' },
+                                width: { ideal: 1920 },
+                                height: { ideal: 1080 },
+                            },
+                        });
+                        video.srcObject = this.mediaStream;
+                        await video.play();
+                        this.open = true;
+
+                        const startedNative = await this.tryBarcodeDetector(video);
+                        if (!startedNative) {
+                            await this.startZxing(video);
+                        }
+                    } else {
                         throw new Error('ناحیه دوربین پیدا نشد.');
-                    }
-
-                    const video = document.createElement('video');
-                    video.setAttribute('playsinline', 'true');
-                    video.setAttribute('muted', 'true');
-                    video.className = 'barbin-camera-video';
-                    region.appendChild(video);
-                    this.videoEl = video;
-
-                    this.mediaStream = await navigator.mediaDevices.getUserMedia({
-                        audio: false,
-                        video: {
-                            facingMode: { ideal: 'environment' },
-                            width: { ideal: 1920 },
-                            height: { ideal: 1080 },
-                        },
-                    });
-                    video.srcObject = this.mediaStream;
-                    await video.play();
-                    this.open = true;
-
-                    const startedNative = await this.tryBarcodeDetector(video);
-                    if (!startedNative) {
-                        await this.startZxing(video);
                     }
                 } catch (e) {
                     this.error = e?.message ?? 'شروع دوربین ممکن نشد.';
@@ -173,7 +194,7 @@
                 }
                 try {
                     const supported = await BarcodeDetector.getSupportedFormats();
-                    const formats = ['code_128', 'code_39'].filter((f) => supported.includes(f));
+                    const formats = ['qr_code', 'code_128', 'code_39'].filter((f) => supported.includes(f));
                     if (formats.length === 0) {
                         return false;
                     }
