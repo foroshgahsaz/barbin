@@ -47,7 +47,10 @@ class CartonLabelPdfGenerator
             .desc { font-size: 12px; font-weight: 600; margin-top: 4px; }
             .code { font-family: DejaVu Sans Mono, monospace; direction: ltr; font-size: 11px; margin-top: 3px; }
             .meta { font-size: 11px; color: #333; margin-top: 2px; }
-            img.bc { display: block; width: 92%; max-height: 48px; min-height: 36px; margin: 0 auto 6px auto; }
+            .scan-symbols { margin-bottom: 6px; text-align: center; }
+            .scan-qr { margin: 0 auto 6px auto; }
+            img.bc { display: block; width: 92%; max-height: 48px; min-height: 36px; margin: 0 auto 4px auto; }
+            .scan-1d-caption { font-size: 9px; color: #666; margin-bottom: 2px; }
         </style></head><body>';
 
         $chunks = array_chunk($labels, $perPage);
@@ -98,8 +101,13 @@ class CartonLabelPdfGenerator
         $pieces = $role === CartonHalfRole::Small ? $label['small_pieces'] : ($role === CartonHalfRole::Large ? $label['large_pieces'] : null);
         $roleText = $role->labelFa($pieces);
 
-        $png = base64_encode($generator->getBarcode($label['serial'], $generator::TYPE_CODE_128, 1.35, 44));
-        $out = '<img class="bc" src="data:image/png;base64,'.$png.'" alt="" />';
+        $serial = (string) $label['serial'];
+        $png = base64_encode($generator->getBarcode($serial, $generator::TYPE_CODE_128, 1.35, 44));
+        $out = '<div class="scan-symbols">';
+        $out .= '<div class="scan-qr"><barcode code="'.e($serial).'" type="QR" size="0.78" error="M" disableborder="1" /></div>';
+        $out .= '<div class="scan-1d-caption">اسکن اسلحه / Code 128</div>';
+        $out .= '<img class="bc" src="data:image/png;base64,'.$png.'" alt="" />';
+        $out .= '</div>';
 
         if (! empty($fields['show_half_role'])) {
             $out .= '<div class="role">'.e($roleText).'</div>';
