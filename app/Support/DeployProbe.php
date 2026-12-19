@@ -74,6 +74,12 @@ class DeployProbe
                 'ok' => is_file(base_path('package.json'))
                     && str_contains((string) file_get_contents(base_path('package.json')), 'Skip Vite on deploy'),
             ],
+            [
+                'key' => 'warehouse_camera_scan',
+                'label' => 'اسکن بارکد با دوربین موبایل',
+                'ok' => is_file(public_path('js/barbin-barcode-camera.js'))
+                    && array_key_exists('warehouse.scan_camera', \App\Support\BarbinPermissions::labels()),
+            ],
         ];
     }
 
@@ -99,7 +105,7 @@ class DeployProbe
             'ok' => self::allOk(),
             'release' => $release,
             'checks' => self::checks(),
-            'expected_merge' => 'release='.$release.' — ادغام کارت PDF + npm build Runflare',
+            'expected_merge' => 'release='.$release.' — اسکن دوربین + بارکد انبار (main)',
             'urls' => [
                 'peyda_css' => url('/css/peyda-font.css'),
                 'peyda_font' => url('/fonts/PeydaWebVF.woff2'),
