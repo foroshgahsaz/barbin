@@ -31,14 +31,29 @@ final class InboundLineLabelStatus
 
     public static function allSerialsComplete(WarehouseInboundLine $line): bool
     {
-        foreach ([CartonHalfRole::Small, CartonHalfRole::Large, CartonHalfRole::Single] as $role) {
-            $status = self::for($line, $role);
-            if ($status['applicable'] && ! $status['complete']) {
+        foreach (self::halvesFor($line) as $status) {
+            if (! $status['complete']) {
                 return false;
             }
         }
 
-        return true;
+        return self::halvesFor($line) !== [];
+    }
+
+    /**
+     * @return list<array{role: string, applicable: bool, expected: int, actual: int, complete: bool, label: string}>
+     */
+    public static function halvesFor(WarehouseInboundLine $line): array
+    {
+        $halves = [];
+        foreach ([CartonHalfRole::Small, CartonHalfRole::Large, CartonHalfRole::Single] as $role) {
+            $status = self::for($line, $role);
+            if ($status['applicable']) {
+                $halves[] = $status;
+            }
+        }
+
+        return $halves;
     }
 
     private static function expectedForRole(WarehousePackingType $packingType, CartonHalfRole $role, int $quantity): int
