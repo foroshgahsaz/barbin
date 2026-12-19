@@ -39,9 +39,9 @@
         <div
             x-show="open"
             x-cloak
-            class="overflow-hidden rounded-xl border border-gray-200 bg-black/5 dark:border-gray-700"
+            class="barbin-camera-shell overflow-hidden rounded-xl border border-gray-200 bg-black/90 dark:border-gray-700"
         >
-            <div :id="regionId" class="min-h-[220px] w-full"></div>
+            <div :id="regionId" class="barbin-camera-region mx-auto max-h-[260px] w-full max-w-lg"></div>
         </div>
     </div>
 @endcan

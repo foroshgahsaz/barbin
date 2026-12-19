@@ -13,6 +13,15 @@
             document.head.appendChild(script);
         });
 
+    const pickCamera = async () => {
+        const devices = await Html5Qrcode.getCameras();
+        if (!devices || devices.length === 0) {
+            throw new Error('دوربینی پیدا نشد. از مرورگر موبایل با HTTPS استفاده کنید.');
+        }
+        const back = devices.find((d) => /back|rear|environment/i.test(d.label));
+        return (back ?? devices[devices.length - 1]).id;
+    };
+
     const register = () => {
         if (typeof Alpine === 'undefined') {
             return;
@@ -47,34 +56,43 @@
                 await loadScript('https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js');
             },
 
+            clearRegion() {
+                const region = document.getElementById(this.regionId);
+                if (region) {
+                    region.innerHTML = '';
+                }
+            },
+
             async start() {
                 this.error = null;
                 this.busy = true;
+                this.clearRegion();
                 try {
                     if (!window.isSecureContext) {
                         throw new Error('برای دوربین باید از HTTPS استفاده شود.');
                     }
+                    if (!navigator.mediaDevices?.getUserMedia) {
+                        throw new Error('این مرورگر/دستگاه از دوربین پشتیبانی نمی‌کند — سریال را دستی وارد کنید.');
+                    }
                     await this.ensureLibrary();
-                    this.open = true;
                     await this.$nextTick();
                     const region = document.getElementById(this.regionId);
                     if (!region) {
                         throw new Error('ناحیه دوربین پیدا نشد.');
                     }
-                    region.innerHTML = '';
                     this.scanner = new Html5Qrcode(this.regionId);
+                    const cameraId = await pickCamera();
                     const formats =
                         typeof Html5QrcodeSupportedFormats !== 'undefined'
                             ? [Html5QrcodeSupportedFormats.CODE_128]
                             : undefined;
+                    this.open = true;
                     await this.scanner.start(
-                        { facingMode: 'environment' },
+                        cameraId,
                         {
-                            fps: 12,
-                            qrbox: (width, height) => ({
-                                width: Math.min(width * 0.92, 420),
-                                height: Math.min(height * 0.38, 140),
-                            }),
+                            fps: 10,
+                            qrbox: { width: 280, height: 100 },
+                            aspectRatio: 1.777,
                             ...(formats ? { formatsToSupport: formats } : {}),
                         },
                         (decodedText) => this.onDecoded(decodedText),
@@ -83,6 +101,7 @@
                 } catch (e) {
                     this.error = e?.message ?? 'شروع دوربین ممکن نشد.';
                     this.open = false;
+                    this.clearRegion();
                     await this.stop();
                 } finally {
                     this.busy = false;
@@ -102,6 +121,7 @@
                     }
                     this.scanner = null;
                 }
+                this.clearRegion();
             },
 
             async onDecoded(text) {
