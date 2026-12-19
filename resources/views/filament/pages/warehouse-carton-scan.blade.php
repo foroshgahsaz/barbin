@@ -15,7 +15,13 @@
         </div>
 
         <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
-            <form wire:submit="lookup" class="flex flex-col gap-4 lg:flex-row lg:items-end">
+            @include('filament.components.barcode-camera-scanner', [
+                'wireModel' => 'data.serial',
+                'afterScan' => 'lookup',
+                'label' => 'اسکن بارکد کارتن با دوربین',
+            ])
+
+            <form wire:submit="lookup" class="mt-4 flex flex-col gap-4 lg:flex-row lg:items-end">
                 <div class="flex-1 min-w-0">
                     {{ $this->form }}
                 </div>
