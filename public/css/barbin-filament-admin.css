@@ -89,3 +89,31 @@
 .barbin-carton-scan__result {
     animation: barbinFadeIn 0.45s ease-out;
 }
+
+/* حواله ورود — دکمه‌های بارکد پررنگ و بدون قاب خاکستری */
+.barbin-inbound-labels .barbin-inbound-label-btn.fi-btn {
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding-inline: 0.75rem;
+    min-height: 2rem;
+    border: none !important;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+}
+
+.barbin-inbound-labels .barbin-inbound-label-btn.fi-btn-color-success {
+    background-color: #059669 !important;
+    color: #fff !important;
+}
+
+.barbin-inbound-labels .barbin-inbound-label-btn.fi-btn-color-success:hover {
+    background-color: #047857 !important;
+}
+
+.barbin-inbound-labels .barbin-inbound-label-btn.fi-btn-color-warning {
+    background-color: #d97706 !important;
+    color: #fff !important;
+}
+
+.barbin-inbound-labels .barbin-inbound-label-btn.fi-btn-color-warning:hover {
+    background-color: #b45309 !important;
+}
