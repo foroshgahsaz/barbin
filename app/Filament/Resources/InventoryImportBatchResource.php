@@ -7,6 +7,7 @@ use App\Enums\ImportBatchStatus;
 use App\Filament\Resources\InventoryImportBatchResource\Pages;
 use App\Models\CatalogProduct;
 use App\Models\InventoryImportBatch;
+use App\Services\Inventory\InventoryImportBatchDeletionService;
 use App\Services\Inventory\InventoryImportService;
 use Filament\Forms;
 use Filament\Forms\Form;
@@ -33,6 +34,13 @@ class InventoryImportBatchResource extends Resource
     public static function canViewAny(): bool
     {
         return auth()->user()?->can('inventory.upload') ?? false;
+    }
+
+    public static function canDelete($record): bool
+    {
+        $user = auth()->user();
+
+        return $user !== null && ($user->can('inventory.confirm') || $user->can('inventory.upload'));
     }
 
     public static function form(Form $form): Form
@@ -109,6 +117,35 @@ class InventoryImportBatchResource extends Resource
                             Notification::make()->title($e->getMessage())->danger()->send();
                         }
                     }),
+                Tables\Actions\DeleteAction::make()
+                    ->label('حذف بارگذاری')
+                    ->requiresConfirmation()
+                    ->modalHeading('حذف فایل بارگذاری موجودی')
+                    ->form(fn (InventoryImportBatch $record) => $record->inventory_snapshot_id
+                        ? [
+                            Forms\Components\Checkbox::make('delete_snapshot')
+                                ->label('Snapshot تأییدشدهٔ مرتبط هم حذف شود')
+                                ->helperText('در غیر این صورت فقط رکورد بارگذاری و فایل آپلود حذف می‌شود؛ تاریخچه snapshot می‌ماند.'),
+                        ]
+                        : [])
+                    ->action(function (InventoryImportBatch $record, array $data): void {
+                        app(InventoryImportBatchDeletionService::class)->delete(
+                            $record,
+                            (bool) ($data['delete_snapshot'] ?? false),
+                        );
+                    })
+                    ->successNotificationTitle('بارگذاری موجودی حذف شد'),
+            ])
+            ->bulkActions([
+                Tables\Actions\BulkActionGroup::make([
+                    Tables\Actions\DeleteBulkAction::make()
+                        ->action(function (\Illuminate\Database\Eloquent\Collection $records): void {
+                            $service = app(InventoryImportBatchDeletionService::class);
+                            foreach ($records as $record) {
+                                $service->delete($record, false);
+                            }
+                        }),
+                ]),
             ]);
     }
 

@@ -62,6 +62,26 @@ final class StoragePaths
         );
     }
 
+    public static function deleteIfExists(?string $relativePath): void
+    {
+        if ($relativePath === null || $relativePath === '') {
+            return;
+        }
+
+        $relativePath = str_replace('\\', '/', $relativePath);
+
+        foreach (self::disksToTry() as $name) {
+            try {
+                $disk = Storage::disk($name);
+                if ($disk->exists($relativePath)) {
+                    $disk->delete($relativePath);
+                }
+            } catch (\Throwable) {
+                continue;
+            }
+        }
+    }
+
     public static function touchStorageTree(): void
     {
         $dirs = [

@@ -130,6 +130,10 @@ abstract class BotApiChannelDriver implements MessengerDriverInterface
             return 'شناسه کانال اشتباه است (به نظر chat_id خود بات است). شناسه کانال را بگذارید: @username کانال یا -100… — نه توکن و نه آیدی بات.';
         }
 
+        if (stripos($error, '413') !== false || stripos($error, 'request entity too large') !== false) {
+            return 'حجم PDF برای API پیام‌رسان زیاد است (۴۱۳). سیستم نسخه سبک‌تر می‌سازد؛ دوباره ارسال کنید یا سقف BARBIN_MESSENGER_MAX_PDF_BYTES را با پشتیبانی بله هماهنگ کنید.';
+        }
+
         return $error;
     }
 }

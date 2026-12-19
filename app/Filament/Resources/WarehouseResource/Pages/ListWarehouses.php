@@ -4,16 +4,16 @@ namespace App\Filament\Resources\WarehouseResource\Pages;
 
 use App\Filament\Resources\WarehouseResource;
 use Filament\Actions;
-use Filament\Resources\Pages\ManageRecords;
+use Filament\Resources\Pages\ListRecords;
 
-class ManageWarehouses extends ManageRecords
+class ListWarehouses extends ListRecords
 {
     protected static string $resource = WarehouseResource::class;
 
     protected function getHeaderActions(): array
     {
         return [
-            Actions\CreateAction::make(),
+            Actions\CreateAction::make()->label('انبار جدید')->icon('heroicon-o-building-storefront'),
         ];
     }
 }

@@ -8,6 +8,9 @@ enum CartonEventType: string
     case Shipped = 'shipped';
     case Transferred = 'transferred';
     case WarrantyActivated = 'warranty_activated';
+    case ContentInspected = 'content_inspected';
+    case Relabeled = 'relabeled';
+    case MarkedIncomplete = 'marked_incomplete';
 
     public function labelFa(): string
     {
@@ -16,6 +19,9 @@ enum CartonEventType: string
             self::Shipped => 'خروج / ارسال',
             self::Transferred => 'انتقال بین انبار',
             self::WarrantyActivated => 'فعال‌سازی گارانتی',
+            self::ContentInspected => 'کنترل محتوای کارتن',
+            self::Relabeled => 'جایگزینی برچسب',
+            self::MarkedIncomplete => 'ثبت ناقصی و انتقال به انبار ناقصی',
         };
     }
 }

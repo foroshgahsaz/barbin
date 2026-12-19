@@ -31,4 +31,13 @@ class CustomerGroup extends Model
     {
         return $this->hasMany(Customer::class);
     }
+
+    protected static function booted(): void
+    {
+        static::deleting(function (self $group): void {
+            Customer::query()
+                ->where('customer_group_id', $group->id)
+                ->update(['customer_group_id' => null]);
+        });
+    }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources;
 
+use App\Enums\WarehousePurpose;
 use App\Filament\Resources\WarehouseResource\Pages;
 use App\Models\Warehouse;
 use Filament\Forms;
@@ -35,6 +36,11 @@ class WarehouseResource extends Resource
             Forms\Components\TextInput::make('code')->label('کد کوتاه')->required()->maxLength(8)->unique(ignoreRecord: true),
             Forms\Components\TextInput::make('name')->label('نام')->required()->maxLength(128),
             Forms\Components\Toggle::make('is_central')->label('انبار مرکزی'),
+            Forms\Components\Select::make('purpose')
+                ->label('نوع انبار')
+                ->options(collect(WarehousePurpose::cases())->mapWithKeys(fn (WarehousePurpose $p) => [$p->value => $p->labelFa()]))
+                ->default(WarehousePurpose::Standard->value)
+                ->required(),
             Forms\Components\Toggle::make('is_active')->label('فعال')->default(true),
             Forms\Components\TextInput::make('sort_order')->label('ترتیب')->numeric()->default(0),
         ]);
@@ -46,16 +52,31 @@ class WarehouseResource extends Resource
             ->columns([
                 Tables\Columns\TextColumn::make('code')->label('کد'),
                 Tables\Columns\TextColumn::make('name')->label('نام'),
+                Tables\Columns\TextColumn::make('purpose')->label('نوع')->formatStateUsing(fn (WarehousePurpose $state) => $state->labelFa()),
                 Tables\Columns\IconColumn::make('is_central')->label('مرکزی')->boolean(),
                 Tables\Columns\IconColumn::make('is_active')->label('فعال')->boolean(),
             ])
-            ->defaultSort('sort_order');
+            ->defaultSort('sort_order')
+            ->actions([
+                Tables\Actions\EditAction::make(),
+                Tables\Actions\DeleteAction::make()
+                    ->before(function (Warehouse $record): void {
+                        if ($record->is_central) {
+                            throw new \RuntimeException('انبار مرکزی قابل حذف نیست.');
+                        }
+                        if ($record->cartonUnits()->exists()) {
+                            throw new \RuntimeException('این انبار کارتن دارد.');
+                        }
+                    }),
+            ]);
     }
 
     public static function getPages(): array
     {
         return [
-            'index' => Pages\ManageWarehouses::route('/'),
+            'index' => Pages\ListWarehouses::route('/'),
+            'create' => Pages\CreateWarehouse::route('/create'),
+            'edit' => Pages\EditWarehouse::route('/{record}/edit'),
         ];
     }
 }

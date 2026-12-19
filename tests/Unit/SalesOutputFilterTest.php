@@ -33,4 +33,15 @@ class SalesOutputFilterTest extends TestCase
             $this->item(StockMatchStatus::Zero, 0),
         ));
     }
+
+    public function test_resolve_returns_all_sales_rows_without_stock_filter(): void
+    {
+        $items = [
+            $this->item(StockMatchStatus::NotFound, null),
+            $this->item(StockMatchStatus::Matched, 2),
+        ];
+        $resolved = SalesOutputFilter::resolveForOutput($items);
+        $this->assertFalse($resolved['used_fallback']);
+        $this->assertCount(2, $resolved['items']);
+    }
 }

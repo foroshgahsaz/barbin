@@ -35,6 +35,36 @@ class CustomerGroupResource extends Resource
         return auth()->user()?->can('customers.manage_own') || auth()->user()?->can('customers.manage_all');
     }
 
+    public static function canCreate(): bool
+    {
+        return static::canViewAny();
+    }
+
+    public static function canEdit($record): bool
+    {
+        return static::canManageRecord($record);
+    }
+
+    public static function canDelete($record): bool
+    {
+        return static::canManageRecord($record);
+    }
+
+    private static function canManageRecord(?CustomerGroup $record): bool
+    {
+        $user = auth()->user();
+        if ($user === null) {
+            return false;
+        }
+        if ($user->can('customers.manage_all')) {
+            return true;
+        }
+
+        return $user->can('customers.manage_own')
+            && $record !== null
+            && (int) $record->owner_user_id === (int) $user->id;
+    }
+
     public static function form(Form $form): Form
     {
         return $form->schema([
@@ -50,6 +80,15 @@ class CustomerGroupResource extends Resource
                 Tables\Columns\TextColumn::make('name')->label('نام')->searchable(),
                 Tables\Columns\TextColumn::make('customers_count')->counts('customers')->label('تعداد مشتری'),
                 Tables\Columns\IconColumn::make('is_active')->boolean()->label('فعال'),
+            ])
+            ->actions([
+                Tables\Actions\EditAction::make(),
+                Tables\Actions\DeleteAction::make(),
+            ])
+            ->bulkActions([
+                Tables\Actions\BulkActionGroup::make([
+                    Tables\Actions\DeleteBulkAction::make(),
+                ]),
             ]);
     }
 

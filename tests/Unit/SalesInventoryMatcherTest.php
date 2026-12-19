@@ -42,4 +42,11 @@ class SalesInventoryMatcherTest extends TestCase
         $result = $this->matcher->match('A1', ['A1' => 17.68], true);
         $this->assertSame(18.0, $result['quantity']);
     }
+
+    public function test_matches_padded_inventory_code(): void
+    {
+        $result = $this->matcher->match('2', ['002' => 50], true);
+        $this->assertSame(StockMatchStatus::Matched, $result['status']);
+        $this->assertSame(50.0, $result['quantity']);
+    }
 }

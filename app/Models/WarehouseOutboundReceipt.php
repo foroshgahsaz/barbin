@@ -17,6 +17,8 @@ class WarehouseOutboundReceipt extends Model
         'shipped_at',
         'notes',
         'destination',
+        'incomplete_outbound_approved_at',
+        'incomplete_outbound_approved_by',
     ];
 
     protected function casts(): array
@@ -24,7 +26,13 @@ class WarehouseOutboundReceipt extends Model
         return [
             'status' => WarehouseReceiptStatus::class,
             'shipped_at' => 'datetime',
+            'incomplete_outbound_approved_at' => 'datetime',
         ];
+    }
+
+    public function allowsIncompleteOutbound(): bool
+    {
+        return $this->incomplete_outbound_approved_at !== null;
     }
 
     public function warehouse(): BelongsTo

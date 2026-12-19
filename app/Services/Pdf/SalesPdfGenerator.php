@@ -3,16 +3,18 @@
 namespace App\Services\Pdf;
 
 use App\Models\SalesFile;
-use App\Models\SalesFileItem;
 use App\Models\SystemSetting;
+use App\Services\Sales\SalesCustomerOutputOptions;
+use App\Services\Sales\SalesFileInventorySyncService;
+use App\Support\ProductCode;
 use App\Support\MediaPath;
 use App\Support\MpdfTempDir;
 use App\Support\PdfBrandingLogos;
 use App\Support\PdfImageEmbed;
 use App\Support\ProductImageLookup;
+use App\Services\Inventory\InventoryOutputSettings;
 use App\Support\SalesOutputFilter;
 use App\Support\SalesPdfCardGrouper;
-use App\Support\StockDisplay;
 use App\Support\StoragePaths;
 use Mpdf\HTMLParserMode;
 use Mpdf\Mpdf;
@@ -24,19 +26,70 @@ class SalesPdfGenerator
 body { font-family: dejavusans, sans-serif; font-size: 10pt; color: #1a1a1a; margin: 0; padding: 0; }
 CSS;
 
-    public function generate(SalesFile $salesFile): string
+    public function generate(SalesFile $salesFile, ?SalesCustomerOutputOptions $options = null): string
+    {
+        $options ??= SalesCustomerOutputOptions::fromSalesFile($salesFile);
+        $relativePath = $this->renderToStorage($salesFile, uniqid('list_', true).'.pdf', $options);
+
+        $options->applyToSalesFile($salesFile);
+        $salesFile->update([
+            'pdf_path' => $relativePath,
+            'pdf_generated_at' => now(),
+            'meta' => $salesFile->meta,
+        ]);
+
+        return $relativePath;
+    }
+
+    public function generateMessengerCopy(SalesFile $salesFile, ?SalesCustomerOutputOptions $options = null): string
+    {
+        $options ??= SalesCustomerOutputOptions::fromSalesFile($salesFile);
+
+        return $this->renderToStorage($salesFile, uniqid('messenger_', true).'.pdf', $options);
+    }
+
+    private function renderToStorage(SalesFile $salesFile, string $filename, SalesCustomerOutputOptions $options): string
     {
         $salesFile->loadMissing(['items', 'owner']);
+
+        if ($options->showStock || InventoryOutputSettings::requiresInventorySyncForChannel(SalesOutputFilter::CHANNEL_PDF)) {
+            app(SalesFileInventorySyncService::class)->sync($salesFile);
+            $salesFile->load('items');
+        }
+
+        $resolved = SalesOutputFilter::resolveForOutput($salesFile->items, SalesOutputFilter::CHANNEL_PDF);
+        $items = $resolved['items'];
+        if ($items === []) {
+            throw new \RuntimeException(
+                'هیچ ردیفی برای PDF باقی نماند (فیلتر موجودی یا نبود تصویر). حداقل موجودی را در تنظیمات › موجودی بررسی کنید.',
+            );
+        }
 
         @ini_set('pcre.backtrack_limit', (string) max(1_000_000, (int) ini_get('pcre.backtrack_limit')));
 
         $branding = $this->branding();
-        $items = SalesOutputFilter::filterItems($salesFile->items);
         $imageMap = ProductImageLookup::mapForSalesItems($items);
-        $cards = SalesPdfCardGrouper::group($items, $imageMap);
-        $cardRows = array_chunk($cards, 2);
+        if ($options->excludeWithoutImages) {
+            $items = $this->itemsWithReadableImage($items, $imageMap);
+            if ($items === []) {
+                throw new \RuntimeException('هیچ محصولی با تصویر برای کاتالوگ PDF پیدا نشد.');
+            }
+        }
+
+        $cards = SalesPdfCardGrouper::group($items, $imageMap, $options->showStock, $options->showPrice);
+        if ($options->excludeWithoutImages) {
+            $cards = $this->cardsWithReadableImage($cards);
+        }
+        if ($cards === []) {
+            throw new \RuntimeException('هیچ کارت کاتالوگ با تصویر برای PDF ساخته نشد.');
+        }
+
         $imgW = PdfImageEmbed::catalogDisplayWidthPx();
         $imgH = PdfImageEmbed::catalogDisplayHeightPx();
+        $showStock = $options->showStock;
+        $showPrice = $options->showPrice;
+        $cards = $this->withCatalogImageLayout($cards, $imgW, $imgH);
+        $cardRows = array_chunk($cards, 2);
 
         $mpdf = new Mpdf([
             'mode' => 'utf-8',
@@ -59,7 +112,7 @@ CSS;
 
         $mpdf->WriteHTML(self::PDF_STYLES, HTMLParserMode::HEADER_CSS);
         $mpdf->WriteHTML(
-            view('pdf.sales-cover', compact('salesFile', 'branding'))->render(),
+            view('pdf.sales-cover', compact('branding'))->render(),
             HTMLParserMode::HTML_BODY,
         );
 
@@ -67,23 +120,18 @@ CSS;
 
         foreach ($cardRows as $pair) {
             $mpdf->WriteHTML(
-                view('pdf.sales-card-row', compact('pair', 'imgW', 'imgH'))->render(),
+                view('pdf.sales-card-row', compact('pair', 'imgW', 'imgH', 'showStock', 'showPrice'))->render(),
                 HTMLParserMode::HTML_BODY,
             );
         }
 
         $mpdf->WriteHTML('</table>', HTMLParserMode::HTML_BODY);
 
-        $relativePath = 'sales-pdfs/'.$salesFile->id.'/'.uniqid('list_', true).'.pdf';
+        $relativePath = 'sales-pdfs/'.$salesFile->id.'/'.$filename;
         StoragePaths::ensureDirectory('sales-pdfs/'.$salesFile->id);
 
         $pdfBinary = $mpdf->Output('', Destination::STRING_RETURN);
         StoragePaths::putGeneratedFile($relativePath, $pdfBinary);
-
-        $salesFile->update([
-            'pdf_path' => $relativePath,
-            'pdf_generated_at' => now(),
-        ]);
 
         return $relativePath;
     }
@@ -111,6 +159,7 @@ CSS;
             'partner_logos_per_row' => max(3, min(6, (int) config('barbin.pdf.partner_logos_per_row', 4))),
             'cover_main_logo_width' => (int) config('barbin.pdf.cover_main_logo_width', 280),
             'cover_partner_logo_width' => (int) config('barbin.pdf.cover_partner_logo_width', 104),
+            'cover_content_height_mm' => (int) config('barbin.pdf.cover_content_height_mm', 265),
         ];
     }
 
@@ -123,11 +172,53 @@ CSS;
         return "<div style='text-align:center;font-size:9px;'>{$name} | {$phone} | {$site}</div>";
     }
 
-    public function formatStockCell(SalesFileItem $item): string
+    /**
+     * @param  list<array<string, mixed>>  $cards
+     * @return list<array<string, mixed>>
+     */
+    private function withCatalogImageLayout(array $cards, int $imgW, int $imgH): array
     {
-        return StockDisplay::quantityForDisplay(
-            $item->stock_quantity !== null ? (float) $item->stock_quantity : null,
-            $item->stock_status,
-        );
+        foreach ($cards as &$card) {
+            $path = $card['image_path'] ?? null;
+            if (! filled($path) || ! is_readable((string) $path)) {
+                continue;
+            }
+            $card['image_layout'] = PdfImageEmbed::layoutForSalesCard((string) $path, $imgW, $imgH);
+        }
+        unset($card);
+
+        return $cards;
     }
+
+    /**
+     * @param  list<\App\Models\SalesFileItem>  $items
+     * @param  array<string, string>  $imageMap
+     * @return list<\App\Models\SalesFileItem>
+     */
+    private function itemsWithReadableImage(array $items, array $imageMap): array
+    {
+        $out = [];
+        foreach ($items as $item) {
+            $codeKey = ProductCode::normalize($item->product_code) ?? $item->product_code;
+            $path = $imageMap[$codeKey] ?? null;
+            if (filled($path) && is_readable((string) $path)) {
+                $out[] = $item;
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $cards
+     * @return list<array<string, mixed>>
+     */
+    private function cardsWithReadableImage(array $cards): array
+    {
+        return array_values(array_filter(
+            $cards,
+            fn (array $card) => filled($card['image_path'] ?? null) && is_readable((string) $card['image_path']),
+        ));
+    }
+
 }

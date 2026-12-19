@@ -5,6 +5,7 @@ namespace App\Filament\Resources;
 use App\Filament\Resources\InventorySnapshotResource\Pages;
 use App\Filament\Resources\InventorySnapshotResource\RelationManagers\ItemsRelationManager;
 use App\Models\InventorySnapshot;
+use App\Services\Inventory\InventorySnapshotDeletionService;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
@@ -28,6 +29,11 @@ class InventorySnapshotResource extends Resource
         return auth()->user()?->can('inventory.history') ?? false;
     }
 
+    public static function canDelete($record): bool
+    {
+        return auth()->user()?->can('inventory.confirm') ?? false;
+    }
+
     public static function table(Table $table): Table
     {
         return $table
@@ -42,6 +48,24 @@ class InventorySnapshotResource extends Resource
             ->defaultSort('recorded_at', 'desc')
             ->actions([
                 Tables\Actions\ViewAction::make(),
+                Tables\Actions\DeleteAction::make()
+                    ->label('حذف Snapshot')
+                    ->requiresConfirmation()
+                    ->modalHeading('حذف Snapshot موجودی')
+                    ->modalDescription('ردیف‌های snapshot و لینک به فایل‌های فروش پاک می‌شود؛ فایل‌های فروش خودشان می‌مانند.')
+                    ->action(fn (InventorySnapshot $record) => app(InventorySnapshotDeletionService::class)->delete($record))
+                    ->successNotificationTitle('Snapshot حذف شد'),
+            ])
+            ->bulkActions([
+                Tables\Actions\BulkActionGroup::make([
+                    Tables\Actions\DeleteBulkAction::make()
+                        ->action(function (\Illuminate\Database\Eloquent\Collection $records): void {
+                            $service = app(InventorySnapshotDeletionService::class);
+                            foreach ($records as $record) {
+                                $service->delete($record);
+                            }
+                        }),
+                ]),
             ]);
     }
 

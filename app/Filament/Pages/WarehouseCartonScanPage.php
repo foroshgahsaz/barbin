@@ -27,7 +27,7 @@ class WarehouseCartonScanPage extends Page implements HasForms
 
     protected static ?int $navigationSort = 6;
 
-    public ?string $serial = '';
+    public ?array $data = [];
 
     /** @var array<string, mixed>|null */
     public ?array $result = null;
@@ -52,18 +52,20 @@ class WarehouseCartonScanPage extends Page implements HasForms
 
     public function form(Form $form): Form
     {
-        return $form->schema([
-            TextInput::make('serial')
-                ->label('سریال / بارکد کارتن')
-                ->placeholder('مثال: BRB-VR-DEMO0501-01-N')
-                ->required()
-                ->suffixIcon('heroicon-o-qr-code')
-                ->extraInputAttributes([
-                    'autofocus' => true,
-                    'class' => 'font-mono text-lg tracking-wide',
-                    'wire:keydown.enter' => 'lookup',
-                ]),
-        ]);
+        return $form
+            ->schema([
+                TextInput::make('serial')
+                    ->label('سریال / بارکد کارتن')
+                    ->placeholder('مثال: BRB-VR-DEMO0501-01-N')
+                    ->required()
+                    ->suffixIcon('heroicon-o-qr-code')
+                    ->extraInputAttributes([
+                        'autofocus' => true,
+                        'class' => 'font-mono text-lg tracking-wide',
+                        'wire:keydown.enter' => 'lookup',
+                    ]),
+            ])
+            ->statePath('data');
     }
 
     public function lookup(): void

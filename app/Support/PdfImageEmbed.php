@@ -7,9 +7,9 @@ use Intervention\Image\Laravel\Facades\Image;
 final class PdfImageEmbed
 {
     /**
-     * مسیر مطلق JPEG کوچک‌شده برای embed در mPDF (کاهش حجم PDF).
+     * مسیر مطلق JPEG برای embed در mPDF (ابعاد و کیفیت از config).
      */
-    public static function absoluteForMpdf(?string $relativePath): ?string
+    public static function absoluteForMpdf(?string $relativePath, ?int $maxWidth = null, ?int $quality = null): ?string
     {
         if (! filled($relativePath)) {
             return null;
@@ -20,7 +20,11 @@ final class PdfImageEmbed
             return null;
         }
 
-        return self::toCatalogJpeg($absolute, self::catalogMaxWidth(), self::catalogQuality());
+        return self::toCatalogJpeg(
+            $absolute,
+            $maxWidth ?? self::catalogMaxWidth(),
+            $quality ?? self::catalogQuality(),
+        );
     }
 
     /**
@@ -36,6 +40,101 @@ final class PdfImageEmbed
         }
 
         return null;
+    }
+
+    /**
+     * فایل اصلی بارگذاری‌شده برای PDF کاتالوگ فروش (بدون JPEG مجدد و کوچک‌سازی).
+     */
+    public static function absoluteOriginalForSalesCatalog(?string $relativePath): ?string
+    {
+        if (! filled($relativePath)) {
+            return null;
+        }
+
+        if (SalesPdfGenerationContext::isMessenger()) {
+            return self::absoluteForMpdf(
+                $relativePath,
+                (int) config('barbin.pdf.messenger.catalog_image_max_width', 1600),
+                (int) config('barbin.pdf.messenger.catalog_image_quality', 88),
+            );
+        }
+
+        if (! config('barbin.pdf.catalog_embed_original', true)) {
+            return self::absoluteForMpdf($relativePath);
+        }
+
+        $absolute = MediaPath::absolute((string) $relativePath);
+        if ($absolute === null || ! is_readable($absolute)) {
+            return null;
+        }
+
+        if (self::mpdfSupportsAbsoluteImage($absolute)) {
+            return $absolute;
+        }
+
+        return self::toCatalogJpeg($absolute, self::catalogNativeMaxWidth(), 95);
+    }
+
+    /**
+     * @param  list<string|null>  $relativeCandidates
+     */
+    public static function firstEmbeddedForSalesCatalog(array $relativeCandidates): ?string
+    {
+        foreach ($relativeCandidates as $relative) {
+            $path = self::absoluteOriginalForSalesCatalog($relative);
+            if ($path !== null) {
+                return $path;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * اندازه نمایش همان layout فعلی (px→mm) با DPI به‌قدر کافی برای زوم روی فایل اصلی.
+     *
+     * @return array{width_mm: float, height_mm: float, dpi: int}
+     */
+    public static function layoutForSalesCard(string $absolutePath, int $displayWidthPx, int $displayHeightPx): array
+    {
+        $displayMaxWmm = max(1.0, $displayWidthPx / 96 * 25.4);
+        $displayMaxHmm = max(1.0, $displayHeightPx / 96 * 25.4);
+
+        $nativeW = 0;
+        $nativeH = 0;
+        $info = @getimagesize($absolutePath);
+        if (is_array($info)) {
+            $nativeW = (int) ($info[0] ?? 0);
+            $nativeH = (int) ($info[1] ?? 0);
+        }
+
+        $widthMm = $displayMaxWmm;
+        $heightMm = $displayMaxHmm;
+
+        if ($nativeW > 0 && $nativeH > 0) {
+            $ratio = $nativeW / $nativeH;
+            $widthMm = min($displayMaxWmm, $displayMaxHmm * $ratio);
+            $heightMm = $widthMm / $ratio;
+            if ($heightMm > $displayMaxHmm) {
+                $heightMm = $displayMaxHmm;
+                $widthMm = $heightMm * $ratio;
+            }
+        }
+
+        $maxDpi = SalesPdfGenerationContext::isMessenger()
+            ? max(96, (int) config('barbin.pdf.messenger.catalog_max_image_dpi', 320))
+            : max(96, (int) config('barbin.pdf.catalog_max_image_dpi', 1200));
+        $dpi = 96;
+        if ($nativeW > 0 && $widthMm > 0) {
+            $dpi = (int) round($nativeW * 25.4 / $widthMm);
+            $dpi = max(96, min($maxDpi, $dpi));
+        }
+
+        return [
+            'width_mm' => round($widthMm, 2),
+            'height_mm' => round($heightMm, 2),
+            'dpi' => $dpi,
+        ];
     }
 
     public static function logoForMpdf(string $absoluteSource): ?string
@@ -62,12 +161,16 @@ final class PdfImageEmbed
 
     public static function catalogDisplayWidthPx(): int
     {
-        return (int) round(self::catalogMaxWidth() * 0.48);
+        $ratio = (float) config('barbin.pdf.catalog_display_width_ratio', 0.92);
+
+        return (int) round(self::catalogMaxWidth() * max(0.5, min(1.0, $ratio)));
     }
 
     public static function catalogDisplayHeightPx(): int
     {
-        return (int) round(self::catalogDisplayWidthPx() * 0.68);
+        $ratio = (float) config('barbin.pdf.catalog_display_height_ratio', 0.82);
+
+        return (int) round(self::catalogDisplayWidthPx() * max(0.5, min(1.2, $ratio)));
     }
 
     public static function dataUriFromAbsolute(?string $absolutePath): ?string
@@ -91,14 +194,26 @@ final class PdfImageEmbed
 
     private static function catalogMaxWidth(): int
     {
-        return max(120, (int) config('barbin.pdf.catalog_image_max_width', 380));
+        return max(200, (int) config('barbin.pdf.catalog_image_max_width', 960));
+    }
+
+    private static function catalogNativeMaxWidth(): int
+    {
+        return max(self::catalogMaxWidth(), 4096);
+    }
+
+    private static function mpdfSupportsAbsoluteImage(string $absolute): bool
+    {
+        $ext = strtolower(pathinfo($absolute, PATHINFO_EXTENSION));
+
+        return in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'], true);
     }
 
     private static function catalogQuality(): int
     {
-        $q = (int) config('barbin.pdf.catalog_image_quality', 68);
+        $q = (int) config('barbin.pdf.catalog_image_quality', 90);
 
-        return max(40, min(92, $q));
+        return max(55, min(98, $q));
     }
 
     private static function toCatalogJpeg(string $sourceAbsolute, int $maxWidth, int $quality): ?string

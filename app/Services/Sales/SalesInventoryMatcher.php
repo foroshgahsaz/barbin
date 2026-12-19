@@ -30,15 +30,23 @@ class SalesInventoryMatcher
             ];
         }
 
-        if (! array_key_exists($code, $stockMap)) {
+        $resolvedCode = null;
+        $qty = null;
+        foreach (ProductCode::lookupVariants($code) as $variant) {
+            if (array_key_exists($variant, $stockMap)) {
+                $resolvedCode = $variant;
+                $qty = (float) $stockMap[$variant];
+                break;
+            }
+        }
+
+        if ($resolvedCode === null) {
             return [
                 'status' => StockMatchStatus::NotFound,
                 'quantity' => null,
                 'notes' => 'کد در فایل انبار یافت نشد',
             ];
         }
-
-        $qty = (float) $stockMap[$code];
         $qtyRounded = round($qty);
 
         if ($qtyRounded > 0) {

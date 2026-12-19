@@ -10,7 +10,11 @@ use App\Models\SalesFile;
 use App\Services\Logs\AdminErrorLogger;
 use App\Services\Messengers\MessengerManager;
 use App\Services\Pdf\SalesPdfGenerator;
+use App\Filament\Forms\SalesCustomerOutputForm;
+use App\Services\Sales\SalesCustomerOutputOptions;
+use App\Services\Sales\SalesPdfMessengerUploadPreparer;
 use App\Services\Sales\SalesExcelExportService;
+use App\Services\Sales\SalesFileDeletionService;
 use App\Support\SalesFileDownloadName;
 use App\Support\StoragePaths;
 use Filament\Forms;
@@ -57,6 +61,24 @@ class SalesFileResource extends Resource
         return auth()->user()?->can('sales.upload') ?? false;
     }
 
+    public static function canDelete($record): bool
+    {
+        return static::canAccessSalesFile($record);
+    }
+
+    private static function canAccessSalesFile(?SalesFile $record): bool
+    {
+        $user = auth()->user();
+        if ($user === null || $record === null) {
+            return false;
+        }
+        if ($user->can('sales.view_all')) {
+            return true;
+        }
+
+        return $user->can('sales.view_own') && (int) $record->user_id === (int) $user->id;
+    }
+
     public static function form(Form $form): Form
     {
         return $form->schema([
@@ -92,10 +114,17 @@ class SalesFileResource extends Resource
                     ->label('تولید PDF')
                     ->icon('heroicon-o-document-arrow-down')
                     ->visible(fn () => auth()->user()?->can('sales.pdf'))
-                    ->action(function (SalesFile $record) {
+                    ->modalHeading('تولید PDF برای مشتری')
+                    ->form(fn (SalesFile $record) => SalesCustomerOutputForm::toggles($record))
+                    ->action(function (SalesFile $record, array $data) {
                         try {
-                            app(SalesPdfGenerator::class)->generate($record);
-                            Notification::make()->title('PDF تولید شد')->success()->send();
+                            $options = SalesCustomerOutputForm::optionsFromFormData($data);
+                            app(SalesPdfGenerator::class)->generate($record, $options);
+                            Notification::make()
+                                ->title('PDF تولید شد')
+                                ->body(self::customerOutputSummary($options).' — فقط محصولات دارای تصویر.')
+                                ->success()
+                                ->send();
                         } catch (\Throwable $e) {
                             Notification::make()->title($e->getMessage())->danger()->send();
                         }
@@ -111,9 +140,16 @@ class SalesFileResource extends Resource
                     ->label('Excel نهایی')
                     ->icon('heroicon-o-table-cells')
                     ->visible(fn () => auth()->user()?->can('sales.pdf'))
-                    ->action(function (SalesFile $record) {
-                        $path = app(SalesExcelExportService::class)->export($record);
-                        Notification::make()->title('فایل Excel آماده شد')->success()->send();
+                    ->modalHeading('دریافت Excel برای مشتری')
+                    ->form(fn (SalesFile $record) => SalesCustomerOutputForm::toggles($record))
+                    ->action(function (SalesFile $record, array $data) {
+                        $options = SalesCustomerOutputForm::optionsFromFormData($data);
+                        $path = app(SalesExcelExportService::class)->export($record, $options);
+                        Notification::make()
+                            ->title('فایل Excel آماده شد')
+                            ->body(self::customerOutputSummary($options))
+                            ->success()
+                            ->send();
 
                         return StoragePaths::downloadResponse($path, SalesFileDownloadName::xlsx($record));
                     }),
@@ -167,7 +203,10 @@ class SalesFileResource extends Resource
 
                         if (! $record->pdf_path || ! StoragePaths::exists($record->pdf_path)) {
                             try {
-                                app(SalesPdfGenerator::class)->generate($record);
+                                app(SalesPdfGenerator::class)->generate(
+                                    $record,
+                                    SalesCustomerOutputOptions::fromSalesFile($record),
+                                );
                                 $record->refresh();
                             } catch (\Throwable $e) {
                                 AdminErrorLogger::record('sales.send_channel', $e->getMessage(), context: [
@@ -183,11 +222,12 @@ class SalesFileResource extends Resource
                             }
                         }
 
-                        $pdf = StoragePaths::absolutePath((string) $record->pdf_path);
-                        if (! is_file($pdf)) {
+                        try {
+                            $pdf = app(SalesPdfMessengerUploadPreparer::class)->resolveAbsolutePath($record);
+                        } catch (\Throwable $e) {
                             Notification::make()
-                                ->title('فایل PDF روی دیسک نیست')
-                                ->body('دیسک دائم را mount کنید یا دوباره «تولید PDF» را بزنید.')
+                                ->title('آماده‌سازی PDF برای ارسال ممکن نشد')
+                                ->body($e->getMessage())
                                 ->danger()
                                 ->send();
 
@@ -209,6 +249,24 @@ class SalesFileResource extends Resource
                             Notification::make()->title('خطا')->body($result['error'] ?? '')->danger()->send();
                         }
                     }),
+                Tables\Actions\DeleteAction::make()
+                    ->label('حذف')
+                    ->requiresConfirmation()
+                    ->modalHeading('حذف فایل فروش')
+                    ->modalDescription('فایل آپلود، PDF و Excel تولیدشده و ردیف‌های دیتابیس حذف می‌شوند.')
+                    ->action(fn (SalesFile $record) => app(SalesFileDeletionService::class)->delete($record))
+                    ->successNotificationTitle('فایل فروش حذف شد'),
+            ])
+            ->bulkActions([
+                Tables\Actions\BulkActionGroup::make([
+                    Tables\Actions\DeleteBulkAction::make()
+                        ->action(function (\Illuminate\Database\Eloquent\Collection $records): void {
+                            $service = app(SalesFileDeletionService::class);
+                            foreach ($records as $record) {
+                                $service->delete($record);
+                            }
+                        }),
+                ]),
             ]);
     }
 
@@ -219,5 +277,14 @@ class SalesFileResource extends Resource
             'create' => Pages\CreateSalesFile::route('/create'),
             'view' => Pages\ViewSalesFile::route('/{record}'),
         ];
+    }
+
+    private static function customerOutputSummary(SalesCustomerOutputOptions $options): string
+    {
+        $parts = [];
+        $parts[] = $options->showPrice ? 'با قیمت' : 'بدون قیمت';
+        $parts[] = $options->showStock ? 'با موجودی' : 'بدون موجودی';
+
+        return implode('، ', $parts);
     }
 }

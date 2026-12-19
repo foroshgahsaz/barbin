@@ -2,8 +2,11 @@
 
 namespace App\Filament\Resources\WarehouseOutboundReceiptResource\RelationManagers;
 
+use App\Models\CartonUnit;
 use App\Models\CatalogProduct;
+use App\Services\Warehouse\CartonScanLookupService;
 use Filament\Forms;
+use Filament\Support\Enums\MaxWidth;
 use Filament\Forms\Form;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables;
@@ -48,6 +51,29 @@ class OutboundLinesRelationManager extends RelationManager
             ])
             ->headerActions([Tables\Actions\CreateAction::make()])
             ->actions([
+                Tables\Actions\Action::make('shipped_cartons')
+                    ->label('بارکد و تایم‌لاین')
+                    ->icon('heroicon-o-qr-code')
+                    ->color('warning')
+                    ->visible(fn ($record) => $record->quantity_scanned > 0)
+                    ->modalHeading(fn ($record) => 'کارتن‌های این خط — '.$record->product_code)
+                    ->modalWidth(MaxWidth::SevenExtraLarge)
+                    ->modalContent(function ($record) {
+                        $lookup = app(CartonScanLookupService::class);
+                        $results = $record->receipt->cartonUnits()
+                            ->where('product_code', $record->product_code)
+                            ->orderBy('serial')
+                            ->get()
+                            ->map(fn (CartonUnit $unit) => $lookup->bySerial($unit->serial))
+                            ->all();
+
+                        return view('filament.warehouse.outbound-line-shipped-cartons', [
+                            'productCode' => $record->product_code,
+                            'results' => $results,
+                        ]);
+                    })
+                    ->modalSubmitAction(false)
+                    ->modalCancelActionLabel('بستن'),
                 Tables\Actions\EditAction::make(),
                 Tables\Actions\DeleteAction::make(),
             ]);

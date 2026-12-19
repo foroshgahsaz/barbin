@@ -4,13 +4,16 @@ namespace App\Providers\Filament;
 
 use App\Filament\Pages\Auth\Login;
 use App\Filament\Pages\BrandingSettingsPage;
+use App\Filament\Pages\InventorySettingsPage;
 use App\Filament\Pages\ExecutiveAnalyticsPage;
 use App\Filament\Pages\LaravelLogViewerPage;
 use App\Filament\Pages\SmsSettingsPage;
 use App\Filament\Pages\BarcodeLabelSettingsPage;
 use App\Filament\Pages\WarehouseAnalyticsPage;
+use App\Filament\Pages\WarehouseCartonContentInspectionPage;
 use App\Filament\Pages\WarehouseCartonScanPage;
 use App\Filament\Pages\WarehouseVarianceReportPage;
+use App\Filament\Resources\CatalogProductCartonContentResource;
 use App\Filament\Resources\CatalogProductPackingResource;
 use App\Filament\Resources\WarehouseInboundReceiptResource;
 use App\Filament\Resources\WarehouseOutboundReceiptResource;
@@ -42,6 +45,8 @@ use Filament\Pages;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
+use Filament\Support\Enums\MaxWidth;
+use Filament\View\PanelsRenderHook;
 use Filament\Widgets;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -61,9 +66,19 @@ class AdminPanelProvider extends PanelProvider
             ->login(Login::class)
             ->brandName('Barbin')
             ->font('Peyda', url: '/css/peyda-font.css', provider: LocalFontProvider::class)
+            ->sidebarCollapsibleOnDesktop()
+            ->maxContentWidth(MaxWidth::Full)
             ->colors([
                 'primary' => Color::Amber,
             ])
+            ->renderHook(
+                PanelsRenderHook::STYLES_AFTER,
+                fn (): string => '<link rel="stylesheet" href="'.asset('css/barbin-filament-admin.css?v=20261216').'" />',
+            )
+            ->renderHook(
+                PanelsRenderHook::SCRIPTS_AFTER,
+                fn (): string => '<script src="'.asset('js/barbin-barcode-camera.js?v=20261219').'" defer></script>',
+            )
             ->resources([
                 InventoryImportBatchResource::class,
                 InventorySnapshotResource::class,
@@ -81,18 +96,21 @@ class AdminPanelProvider extends PanelProvider
                 PdfAccessTokenResource::class,
                 WarehouseResource::class,
                 CatalogProductPackingResource::class,
+                CatalogProductCartonContentResource::class,
                 WarehouseInboundReceiptResource::class,
                 WarehouseTransferReceiptResource::class,
                 WarehouseOutboundReceiptResource::class,
             ])
             ->pages([
                 Pages\Dashboard::class,
+                InventorySettingsPage::class,
                 SmsSettingsPage::class,
                 BrandingSettingsPage::class,
                 WarehouseAnalyticsPage::class,
                 ExecutiveAnalyticsPage::class,
                 LaravelLogViewerPage::class,
                 WarehouseCartonScanPage::class,
+                WarehouseCartonContentInspectionPage::class,
                 WarehouseVarianceReportPage::class,
                 BarcodeLabelSettingsPage::class,
             ])
