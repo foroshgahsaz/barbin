@@ -56,16 +56,24 @@
             regionId: null,
             mediaStream: null,
             videoEl: null,
-            detectRaf: null,
+            detectTimer: null,
             zxingControls: null,
             zxingReader: null,
+            decoding: false,
+            lastDecodeAt: 0,
             wireModel: config.wireModel ?? 'serial',
             afterScan: config.afterScan ?? null,
             label: config.label ?? 'اسکن با دوربین',
             zxingScript: config.zxingScript ?? '/js/zxing-browser.min.js',
+            autoStart: config.autoStart !== false,
 
             init() {
                 this.regionId = this.$id('barcode-camera-region');
+                if (this.autoStart) {
+                    this.$nextTick(() => {
+                        this.start();
+                    });
+                }
             },
 
             async toggle() {
@@ -101,83 +109,74 @@
                     return this.zxingReader;
                 }
                 const ZXing = await loadScript(this.zxingScript);
-                this.zxingReader = new ZXing.BrowserMultiFormatReader(undefined, 300);
+                this.zxingReader = new ZXing.BrowserMultiFormatReader(undefined, 250);
 
                 return this.zxingReader;
             },
 
-            async scanImageFile(file) {
-                if (!file) {
-                    return;
+            async pickBackCameraDeviceId() {
+                if (!navigator.mediaDevices?.enumerateDevices) {
+                    return undefined;
                 }
-                this.error = null;
-                this.busy = true;
                 try {
-                    const reader = await this.ensureZxing();
-                    const url = URL.createObjectURL(file);
-                    try {
-                        const img = new Image();
-                        img.decoding = 'async';
-                        await new Promise((resolve, reject) => {
-                            img.onload = () => resolve();
-                            img.onerror = () => reject(new Error('خواندن تصویر ناموفق بود.'));
-                            img.src = url;
-                        });
-                        const result = await reader.decodeFromImageElement(img);
-                        const raw = this.normalizeSerial(result.getText());
-                        if (!raw) {
-                            throw new Error('بارکدی در تصویر شناخته نشد.');
-                        }
-                        await this.onDecoded(raw);
-                    } finally {
-                        URL.revokeObjectURL(url);
-                    }
-                } catch (e) {
-                    this.error = e?.message ?? 'اسکن از عکس ناموفق بود.';
-                } finally {
-                    this.busy = false;
+                    const devices = await navigator.mediaDevices.enumerateDevices();
+                    const videoInputs = devices.filter((d) => d.kind === 'videoinput');
+                    const back = videoInputs.find((d) => /back|rear|environment/i.test(d.label));
+                    return (back ?? videoInputs[videoInputs.length - 1])?.deviceId;
+                } catch (_) {
+                    return undefined;
                 }
             },
 
             async start() {
+                if (this.busy || this.open) {
+                    return;
+                }
                 this.error = null;
                 this.busy = true;
+                this.open = true;
                 this.clearRegion();
                 try {
                     if (!window.isSecureContext) {
                         throw new Error('برای دوربین باید از HTTPS استفاده شود.');
                     }
                     if (!navigator.mediaDevices?.getUserMedia) {
-                        throw new Error('دوربین در دسترس نیست — از «عکس از بارکد» استفاده کنید.');
+                        throw new Error('دوربین در این مرورگر پشتیبانی نمی‌شود.');
                     }
                     await this.$nextTick();
                     const region = document.getElementById(this.regionId);
-                    if (region) {
-                        const video = document.createElement('video');
-                        video.setAttribute('playsinline', 'true');
-                        video.setAttribute('muted', 'true');
-                        video.className = 'barbin-camera-video';
-                        region.appendChild(video);
-                        this.videoEl = video;
-
-                        this.mediaStream = await navigator.mediaDevices.getUserMedia({
-                            audio: false,
-                            video: {
-                                facingMode: { ideal: 'environment' },
-                                width: { ideal: 1920 },
-                                height: { ideal: 1080 },
-                            },
-                        });
-                        video.srcObject = this.mediaStream;
-                        await video.play();
-                        this.open = true;
-
-                        const startedNative = await this.tryBarcodeDetector(video);
-                        if (!startedNative) {
-                            await this.startZxing(video);
-                        }
-                    } else {
+                    if (!region) {
                         throw new Error('ناحیه دوربین پیدا نشد.');
+                    }
+
+                    const video = document.createElement('video');
+                    video.setAttribute('playsinline', 'true');
+                    video.setAttribute('webkit-playsinline', 'true');
+                    video.setAttribute('muted', 'true');
+                    video.setAttribute('autoplay', 'true');
+                    video.className = 'barbin-camera-video';
+                    region.appendChild(video);
+                    this.videoEl = video;
+
+                    const deviceId = await this.pickBackCameraDeviceId();
+                    const videoConstraints = deviceId
+                        ? { deviceId: { exact: deviceId }, width: { ideal: 1920 }, height: { ideal: 1080 } }
+                        : {
+                              facingMode: { ideal: 'environment' },
+                              width: { ideal: 1920 },
+                              height: { ideal: 1080 },
+                          };
+
+                    this.mediaStream = await navigator.mediaDevices.getUserMedia({
+                        audio: false,
+                        video: videoConstraints,
+                    });
+                    video.srcObject = this.mediaStream;
+                    await video.play();
+
+                    const startedNative = await this.tryBarcodeDetector(video);
+                    if (!startedNative) {
+                        await this.startZxing(video, deviceId);
                     }
                 } catch (e) {
                     this.error = e?.message ?? 'شروع دوربین ممکن نشد.';
@@ -194,7 +193,9 @@
                 }
                 try {
                     const supported = await BarcodeDetector.getSupportedFormats();
-                    const formats = ['qr_code', 'code_128', 'code_39'].filter((f) => supported.includes(f));
+                    const formats = ['qr_code', 'code_128', 'code_39', 'ean_13'].filter((f) =>
+                        supported.includes(f),
+                    );
                     if (formats.length === 0) {
                         return false;
                     }
@@ -204,25 +205,30 @@
                         if (!this.open || !this.videoEl) {
                             return;
                         }
-                        if (video.readyState < 2) {
-                            this.detectRaf = requestAnimationFrame(tick);
+                        if (video.readyState < 2 || this.decoding) {
+                            this.detectTimer = window.setTimeout(tick, 120);
                             return;
                         }
+                        this.decoding = true;
                         try {
                             const detected = await detector.detect(video);
                             if (detected?.length) {
-                                const raw = this.normalizeSerial(detected[0].rawValue);
-                                if (raw) {
-                                    await this.onDecoded(raw);
-                                    return;
+                                for (const item of detected) {
+                                    const raw = this.normalizeSerial(item.rawValue);
+                                    if (raw && raw.startsWith('BRB-')) {
+                                        await this.onDecoded(raw);
+                                        return;
+                                    }
                                 }
                             }
                         } catch (_) {
                             /* skip frame */
+                        } finally {
+                            this.decoding = false;
                         }
-                        this.detectRaf = requestAnimationFrame(tick);
+                        this.detectTimer = window.setTimeout(tick, 180);
                     };
-                    this.detectRaf = requestAnimationFrame(tick);
+                    this.detectTimer = window.setTimeout(tick, 200);
 
                     return true;
                 } catch (_) {
@@ -230,31 +236,40 @@
                 }
             },
 
-            async startZxing(video) {
+            async startZxing(video, deviceId) {
                 try {
                     const reader = await this.ensureZxing();
-                    this.zxingControls = await reader.decodeFromVideoElement(video, (result) => {
-                        if (!this.open || !result) {
+                    const onResult = (result) => {
+                        if (!this.open || !result || this.decoding) {
+                            return;
+                        }
+                        const now = Date.now();
+                        if (now - this.lastDecodeAt < 800) {
                             return;
                         }
                         const raw = this.normalizeSerial(result.getText());
-                        if (raw) {
+                        if (raw && raw.startsWith('BRB-')) {
+                            this.lastDecodeAt = now;
                             this.onDecoded(raw);
                         }
-                    });
+                    };
+
+                    if (deviceId && reader.decodeFromVideoDevice) {
+                        this.zxingControls = await reader.decodeFromVideoDevice(deviceId, video, onResult);
+                    } else {
+                        this.zxingControls = await reader.decodeFromVideoElement(video, onResult);
+                    }
                 } catch (e) {
-                    this.error =
-                        (e?.message ?? 'اسکن زنده ناموفق بود.') +
-                        ' — دکمه «عکس از بارکد» را امتحان کنید.';
+                    this.error = e?.message ?? 'اسکن زنده ناموفق بود.';
                     await this.stop();
                 }
             },
 
             async stop() {
                 this.open = false;
-                if (this.detectRaf) {
-                    cancelAnimationFrame(this.detectRaf);
-                    this.detectRaf = null;
+                if (this.detectTimer) {
+                    clearTimeout(this.detectTimer);
+                    this.detectTimer = null;
                 }
                 if (this.zxingControls) {
                     try {
@@ -263,6 +278,13 @@
                         /* ignore */
                     }
                     this.zxingControls = null;
+                }
+                if (this.zxingReader) {
+                    try {
+                        this.zxingReader.reset();
+                    } catch (_) {
+                        /* ignore */
+                    }
                 }
                 if (this.mediaStream) {
                     this.mediaStream.getTracks().forEach((track) => track.stop());
@@ -274,9 +296,14 @@
 
             async onDecoded(text) {
                 const value = this.normalizeSerial(text);
-                if (value === '') {
+                if (value === '' || !value.startsWith('BRB-')) {
                     return;
                 }
+                if (this.decoding && this.lastDecodeAt && Date.now() - this.lastDecodeAt < 500) {
+                    return;
+                }
+                this.lastDecodeAt = Date.now();
+                this.decoding = true;
                 await this.stop();
                 if (this.$wire && this.wireModel) {
                     await this.$wire.set(this.wireModel, value);
@@ -284,6 +311,7 @@
                         await this.$wire.call(this.afterScan);
                     }
                 }
+                this.decoding = false;
             },
         }));
     };

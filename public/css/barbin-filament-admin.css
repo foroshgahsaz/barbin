@@ -62,9 +62,10 @@
 .barbin-camera-region video,
 .barbin-camera-video {
     display: block;
-    max-height: 280px !important;
+    max-height: min(52vh, 420px) !important;
+    min-height: 220px !important;
     width: 100% !important;
-    object-fit: cover;
+    object-fit: contain;
     background: #111;
 }
 

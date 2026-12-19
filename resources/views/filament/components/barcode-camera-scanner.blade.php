@@ -2,53 +2,39 @@
     'wireModel' => 'serial',
     'afterScan' => null,
     'label' => 'اسکن با دوربین',
+    'autoStart' => true,
 ])
 
 @can('warehouse.scan_camera')
     <div
-        {{ $attributes->class(['space-y-2']) }}
+        {{ $attributes->class(['space-y-3']) }}
         x-data="barbinBarcodeCamera({
             wireModel: @js($wireModel),
             afterScan: @js($afterScan),
             label: @js($label),
-            zxingScript: @js(asset('js/zxing-browser.min.js?v=20261219-zxingbrowser-fix')),
+            autoStart: @js((bool) $autoStart),
+            zxingScript: @js(asset('js/zxing-browser.min.js?v=20261219-live-scan')),
         })"
         wire:ignore.self
     >
-        <div class="flex flex-wrap items-center gap-2">
-            <label class="inline-flex cursor-pointer">
-                <input
-                    type="file"
-                    accept="image/*"
-                    capture="environment"
-                    class="sr-only"
-                    x-on:change="scanImageFile($event.target.files?.[0]); $event.target.value = ''"
-                    x-bind:disabled="busy"
-                />
-                <span class="fi-btn relative grid-flow-col items-center justify-center font-semibold outline-none transition duration-75 fi-btn-color-success fi-size-sm gap-1.5 px-3 py-2 text-xs inline-grid shadow-sm text-white ring-0" style="background-color:#059669">
-                    <x-filament::icon icon="heroicon-o-camera" class="h-4 w-4" />
-                    عکس از بارکد (پیشنهادی)
-                </span>
-            </label>
-
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <p class="text-sm font-semibold text-gray-800 dark:text-gray-100">{{ $label }}</p>
             <x-filament::button
                 type="button"
-                color="gray"
+                :color="$autoStart ? 'gray' : 'primary'"
                 icon="heroicon-o-video-camera"
                 size="sm"
                 x-on:click="toggle()"
                 x-bind:disabled="busy"
             >
-                <span x-text="open ? 'بستن دوربین زنده' : 'دوربین زنده'"></span>
+                <span x-text="open ? 'بستن دوربین' : 'باز کردن دوربین'"></span>
             </x-filament::button>
-
         </div>
 
         <ul class="list-inside list-disc space-y-0.5 text-xs text-gray-500 dark:text-gray-400">
-            <li>برچسب جدید <strong class="font-medium text-gray-600 dark:text-gray-300">QR</strong> (بالا) + <strong>Code 128</strong> (پایین) — هر دو همان سریال <span dir="ltr" class="font-mono">BRB-…</span> را دارند.</li>
-            <li>روی گوشی: <strong>عکس از بارکد</strong> را بزنید و مربع QR را در کادر بگیرید (از دوربین زنده معمولاً راحت‌تر است).</li>
-            <li>اسکنر دستی انبار همچنان روی نوار Code 128 کار می‌کند.</li>
-            <li>برچسب قدیمی فقط Code 128؟ همان دکمه عکس را با نور کافی و افقی امتحان کنید.</li>
+            <li>دوربین پشتی را روی <strong>QR</strong> یا <strong>Code 128</strong> بگیرید — مثل اسکن با دوربین گوشی.</li>
+            <li>بعد از خواندن، سریال خودکار پر می‌شود و جستجو اجرا می‌شود.</li>
+            <li>Chrome اندروید بهترین نتیجه را می‌دهد؛ نور کافی و فاصلهٔ ۱۵–۲۵ سانتی‌متری.</li>
         </ul>
 
         <template x-if="error">
@@ -59,11 +45,17 @@
         </template>
 
         <div
-            x-show="open"
+            x-show="open || busy"
             x-cloak
-            class="barbin-camera-shell overflow-hidden rounded-xl border border-gray-200 bg-black/90 dark:border-gray-700"
+            class="barbin-camera-shell overflow-hidden rounded-xl border border-gray-200 bg-black dark:border-gray-700"
         >
-            <div :id="regionId" class="barbin-camera-region mx-auto max-h-[260px] w-full max-w-lg"></div>
+            <div :id="regionId" class="barbin-camera-region mx-auto w-full max-w-xl min-h-[220px]"></div>
+            <p
+                x-show="busy && !error"
+                class="py-2 text-center text-xs text-gray-300"
+            >
+                در حال آماده‌سازی دوربین…
+            </p>
         </div>
     </div>
 @endcan
