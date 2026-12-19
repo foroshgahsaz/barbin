@@ -25,9 +25,11 @@
             <span x-text="open ? 'بستن دوربین' : label"></span>
         </x-filament::button>
 
-        <p class="text-xs text-gray-500 dark:text-gray-400">
-            فقط برای نقش‌هایی که دسترسی «اسکن با دوربین» دارند. روی موبایل اجازه دوربین را بدهید.
-        </p>
+        <ul class="list-inside list-disc space-y-0.5 text-xs text-gray-500 dark:text-gray-400">
+            <li>بارکد خطی <strong class="font-medium text-gray-600 dark:text-gray-300">Code 128</strong> (سریال <span dir="ltr" class="font-mono">BRB-…</span>) — نه QR.</li>
+            <li>برچسب را افقی نگه دارید، نور کافی، فاصله ۲۰–۳۰ سانتی‌متری از دوربین.</li>
+            <li>Chrome اندروید بهترین نتیجه را دارد؛ برچسب PDF قدیمی کوچک بود — دوباره PDF بگیرید یا سریال زیر بارکد را دستی بزنید.</li>
+        </ul>
 
         <template x-if="error">
             <div

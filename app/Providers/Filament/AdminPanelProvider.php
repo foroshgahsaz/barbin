@@ -77,7 +77,7 @@ class AdminPanelProvider extends PanelProvider
             )
             ->renderHook(
                 PanelsRenderHook::SCRIPTS_AFTER,
-                fn (): string => '<script src="'.asset('js/barbin-barcode-camera.js?v=20261219').'" defer></script>',
+                fn (): string => '<script src="'.asset('js/barbin-barcode-camera.js?v=20261219-code128').'" defer></script>',
             )
             ->resources([
                 InventoryImportBatchResource::class,

@@ -59,10 +59,13 @@
     max-height: 1.25rem !important;
 }
 
-.barbin-camera-region video {
-    max-height: 240px !important;
+.barbin-camera-region video,
+.barbin-camera-video {
+    display: block;
+    max-height: 280px !important;
     width: 100% !important;
     object-fit: cover;
+    background: #111;
 }
 
 .barbin-camera-region img[alt='Info icon'],
