@@ -7,7 +7,13 @@
         </p>
     </div>
 
-    <form wire:submit="submitScan" class="space-y-4 max-w-xl">
+    @include('filament.components.barcode-camera-scanner', [
+        'wireModel' => 'serial',
+        'afterScan' => 'submitScan',
+        'label' => 'اسکن انتقال با دوربین',
+    ])
+
+    <form wire:submit="submitScan" class="space-y-4 max-w-xl mt-4">
         <input
             type="text"
             wire:model="serial"

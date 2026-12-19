@@ -5,6 +5,19 @@
         </div>
     @endif
 
+    <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start">
+        @include('filament.components.barcode-camera-scanner', [
+            'wireModel' => 'data.serial',
+            'afterScan' => 'loadCartonBom',
+            'label' => 'اسکن سریال کارتن',
+        ])
+        @include('filament.components.barcode-camera-scanner', [
+            'wireModel' => 'data.component_scan',
+            'afterScan' => null,
+            'label' => 'اسکن قلم داخل کارتن',
+        ])
+    </div>
+
     <form wire:submit="submitInspection" class="space-y-6">
         {{ $this->form }}
 

@@ -75,6 +75,10 @@ class AdminPanelProvider extends PanelProvider
                 PanelsRenderHook::STYLES_AFTER,
                 fn (): string => '<link rel="stylesheet" href="'.asset('css/barbin-filament-admin.css?v=20261216').'" />',
             )
+            ->renderHook(
+                PanelsRenderHook::SCRIPTS_AFTER,
+                fn (): string => '<script src="'.asset('js/barbin-barcode-camera.js?v=20261219').'" defer></script>',
+            )
             ->resources([
                 InventoryImportBatchResource::class,
                 InventorySnapshotResource::class,
