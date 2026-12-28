@@ -9,9 +9,9 @@ class ZplPersianTextRasterTest extends TestCase
 {
     public function test_raster_returns_gfa_when_font_available(): void
     {
-        $font = config('barbin.zpl.persian_font_path');
-        if (! is_string($font) || ! is_file($font)) {
-            $this->markTestSkipped('Persian ZPL font not installed at '.$font);
+        $font = \App\Support\Warehouse\PeydaRasterFont::resolveTtfPath();
+        if ($font === null) {
+            $this->markTestSkipped('Peyda/DejaVu TTF for ZPL not available');
         }
 
         $raster = app(ZplPersianTextRaster::class)->raster('پارس اوپال تست', 400, 20, 'C', 1);

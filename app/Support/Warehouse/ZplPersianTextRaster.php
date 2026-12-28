@@ -104,9 +104,7 @@ final class ZplPersianTextRaster
 
     private function fontPath(): ?string
     {
-        $path = (string) config('barbin.zpl.persian_font_path', config('barbin.pdf.font_path'));
-
-        return $path !== '' ? $path : null;
+        return PeydaRasterFont::resolveTtfPath();
     }
 
     /**
