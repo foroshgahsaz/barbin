@@ -13,10 +13,12 @@ class CartonLabelZplGeneratorTest extends TestCase
 
         $this->assertStringContainsString('^XA', $zpl);
         $this->assertStringContainsString('^XZ', $zpl);
-        $this->assertStringContainsString('SAMPLE-GK888T-001', $zpl);
+        $this->assertStringContainsString('N5-PCS-261212-VR-BRB', $zpl);
+        $this->assertStringContainsString('پارس اوپال', $zpl);
         $this->assertStringContainsString('^BCN', $zpl);
-        $this->assertStringContainsString('GRADE A', $zpl);
+        $this->assertStringContainsString('H.T', $zpl);
         $this->assertStringContainsString('گارانتی', $zpl);
+        $this->assertStringContainsString('^BQN', $zpl);
         $this->assertStringContainsString('^PW', $zpl);
         $this->assertStringContainsString('^LL', $zpl);
     }

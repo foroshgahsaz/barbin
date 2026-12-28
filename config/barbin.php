@@ -4,7 +4,7 @@ return [
     /*
     | بعد از هر دیپلوی این مقدار عوض می‌شود — با barbin:verify-deploy یا /deploy-status چک کنید.
     */
-    'release' => '2026-12-28-qz-printer-resolve',
+    'release' => '2026-12-28-zpl-layout-sample-100x60',
 
     'files_disk' => env('BARBIN_FILES_DISK', 'barbin'),
     'inventory' => [
