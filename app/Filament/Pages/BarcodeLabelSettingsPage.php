@@ -24,7 +24,7 @@ class BarcodeLabelSettingsPage extends Page implements HasForms
 
     protected static ?string $navigationGroup = 'بارکد انبار';
 
-    protected static ?int $navigationSort = 8;
+    protected static ?int $navigationSort = 11;
 
     /** @var array<string, mixed> */
     public ?array $data = [];

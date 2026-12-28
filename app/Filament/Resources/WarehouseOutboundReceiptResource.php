@@ -25,7 +25,7 @@ class WarehouseOutboundReceiptResource extends Resource
 
     protected static ?string $navigationGroup = 'بارکد انبار';
 
-    protected static ?int $navigationSort = 5;
+    protected static ?int $navigationSort = 7;
 
     public static function canViewAny(): bool
     {

@@ -1,21 +1,22 @@
 @php
     use App\Support\Filament\OutlookShell;
 
-    $railEntries = OutlookShell::railEntries();
+    $modules = OutlookShell::railModules();
+    $activeModule = OutlookShell::activeModuleKey();
 @endphp
 
-@if (filament()->auth()->check() && $railEntries !== [])
-    <aside id="barbin-app-rail" class="barbin-app-rail" aria-label="گروه‌های منو">
-        @foreach ($railEntries as $entry)
-            <button
-                type="button"
-                class="barbin-app-rail__btn"
-                data-barbin-nav-group="{{ $entry['key'] }}"
-                title="{{ $entry['label'] }}"
-                aria-label="{{ $entry['label'] }}"
+@if (filament()->auth()->check() && $modules !== [])
+    <aside id="barbin-app-rail" class="barbin-app-rail" aria-label="سرمنو">
+        @foreach ($modules as $module)
+            <a
+                href="{{ $module['first_url'] ?? '#' }}"
+                class="barbin-app-rail__btn {{ $activeModule === $module['key'] ? 'is-active' : '' }}"
+                data-barbin-nav-group="{{ $module['key'] }}"
+                title="{{ $module['label'] }}"
+                aria-label="{{ $module['label'] }}"
             >
-                <x-filament::icon :icon="$entry['icon']" class="barbin-app-rail__icon" />
-            </button>
+                <x-filament::icon :icon="$module['icon']" class="barbin-app-rail__icon" />
+            </a>
         @endforeach
     </aside>
 @endif

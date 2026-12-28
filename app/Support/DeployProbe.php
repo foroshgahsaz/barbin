@@ -138,7 +138,7 @@ class DeployProbe
             'release' => $release,
             'checks' => self::checks(),
             'expected_merge' => 'release='.$release.' — تم Outlook + مقاصد خروج و اسکن دوربین (main)',
-            'deploy_hint' => 'بعد از Redeploy: release='.$release.' و outlook_admin_theme=ok در /deploy-status',
+            'deploy_hint' => 'بعد از Redeploy: release='.$release.' — ناوبری Outlook (ریل + سایدبار دوم) در /deploy-status',
             'urls' => [
                 'peyda_css' => url('/css/peyda-font.css'),
                 'peyda_font' => url('/fonts/PeydaWebVF.woff2'),
