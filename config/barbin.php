@@ -4,7 +4,7 @@ return [
     /*
     | بعد از هر دیپلوی این مقدار عوض می‌شود — با barbin:verify-deploy یا /deploy-status چک کنید.
     */
-    'release' => '2026-12-28-zebra-zpl-sample',
+    'release' => '2026-12-28-zebra-zpl-100x60',
 
     'files_disk' => env('BARBIN_FILES_DISK', 'barbin'),
     'inventory' => [
@@ -60,6 +60,6 @@ return [
     'zpl' => [
         'dpi' => (int) env('BARBIN_ZPL_DPI', 203),
         'width_mm' => (float) env('BARBIN_ZPL_WIDTH_MM', 100),
-        'height_mm' => (float) env('BARBIN_ZPL_HEIGHT_MM', 50),
+        'height_mm' => (float) env('BARBIN_ZPL_HEIGHT_MM', 60),
     ],
 ];
