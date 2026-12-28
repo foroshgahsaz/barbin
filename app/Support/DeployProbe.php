@@ -118,6 +118,12 @@ class DeployProbe
                 'ok' => is_file(app_path('Support/Filament/BarcodeWarehouseFolderNav.php'))
                     && str_contains((string) file_get_contents(public_path('css/barbin-filament-admin.css')), 'barbin-barcode-folder-sidebar'),
             ],
+            [
+                'key' => 'app_module_rail',
+                'label' => 'مرحله ۳ — ریل آیکون سرمنو',
+                'ok' => is_file(app_path('Support/Filament/AppModuleRail.php'))
+                    && str_contains((string) file_get_contents(public_path('css/barbin-filament-admin.css')), 'barbin-app-rail-enabled'),
+            ],
         ];
     }
 
@@ -143,12 +149,12 @@ class DeployProbe
             'ok' => self::allOk(),
             'release' => $release,
             'checks' => self::checks(),
-            'expected_merge' => 'release='.$release.' — مرحله ۲: سایدبار پوشه بارکد انبار',
-            'deploy_hint' => 'بعد از Redeploy: release='.$release.' و barcode_folder_sidebar=ok',
+            'expected_merge' => 'release='.$release.' — مرحله ۳: ریل سرمنو + مراحل قبل',
+            'deploy_hint' => 'بعد از Redeploy: release='.$release.' و app_module_rail=ok',
             'urls' => [
                 'peyda_css' => url('/css/peyda-font.css'),
                 'peyda_font' => url('/fonts/PeydaWebVF.woff2'),
-                'admin_css' => asset('css/barbin-filament-admin.css?v=20261228-folder-step2'),
+                'admin_css' => asset('css/barbin-filament-admin.css?v=20261228-rail-step3'),
                 'deploy_status' => url('/deploy-status'),
             ],
         ];
