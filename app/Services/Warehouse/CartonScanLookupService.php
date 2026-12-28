@@ -24,7 +24,8 @@ class CartonScanLookupService
 
         $packing = CatalogProductPacking::query()->where('product_code', $unit->product_code)->first();
         $description = CatalogProduct::query()->where('product_code', $unit->product_code)->value('description');
-        $pieces = match ($unit->half_role->value) {
+        $halfRole = $unit->half_role;
+        $pieces = match ($halfRole?->value) {
             'small' => $packing?->small_pieces,
             'large' => $packing?->large_pieces,
             default => null,
@@ -34,6 +35,7 @@ class CartonScanLookupService
             CartonUnitStatus::InStock => 'در انبار',
             CartonUnitStatus::Shipped => 'خارج شده',
             CartonUnitStatus::Void => 'باطل',
+            default => '—',
         };
 
         $generator = new BarcodeGeneratorPNG;
@@ -46,12 +48,12 @@ class CartonScanLookupService
             'barcode_data_uri' => $barcodeDataUri,
             'product_code' => $unit->product_code,
             'description' => $description,
-            'half_role' => $unit->half_role->labelFa($pieces),
-            'status' => $unit->status->value,
+            'half_role' => $halfRole?->labelFa($pieces) ?? '—',
+            'status' => $unit->status?->value,
             'status_fa' => $statusFa,
-            'content_status' => $unit->content_status->value,
-            'content_status_fa' => $unit->content_status->labelFa(),
-            'warehouse' => $unit->warehouse->name,
+            'content_status' => $unit->content_status?->value,
+            'content_status_fa' => $unit->content_status?->labelFa() ?? 'کنترل نشده',
+            'warehouse' => $unit->warehouse?->name ?? '—',
             'received_at' => JalaliDate::format($unit->received_at, 'Y/m/d H:i'),
             'shipped_at' => JalaliDate::format($unit->shipped_at, 'Y/m/d H:i'),
             'inbound_receipt' => $unit->inboundReceipt?->receipt_number,

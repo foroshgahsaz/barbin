@@ -27,4 +27,27 @@ class CartonLabelPdfGeneratorQrTest extends TestCase
         $this->assertNotSame('', $binary);
         $this->assertStringStartsWith('%PDF', $binary);
     }
+
+    public function test_large_label_batch_renders_pdf_without_single_giant_html(): void
+    {
+        $labels = [];
+        for ($i = 1; $i <= 30; $i++) {
+            $labels[] = [
+                'serial' => 'BRB-BULK-'.str_pad((string) $i, 4, '0', STR_PAD_LEFT),
+                'product_code' => '080302606526',
+                'description' => 'Bulk label test',
+                'half_role' => CartonHalfRole::Single,
+                'small_pieces' => null,
+                'large_pieces' => null,
+                'warehouse_name' => 'Central',
+                'receipt_number' => 'IN-BULK',
+                'received_at' => '1404/10/07',
+            ];
+        }
+
+        $binary = app(CartonLabelPdfGenerator::class)->renderPdfBinary($labels);
+
+        $this->assertStringStartsWith('%PDF', $binary);
+        $this->assertGreaterThan(10_000, strlen($binary));
+    }
 }
