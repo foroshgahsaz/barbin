@@ -34,6 +34,7 @@ use App\Filament\Resources\ProductImageQueueResource;
 use App\Filament\Resources\RoleResource;
 use App\Filament\Resources\SalesFileResource;
 use App\Filament\Resources\UserResource;
+use App\Support\Filament\AppModuleRail;
 use App\Support\Filament\BarcodeWarehouseFolderNav;
 use App\Filament\Widgets\BarbinStatsWidget;
 use App\Filament\Widgets\ExecutiveSummaryWidget;
@@ -83,9 +84,14 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->renderHook(
                 PanelsRenderHook::HEAD_END,
-                fn (): string => BarcodeWarehouseFolderNav::isActiveContext()
-                    ? view('filament.hooks.barcode-folder-sidebar-head')->render()
-                    : '',
+                fn (): string => view('filament.hooks.app-module-rail-head')->render()
+                    .(BarcodeWarehouseFolderNav::isActiveContext()
+                        ? view('filament.hooks.barcode-folder-sidebar-head')->render()
+                        : ''),
+            )
+            ->renderHook(
+                PanelsRenderHook::BODY_END,
+                fn (): string => view('filament.hooks.app-module-rail')->render(),
             )
             ->renderHook(
                 PanelsRenderHook::SIDEBAR_NAV_START,
@@ -95,7 +101,7 @@ class AdminPanelProvider extends PanelProvider
             )
             ->renderHook(
                 PanelsRenderHook::STYLES_AFTER,
-                fn (): string => '<link rel="stylesheet" href="'.asset('css/barbin-filament-admin.css?v=20261228-folder-step2').'" />',
+                fn (): string => '<link rel="stylesheet" href="'.asset('css/barbin-filament-admin.css?v=20261228-rail-step3').'" />',
             )
             ->renderHook(
                 PanelsRenderHook::SCRIPTS_AFTER,
