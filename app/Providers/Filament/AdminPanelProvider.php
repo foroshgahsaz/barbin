@@ -34,8 +34,6 @@ use App\Filament\Resources\ProductImageQueueResource;
 use App\Filament\Resources\RoleResource;
 use App\Filament\Resources\SalesFileResource;
 use App\Filament\Resources\UserResource;
-use App\Support\Filament\AppModuleRail;
-use App\Support\Filament\BarcodeWarehouseFolderNav;
 use App\Filament\Widgets\BarbinStatsWidget;
 use App\Filament\Widgets\ExecutiveSummaryWidget;
 use App\Filament\Widgets\RecentSalesFilesWidget;
@@ -73,7 +71,7 @@ class AdminPanelProvider extends PanelProvider
             ->sidebarCollapsibleOnDesktop()
             ->maxContentWidth(MaxWidth::Full)
             ->colors([
-                'primary' => Color::hex('#0067b8'),
+                'primary' => Color::Amber,
             ])
             ->navigationGroups([
                 NavigationGroup::make('فروش'),
@@ -83,25 +81,8 @@ class AdminPanelProvider extends PanelProvider
                 NavigationGroup::make('تنظیمات'),
             ])
             ->renderHook(
-                PanelsRenderHook::HEAD_END,
-                fn (): string => view('filament.hooks.app-module-rail-head')->render()
-                    .(BarcodeWarehouseFolderNav::isActiveContext()
-                        ? view('filament.hooks.barcode-folder-sidebar-head')->render()
-                        : ''),
-            )
-            ->renderHook(
-                PanelsRenderHook::BODY_END,
-                fn (): string => view('filament.hooks.app-module-rail')->render(),
-            )
-            ->renderHook(
-                PanelsRenderHook::SIDEBAR_NAV_START,
-                fn (): string => BarcodeWarehouseFolderNav::isActiveContext()
-                    ? view('filament.hooks.barcode-warehouse-folder-sidebar')->render()
-                    : '',
-            )
-            ->renderHook(
                 PanelsRenderHook::STYLES_AFTER,
-                fn (): string => '<link rel="stylesheet" href="'.asset('css/barbin-filament-admin.css?v=20261228-rail-step3').'" />',
+                fn (): string => '<link rel="stylesheet" href="'.asset('css/barbin-filament-admin.css?v=20261228-classic').'" />',
             )
             ->renderHook(
                 PanelsRenderHook::SCRIPTS_AFTER,

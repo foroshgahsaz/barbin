@@ -105,25 +105,6 @@ class DeployProbe
                     && ! str_contains((string) file_get_contents(public_path('css/barbin-filament-admin.css')), 'barbin-outlook')
                     && ! is_file(public_path('js/barbin-outlook-shell.js')),
             ],
-            [
-                'key' => 'fluent_blue_topbar',
-                'label' => 'مرحله ۱ — نوار آبی Fluent (#0067b8)',
-                'ok' => is_file(app_path('Providers/Filament/AdminPanelProvider.php'))
-                    && str_contains((string) file_get_contents(app_path('Providers/Filament/AdminPanelProvider.php')), '#0067b8')
-                    && str_contains((string) file_get_contents(public_path('css/barbin-filament-admin.css')), 'barbin-fluent-blue'),
-            ],
-            [
-                'key' => 'barcode_folder_sidebar',
-                'label' => 'مرحله ۲ — سایدبار پوشه بارکد انبار',
-                'ok' => is_file(app_path('Support/Filament/BarcodeWarehouseFolderNav.php'))
-                    && str_contains((string) file_get_contents(public_path('css/barbin-filament-admin.css')), 'barbin-barcode-folder-sidebar'),
-            ],
-            [
-                'key' => 'app_module_rail',
-                'label' => 'مرحله ۳ — ریل آیکون سرمنو',
-                'ok' => is_file(app_path('Support/Filament/AppModuleRail.php'))
-                    && str_contains((string) file_get_contents(public_path('css/barbin-filament-admin.css')), 'barbin-app-rail-enabled'),
-            ],
         ];
     }
 
@@ -149,12 +130,12 @@ class DeployProbe
             'ok' => self::allOk(),
             'release' => $release,
             'checks' => self::checks(),
-            'expected_merge' => 'release='.$release.' — مرحله ۳: ریل سرمنو + مراحل قبل',
-            'deploy_hint' => 'بعد از Redeploy: release='.$release.' و app_module_rail=ok',
+            'expected_merge' => 'release='.$release.' — تم کلاسیک Filament (بدون مراحل Outlook/ریل)',
+            'deploy_hint' => 'بعد از Redeploy: release='.$release.' و classic_filament_admin=ok؛ بدون fluent_blue_topbar / rail',
             'urls' => [
                 'peyda_css' => url('/css/peyda-font.css'),
                 'peyda_font' => url('/fonts/PeydaWebVF.woff2'),
-                'admin_css' => asset('css/barbin-filament-admin.css?v=20261228-rail-step3'),
+                'admin_css' => asset('css/barbin-filament-admin.css?v=20261228-classic'),
                 'deploy_status' => url('/deploy-status'),
             ],
         ];
