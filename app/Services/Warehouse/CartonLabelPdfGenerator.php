@@ -36,10 +36,36 @@ class CartonLabelPdfGenerator
         $fields = $cfg['fields'];
         $cols = $cfg['cols'];
         $rows = $cfg['rows'];
-        $perPage = $cols * $rows;
+        $perPage = max(1, $cols * $rows);
 
         $generator = new BarcodeGeneratorPNG;
-        $html = '<html><head><meta charset="utf-8"><style>
+
+        $mpdf = new Mpdf([
+            'mode' => 'utf-8',
+            'format' => 'A4',
+            'margin_left' => 8,
+            'margin_right' => 8,
+            'margin_top' => 8,
+            'margin_bottom' => 8,
+            'tempDir' => MpdfTempDir::path(),
+        ]);
+
+        $mpdf->WriteHTML($this->documentStylesHtml());
+
+        $pageChunks = array_chunk($labels, $perPage);
+
+        foreach ($pageChunks as $pageIndex => $pageLabels) {
+            $mpdf->WriteHTML($this->pageGridHtml($pageLabels, $cols, $rows, $fields, $generator, $pageIndex > 0));
+        }
+
+        $mpdf->WriteHTML('</body></html>');
+
+        return $mpdf->Output('', 'S');
+    }
+
+    private function documentStylesHtml(): string
+    {
+        return '<html><head><meta charset="utf-8"><style>
             body { font-family: sans-serif; direction: rtl; }
             table.grid { width: 100%; border-collapse: collapse; }
             td.cell { border: 1px dashed #bbb; padding: 10px 8px; vertical-align: top; height: 250px; font-size: 12px; line-height: 1.45; text-align: center; }
@@ -52,44 +78,39 @@ class CartonLabelPdfGenerator
             table.scan-codes td { vertical-align: middle; text-align: center; padding: 2px 4px; }
             img.bc { display: inline-block; width: 100%; max-width: 168px; max-height: 44px; min-height: 32px; }
         </style></head><body>';
+    }
 
-        $chunks = array_chunk($labels, $perPage);
-        foreach ($chunks as $pageIndex => $pageLabels) {
-            if ($pageIndex > 0) {
-                $html .= '<pagebreak />';
-            }
-            $html .= '<table class="grid">';
-            $i = 0;
-            for ($r = 0; $r < $rows; $r++) {
-                $html .= '<tr>';
-                for ($c = 0; $c < $cols; $c++) {
-                    $label = $pageLabels[$i] ?? null;
-                    $i++;
-                    $html .= '<td class="cell">';
-                    if ($label !== null) {
-                        $html .= $this->cellHtml($label, $fields, $generator);
-                    }
-                    $html .= '</td>';
+    /**
+     * @param  list<array<string, mixed>>  $pageLabels
+     * @param  array<string, bool>  $fields
+     */
+    private function pageGridHtml(
+        array $pageLabels,
+        int $cols,
+        int $rows,
+        array $fields,
+        BarcodeGeneratorPNG $generator,
+        bool $pageBreakBefore,
+    ): string {
+        $html = $pageBreakBefore ? '<pagebreak />' : '';
+        $html .= '<table class="grid">';
+        $i = 0;
+        for ($r = 0; $r < $rows; $r++) {
+            $html .= '<tr>';
+            for ($c = 0; $c < $cols; $c++) {
+                $label = $pageLabels[$i] ?? null;
+                $i++;
+                $html .= '<td class="cell">';
+                if ($label !== null) {
+                    $html .= $this->cellHtml($label, $fields, $generator);
                 }
-                $html .= '</tr>';
+                $html .= '</td>';
             }
-            $html .= '</table>';
+            $html .= '</tr>';
         }
+        $html .= '</table>';
 
-        $html .= '</body></html>';
-
-        $mpdf = new Mpdf([
-            'mode' => 'utf-8',
-            'format' => 'A4',
-            'margin_left' => 8,
-            'margin_right' => 8,
-            'margin_top' => 8,
-            'margin_bottom' => 8,
-            'tempDir' => MpdfTempDir::path(),
-        ]);
-        $mpdf->WriteHTML($html);
-
-        return $mpdf->Output('', 'S');
+        return $html;
     }
 
     /**
