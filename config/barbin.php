@@ -4,7 +4,7 @@ return [
     /*
     | بعد از هر دیپلوی این مقدار عوض می‌شود — با barbin:verify-deploy یا /deploy-status چک کنید.
     */
-    'release' => '2026-12-28-classic-filament-ui-restored',
+    'release' => '2026-12-28-zebra-zpl-sample',
 
     'files_disk' => env('BARBIN_FILES_DISK', 'barbin'),
     'inventory' => [
@@ -53,5 +53,13 @@ return [
     ],
     'telegram' => [
         'api_base' => env('TELEGRAM_API_BASE', 'https://api.telegram.org'),
+    ],
+    /*
+    | Zebra GK888t (203 dpi) — یک برچسب = یک بلوک ^XA…^XZ. ابعاد را با رول واقعی تنظیم کنید.
+    */
+    'zpl' => [
+        'dpi' => (int) env('BARBIN_ZPL_DPI', 203),
+        'width_mm' => (float) env('BARBIN_ZPL_WIDTH_MM', 100),
+        'height_mm' => (float) env('BARBIN_ZPL_HEIGHT_MM', 50),
     ],
 ];
