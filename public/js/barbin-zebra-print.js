@@ -63,6 +63,12 @@
             });
 
             if (! zplResponse.ok) {
+                if (zplResponse.status === 404) {
+                    throw new Error(
+                        'فایل چاپ روی سرور پیدا نشد (404). احتمالاً دیپلوی/مهاجرت دیتابیس یا اتصال کش — بعد از به‌روزرسانی سامانه دوباره بزنید.',
+                    );
+                }
+
                 throw new Error('دریافت فایل ZPL ناموفق بود (کد '+zplResponse.status+').');
             }
 
@@ -90,7 +96,7 @@
             return await markResponse.json();
         } catch (error) {
             const message = error && error.message ? error.message : String(error);
-            window.alert('چاپ Zebra: '+message+'\n\nQZ Tray را از qz.io نصب کنید و روی PC انبار اجرا نگه دارید.');
+            window.alert('چاپ Zebra: '+message+'\n\nاگر چاپ شروع نشد: QZ Tray را از qz.io نصب کنید و روی همین PC اجرا نگه دارید.');
             throw error;
         }
     };
