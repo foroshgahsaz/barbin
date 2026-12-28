@@ -100,8 +100,23 @@
         return printerName;
     }
 
+    function zplRoute(template, token) {
+        const t = String(template || '');
+        if (t.includes('__TOKEN__')) {
+            return t.replace('__TOKEN__', encodeURIComponent(token));
+        }
+        const base = t.replace(/\/+$/, '') || '/warehouse/labels/zpl/job';
+
+        return base + '/' + encodeURIComponent(token);
+    }
+
     async function markPrinted(token) {
-        const printedUrl = (cfg.printedUrlBase || '/warehouse/labels/zpl/job/') + encodeURIComponent(token) + '/printed';
+        let printedUrl = cfg.printedUrlTemplate
+            ? zplRoute(cfg.printedUrlTemplate, token)
+            : null;
+        if (! printedUrl) {
+            printedUrl = zplRoute(cfg.printedUrlBase || '/warehouse/labels/zpl/job', token) + '/printed';
+        }
         const markResponse = await fetch(printedUrl, {
             method: 'POST',
             credentials: 'same-origin',
@@ -188,7 +203,9 @@
     };
 
     window.barbinZebraPrintFromToken = async function (token) {
-        const jobUrl = (cfg.jobUrlBase || '/warehouse/labels/zpl/job/') + encodeURIComponent(token);
+        const jobUrl = cfg.jobUrlTemplate
+            ? zplRoute(cfg.jobUrlTemplate, token)
+            : zplRoute(cfg.jobUrlBase || '/warehouse/labels/zpl/job/', token);
 
         try {
             const zplResponse = await fetch(jobUrl, {

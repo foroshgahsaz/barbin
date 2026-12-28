@@ -13,8 +13,8 @@
         <ol class="mt-3 list-decimal space-y-1 ps-5 text-gray-700 dark:text-gray-300">
             <li>از دکمه بالا فایل <code class="text-xs">.zpl</code> را دانلود کنید.</li>
             <li>در PC انبار: <strong>Zebra Setup Utilities</strong> → Send File → همان پرینتر USB → فایل را بفرستید.</li>
-            <li>فارسی روی Zebra فقط وقتی چاپ می‌شود که روی سرور فایل فونت
-                <code class="text-xs">storage/fonts/Vazirmatn-Regular.ttf</code> باشد (یا <code class="text-xs">BARBIN_ZPL_PERSIAN_FONT</code>).
+            <li>فارسی روی Zebra با همان فونت <strong>Peyda</strong> سامانه (فایل
+                <code class="text-xs">public/fonts/PeydaWeb-Regular.ttf</code> از روی woff2) رندر می‌شود.
             </li>
             <li>یا فایل را با Notepad باز کنید و از همان ابزار «Open &amp; Print» بزنید.</li>
             <li>اگر برش یا جا نادرست بود، ابعاد رول را بگویید تا layout را تنظیم کنیم.</li>

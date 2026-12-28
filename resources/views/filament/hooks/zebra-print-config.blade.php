@@ -5,8 +5,8 @@
 <script>
     window.barbinZebraConfig = {
         printerName: @json($printerName),
-        jobUrlBase: @json(url('/warehouse/labels/zpl/job/')),
-        printedUrlBase: @json(url('/warehouse/labels/zpl/job/')),
+        jobUrlTemplate: @json(route('warehouse.labels.zpl.job', ['token' => '__TOKEN__'])),
+        printedUrlTemplate: @json(route('warehouse.labels.zpl.job.printed', ['token' => '__TOKEN__'])),
     };
 </script>
 <meta name="csrf-token" content="{{ csrf_token() }}">

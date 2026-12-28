@@ -120,8 +120,8 @@ class DeployProbe
             ],
             [
                 'key' => 'zpl_persian_font',
-                'label' => 'فونت فارسی ZPL (گرافیک ^GFA)',
-                'ok' => is_file((string) config('barbin.zpl.persian_font_path'))
+                'label' => 'فونت فارسی ZPL (Peyda / ^GFA)',
+                'ok' => \App\Support\Warehouse\PeydaRasterFont::resolveTtfPath() !== null
                     && class_exists(\App\Support\Warehouse\ZplPersianTextRaster::class),
             ],
             [
@@ -155,7 +155,7 @@ class DeployProbe
             'release' => $release,
             'checks' => self::checks(),
             'expected_merge' => 'release='.$release.' — چاپ Zebra QZ + لیبل 100×60',
-            'deploy_hint' => 'بعد از Redeploy: php artisan migrate + Ctrl+F5 — ZPL فارسی نیاز به Vazirmatn در storage/fonts',
+            'deploy_hint' => 'بعد از Redeploy: Ctrl+F5 — ZPL فارسی از Peyda (public/fonts/PeydaWeb-Regular.ttf)',
             'urls' => [
                 'peyda_css' => url('/css/peyda-font.css'),
                 'peyda_font' => url('/fonts/PeydaWebVF.woff2'),
