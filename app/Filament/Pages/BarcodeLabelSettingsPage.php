@@ -72,7 +72,7 @@ class BarcodeLabelSettingsPage extends Page implements HasForms
                         ->label('نام پرینتر در QZ Tray')
                         ->maxLength(120)
                         ->placeholder('ZDesigner GK888t')
-                        ->helperText('خالی بگذارید = پرینتر پیش‌فرض ویندوز. بعد از ذخیره، چاپ از حواله ورود / ایمپورت مالی.'),
+                        ->helperText('دقیقاً مثل نام در ویندوز (حرف بزرگ/کوچک مهم است). از دکمه «لیست پرینترهای QZ» کپی کنید. خالی = پیش‌فرض ویندوز.'),
                 ]),
         ])->statePath('data');
     }
@@ -86,6 +86,12 @@ class BarcodeLabelSettingsPage extends Page implements HasForms
                 ->url(fn (): string => route('warehouse.labels.zpl.sample'))
                 ->openUrlInNewTab()
                 ->visible(fn (): bool => auth()->user()?->can('warehouse.labels') ?? false),
+            Action::make('listQzPrinters')
+                ->label('لیست پرینترهای QZ')
+                ->icon('heroicon-o-printer')
+                ->color('gray')
+                ->visible(fn (): bool => auth()->user()?->can('warehouse.labels') ?? false)
+                ->action(fn () => $this->js('window.barbinZebraListPrinters()')),
         ];
     }
 

@@ -95,7 +95,7 @@ class AdminPanelProvider extends PanelProvider
                 fn (): string => '<script src="'.asset('js/barbin-barcode-camera.js?v=20261219-live-scan').'" defer></script>'
                     .(auth()->check()
                         ? '<script src="https://cdn.jsdelivr.net/npm/qz-tray@2.2.4/qz-tray.js" defer></script>'
-                        .'<script src="'.asset('js/barbin-zebra-print.js?v=20261228-zpl-inline').'" defer></script>'
+                        .'<script src="'.asset('js/barbin-zebra-print.js?v=20261228-qz-printer').'" defer></script>'
                         : ''),
             )
             ->resources([

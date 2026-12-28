@@ -39,17 +39,65 @@
         await qz.websocket.connect();
     }
 
+    function normalizePrinterName(name) {
+        return String(name || '')
+            .trim()
+            .replace(/ZDdesigner/gi, 'ZDesigner');
+    }
+
+    async function resolvePrinterName(qz) {
+        let requested = normalizePrinterName(cfg.printerName || '');
+        const all = await qz.printers.find();
+
+        if (requested === '') {
+            const defaultPrinter = await qz.printers.getDefault();
+            if (defaultPrinter) {
+                return defaultPrinter;
+            }
+            const zebraLike = all.find((p) => /zdesigner|zebra|gk888/i.test(p));
+            if (zebraLike) {
+                return zebraLike;
+            }
+
+            throw new Error(
+                'پرینتر پیش‌فرض ویندوز مشخص نیست. در تنظیمات برچسب نام دقیق پرینتر را از Control Panel کپی کنید.\nموجود: '+all.slice(0, 8).join(' | '),
+            );
+        }
+
+        const exact = all.find((p) => p === requested);
+        if (exact) {
+            return exact;
+        }
+
+        const ci = all.find((p) => p.toLowerCase() === requested.toLowerCase());
+        if (ci) {
+            return ci;
+        }
+
+        const partial = all.find((p) => p.toLowerCase().includes(requested.toLowerCase())
+            || requested.toLowerCase().includes(p.toLowerCase()));
+        if (partial) {
+            return partial;
+        }
+
+        throw new Error(
+            'پرینتر «'+requested+'» پیدا نشد.\n'
+            +'نام درست را از «لیست پرینترهای QZ» بگیرید (تنظیمات برچسب).\n'
+            +'موجود: '+all.join(' | '),
+        );
+    }
+
     async function printZpl(qz, zpl) {
-        const printerName = (cfg.printerName || '').trim();
-        const config = printerName !== ''
-            ? qz.configs.create(printerName)
-            : qz.configs.create(null);
+        const printerName = await resolvePrinterName(qz);
+        const config = qz.configs.create(printerName);
 
         await qz.print(config, [{
             type: 'raw',
             format: 'plain',
             data: zpl,
         }]);
+
+        return printerName;
     }
 
     async function markPrinted(token) {
@@ -76,15 +124,36 @@
     async function runZebraJob(zpl, token) {
         const qz = await waitForQz();
         await connectQz(qz);
-        await printZpl(qz, zpl);
+        const usedPrinter = await printZpl(qz, zpl);
 
-        return markPrinted(token);
+        const marked = await markPrinted(token);
+
+        return { usedPrinter, marked };
     }
 
     function alertZebraError(error) {
         const message = error && error.message ? error.message : String(error);
-        window.alert('چاپ Zebra: '+message+'\n\nQZ Tray باید روی همین PC اجرا باشد. نام پرینتر را در «تنظیمات برچسب» چک کنید.');
+        window.alert('چاپ Zebra:\n'+message);
     }
+
+    window.barbinZebraListPrinters = async function () {
+        try {
+            const qz = await waitForQz();
+            await connectQz(qz);
+            const all = await qz.printers.find();
+            const def = await qz.printers.getDefault();
+            window.alert(
+                'پیش‌فرض ویندوز:\n'+(def || '(خالی)')+'\n\n'
+                +'همه پرینترها (همین نام را در تنظیمات برچسب بگذارید):\n'
+                +all.join('\n'),
+            );
+
+            return { default: def, printers: all };
+        } catch (error) {
+            alertZebraError(error);
+            throw error;
+        }
+    };
 
     window.barbinZebraPrintInline = async function (job) {
         try {
@@ -111,7 +180,7 @@
             if (! zplResponse.ok) {
                 if (zplResponse.status === 404) {
                     throw new Error(
-                        'فایل چاپ روی سرور پیدا نشد. یک‌بار `php artisan migrate` روی سرور و دیپلوی آخر را چک کنید.',
+                        'فایل چاپ روی سرور پیدا نشد. یک‌بار php artisan migrate روی سرور و دیپلوی آخر را چک کنید.',
                     );
                 }
 
