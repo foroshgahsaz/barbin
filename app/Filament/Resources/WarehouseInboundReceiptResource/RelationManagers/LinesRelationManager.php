@@ -6,7 +6,9 @@ use App\Enums\CartonHalfRole;
 use App\Enums\WarehousePackingType;
 use App\Models\CatalogProduct;
 use App\Models\CatalogProductPacking;
+use App\Models\WarehouseInboundLine;
 use App\Services\Warehouse\CartonLabelPrintService;
+use App\Support\Warehouse\InboundLineLabelStatus;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Notifications\Notification;
@@ -54,16 +56,13 @@ class LinesRelationManager extends RelationManager
                 Tables\Columns\TextColumn::make('product_code')->label('کد'),
                 Tables\Columns\TextColumn::make('description')->label('شرح')->wrap(),
                 Tables\Columns\TextColumn::make('quantity')->label('تعداد ست'),
-                Tables\Columns\TextColumn::make('small_done')
-                    ->label('کوچک')
-                    ->getStateUsing(fn ($record) => $record->cartonUnits()->where('half_role', CartonHalfRole::Small)->count().' / '.$record->quantity),
-                Tables\Columns\TextColumn::make('large_done')
-                    ->label('بزرگ')
-                    ->getStateUsing(fn ($record) => $record->cartonUnits()->where('half_role', CartonHalfRole::Large)->count().' / '.$record->quantity),
-                Tables\Columns\TextColumn::make('single_done')
-                    ->label('تک')
-                    ->getStateUsing(fn ($record) => $record->cartonUnits()->where('half_role', CartonHalfRole::Single)->count().' / '.$record->quantity)
-                    ->toggleable(isToggledHiddenByDefault: true),
+                Tables\Columns\ViewColumn::make('labels_column')
+                    ->label('تولید / دانلود بارکد')
+                    ->view('filament.warehouse.inbound-line-labels-column')
+                    ->viewData(fn (WarehouseInboundLine $record) => [
+                        'record' => $record,
+                        'halves' => InboundLineLabelStatus::halvesFor($record),
+                    ]),
                 Tables\Columns\TextColumn::make('total_cartons')
                     ->label('جمع کارتن')
                     ->getStateUsing(function ($record) {
@@ -87,13 +86,26 @@ class LinesRelationManager extends RelationManager
                     ->modalContent(fn ($record) => view('filament.warehouse.inbound-line-serials', [
                         'units' => $record->cartonUnits()->orderBy('serial')->get(),
                     ])),
+                Tables\Actions\Action::make('produce_all_barcode')
+                    ->label('تولید همه بارکدها')
+                    ->icon('heroicon-o-qr-code')
+                    ->color('warning')
+                    ->visible(fn (WarehouseInboundLine $record): bool => ! InboundLineLabelStatus::allSerialsComplete($record))
+                    ->action(fn (WarehouseInboundLine $record) => $this->produceAllLineLabels($record->id)),
+                Tables\Actions\Action::make('download_all_barcode')
+                    ->label('دانلود همه (یک PDF)')
+                    ->icon('heroicon-o-arrow-down-tray')
+                    ->color('success')
+                    ->visible(fn (WarehouseInboundLine $record): bool => InboundLineLabelStatus::allSerialsComplete($record))
+                    ->action(fn (WarehouseInboundLine $record) => $this->downloadAllLineLabels($record->id)),
                 Tables\Actions\Action::make('generate_serials')
-                    ->label('تولید سریال')
+                    ->label('فقط سریال (بدون PDF)')
                     ->icon('heroicon-o-cube')
-                    ->color('info')
+                    ->color('gray')
                     ->requiresConfirmation()
-                    ->modalDescription('سریال‌ها در سیستم ثبت می‌شوند؛ بعداً می‌توانید PDF چاپ کنید یا فقط از لیست سریال‌ها استفاده کنید.')
-                    ->action(function ($record): void {
+                    ->visible(fn (WarehouseInboundLine $record): bool => ! InboundLineLabelStatus::allSerialsComplete($record))
+                    ->modalDescription('سریال در سیستم ثبت می‌شود؛ برای PDF از ستون «تولید / دانلود بارکد» یا دکمه «تولید همه بارکدها» استفاده کنید.')
+                    ->action(function (WarehouseInboundLine $record): void {
                         try {
                             $service = app(CartonLabelPrintService::class);
                             $service->reconcileInboundLineSerialCounts($record);
@@ -112,36 +124,94 @@ class LinesRelationManager extends RelationManager
                             Notification::make()->title('خطا')->body($e->getMessage())->danger()->send();
                         }
                     }),
-                Tables\Actions\Action::make('print_small')
-                    ->label('چاپ کوچک')
-                    ->action(fn ($record) => $this->print($record, CartonHalfRole::Small)),
-                Tables\Actions\Action::make('print_large')
-                    ->label('چاپ بزرگ')
-                    ->action(fn ($record) => $this->print($record, CartonHalfRole::Large)),
-                Tables\Actions\Action::make('print_single')
-                    ->label('چاپ تک')
-                    ->action(fn ($record) => $this->print($record, CartonHalfRole::Single)),
                 Tables\Actions\EditAction::make(),
                 Tables\Actions\DeleteAction::make(),
             ]);
     }
 
-    private function print($record, CartonHalfRole $role): void
+    public function produceLineHalfLabels(int $lineId, string $roleValue): void
     {
+        $line = $this->resolveOwnerLine($lineId);
+        $role = CartonHalfRole::from($roleValue);
+
         try {
             $service = app(CartonLabelPrintService::class);
-            $service->reconcileInboundLineSerialCounts($record);
-            $result = $service->printForInboundLine(
-                $record,
-                auth()->user(),
-                $role,
-                (int) $record->quantity,
-            );
-            $url = route('warehouse.labels.pdf', ['token' => encrypt($result['relative'])]);
-            $this->js("window.open('{$url}', '_blank')");
-            Notification::make()->title('PDF چاپ')->body("تعداد: {$result['count']}")->success()->send();
+            $result = $service->producePdfForInboundLineRole($line, auth()->user(), $role);
+            $this->openLabelPdf($result, 'تولید و PDF');
         } catch (\Throwable $e) {
             Notification::make()->title('خطا')->body($e->getMessage())->danger()->send();
         }
+    }
+
+    public function downloadLineHalfLabels(int $lineId, string $roleValue): void
+    {
+        $line = $this->resolveOwnerLine($lineId);
+        $role = CartonHalfRole::from($roleValue);
+
+        try {
+            $service = app(CartonLabelPrintService::class);
+            $result = $service->downloadPdfForInboundLineRole($line, $role);
+            $this->openLabelPdf($result, 'دانلود PDF');
+        } catch (\Throwable $e) {
+            Notification::make()->title('خطا')->body($e->getMessage())->danger()->send();
+        }
+    }
+
+    public function produceAllLineLabels(int $lineId): void
+    {
+        $line = $this->resolveOwnerLine($lineId);
+        $service = app(CartonLabelPrintService::class);
+        $user = auth()->user();
+
+        try {
+            $service->reconcileInboundLineSerialCounts($line);
+            foreach (InboundLineLabelStatus::halvesFor($line) as $half) {
+                if ($half['complete']) {
+                    continue;
+                }
+                $service->ensureInboundLineRoleSerials(
+                    $line->fresh(),
+                    $user,
+                    CartonHalfRole::from($half['role']),
+                );
+            }
+
+            $result = $service->downloadPdfForInboundLineCombined($line->fresh());
+            $this->openLabelPdf($result, 'تولید همه بارکدها');
+        } catch (\Throwable $e) {
+            Notification::make()->title('خطا')->body($e->getMessage())->danger()->send();
+        }
+    }
+
+    public function downloadAllLineLabels(int $lineId): void
+    {
+        $line = $this->resolveOwnerLine($lineId);
+
+        try {
+            $result = app(CartonLabelPrintService::class)->downloadPdfForInboundLineCombined($line);
+            $this->openLabelPdf($result, 'دانلود همه PDF');
+        } catch (\Throwable $e) {
+            Notification::make()->title('خطا')->body($e->getMessage())->danger()->send();
+        }
+    }
+
+    /**
+     * @param  array{path: string, relative: string, count: int}  $result
+     */
+    private function openLabelPdf(array $result, string $title): void
+    {
+        $url = route('warehouse.labels.pdf', ['token' => encrypt($result['relative'])]);
+        $this->js("window.open('{$url}', '_blank')");
+        Notification::make()->title($title)->body("تعداد برچسب: {$result['count']}")->success()->send();
+    }
+
+    private function resolveOwnerLine(int $lineId): WarehouseInboundLine
+    {
+        $line = WarehouseInboundLine::query()->findOrFail($lineId);
+        if ((int) $line->warehouse_inbound_receipt_id !== (int) $this->getOwnerRecord()->getKey()) {
+            abort(403);
+        }
+
+        return $line;
     }
 }

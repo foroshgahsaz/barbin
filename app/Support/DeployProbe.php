@@ -75,6 +75,30 @@ class DeployProbe
                     && str_contains((string) file_get_contents(base_path('package.json')), 'Skip Vite on deploy'),
             ],
             [
+                'key' => 'mpdf_qrcode',
+                'label' => 'QR روی PDF برچسب (mpdf/qrcode)',
+                'ok' => class_exists(\Mpdf\QrCode\QrCode::class),
+            ],
+            [
+                'key' => 'outbound_destinations',
+                'label' => 'گزارش مقاصد خروج',
+                'ok' => is_file(app_path('Filament/Pages/WarehouseOutboundDestinationsPage.php'))
+                    && is_file(app_path('Services/Warehouse/OutboundDestinationReportService.php')),
+            ],
+            [
+                'key' => 'outbound_create_form',
+                'label' => 'فرم ایجاد حواله خروج (شماره قفل + جستجوی مقصد)',
+                'ok' => is_file(app_path('Support/Warehouse/OutboundDestinationOptions.php')),
+            ],
+            [
+                'key' => 'warehouse_camera_scan',
+                'label' => 'اسکن بارکد با دوربین موبایل',
+                'ok' => is_file(public_path('js/barbin-barcode-camera.js'))
+                    && is_file(public_path('js/zxing-browser.min.js'))
+                    && filesize(public_path('js/zxing-browser.min.js')) > 100_000
+                    && array_key_exists('warehouse.scan_camera', \App\Support\BarbinPermissions::labels()),
+            ],
+            [
                 'key' => 'outlook_admin_theme',
                 'label' => 'تم Outlook ادمین (OutlookShell + CSS/JS)',
                 'ok' => is_file(app_path('Support/Filament/OutlookShell.php'))
@@ -113,8 +137,8 @@ class DeployProbe
             'ok' => self::allOk(),
             'release' => $release,
             'checks' => self::checks(),
-            'expected_merge' => 'release='.$release.' — تم Outlook ادمین (نوار آبی، ریل گروه، لایت-only)',
-            'deploy_hint' => 'بعد از Redeploy: این آدرس باید release='.$release.' و outlook_admin_theme=ok نشان دهد.',
+            'expected_merge' => 'release='.$release.' — تم Outlook + مقاصد خروج و اسکن دوربین (main)',
+            'deploy_hint' => 'بعد از Redeploy: release='.$release.' و outlook_admin_theme=ok در /deploy-status',
             'urls' => [
                 'peyda_css' => url('/css/peyda-font.css'),
                 'peyda_font' => url('/fonts/PeydaWebVF.woff2'),

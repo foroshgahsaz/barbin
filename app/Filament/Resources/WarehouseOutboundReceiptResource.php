@@ -7,6 +7,7 @@ use App\Filament\Resources\WarehouseOutboundReceiptResource\RelationManagers\Out
 use App\Filament\Resources\WarehouseOutboundReceiptResource\RelationManagers\ShippedCartonsRelationManager;
 use App\Models\Warehouse;
 use App\Models\WarehouseOutboundReceipt;
+use App\Support\Warehouse\OutboundDestinationOptions;
 use App\Support\Warehouse\ReceiptNumber;
 use Filament\Forms;
 use Filament\Forms\Form;
@@ -39,17 +40,33 @@ class WarehouseOutboundReceiptResource extends Resource
                 ->default(fn () => ReceiptNumber::outbound())
                 ->required()
                 ->unique(ignoreRecord: true)
-                ->readOnly()
-                ->dehydrated(),
+                ->disabled()
+                ->dehydrated()
+                ->helperText('شماره به‌صورت خودکار ساخته می‌شود و قابل تغییر نیست.'),
             Forms\Components\Select::make('warehouse_id')
                 ->label('انبار')
                 ->relationship('warehouse', 'name')
                 ->default(fn () => Warehouse::central()?->id)
                 ->required(),
-            Forms\Components\TextInput::make('destination')
+            Forms\Components\Select::make('destination')
                 ->label('مقصد خروج')
-                ->placeholder('مثلاً مشتری، شعبه، یا حمل‌کننده')
-                ->maxLength(255),
+                ->placeholder('چند حرف از مقصد را بنویسید')
+                ->searchable()
+                ->native(false)
+                ->searchPrompt('برای دیدن مقاصد قبلی چند حرف بنویسید')
+                ->searchingMessage('در حال جستجو...')
+                ->noSearchResultsMessage('مقصدی پیدا نشد — از دکمه + مقصد جدید بسازید')
+                ->getSearchResultsUsing(fn (?string $search): array => OutboundDestinationOptions::search($search))
+                ->getOptionLabelUsing(fn ($value): ?string => filled($value) ? (string) $value : null)
+                ->createOptionForm([
+                    Forms\Components\TextInput::make('destination')
+                        ->label('مقصد جدید')
+                        ->required()
+                        ->maxLength(255),
+                ])
+                ->createOptionUsing(fn (array $data): ?string => OutboundDestinationOptions::normalize($data['destination'] ?? null))
+                ->createOptionModalHeading('مقصد جدید')
+                ->helperText('با چند حرف، مقاصد قبلی نمایش داده می‌شود. اگر مقصد تازه است، دکمه + را بزنید.'),
             Forms\Components\Textarea::make('notes')->label('یادداشت'),
         ]);
     }

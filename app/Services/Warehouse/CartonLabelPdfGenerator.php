@@ -42,12 +42,15 @@ class CartonLabelPdfGenerator
         $html = '<html><head><meta charset="utf-8"><style>
             body { font-family: sans-serif; direction: rtl; }
             table.grid { width: 100%; border-collapse: collapse; }
-            td.cell { border: 1px dashed #bbb; padding: 10px 8px; vertical-align: top; height: 250px; font-size: 12px; line-height: 1.45; }
-            .role { color: #b45309; font-weight: bold; font-size: 14px; margin-top: 6px; }
-            .desc { font-size: 12px; font-weight: 600; margin-top: 4px; }
-            .code { font-family: DejaVu Sans Mono, monospace; direction: ltr; font-size: 11px; margin-top: 3px; }
-            .meta { font-size: 11px; color: #333; margin-top: 2px; }
-            img.bc { display: block; width: 82%; max-height: 26px; margin: 0 auto 4px auto; }
+            td.cell { border: 1px dashed #bbb; padding: 10px 8px; vertical-align: top; height: 250px; font-size: 12px; line-height: 1.45; text-align: center; }
+            .label-body { text-align: center; width: 100%; }
+            .role { color: #b45309; font-weight: bold; font-size: 14px; margin-top: 6px; text-align: center; }
+            .desc { font-size: 12px; font-weight: 600; margin-top: 4px; text-align: center; }
+            .code { font-family: DejaVu Sans Mono, monospace; direction: ltr; font-size: 11px; margin-top: 3px; text-align: center; }
+            .meta { font-size: 11px; color: #333; margin-top: 2px; text-align: center; }
+            table.scan-codes { margin: 0 auto 8px auto; border-collapse: collapse; }
+            table.scan-codes td { vertical-align: middle; text-align: center; padding: 2px 4px; }
+            img.bc { display: inline-block; width: 100%; max-width: 168px; max-height: 44px; min-height: 32px; }
         </style></head><body>';
 
         $chunks = array_chunk($labels, $perPage);
@@ -98,8 +101,12 @@ class CartonLabelPdfGenerator
         $pieces = $role === CartonHalfRole::Small ? $label['small_pieces'] : ($role === CartonHalfRole::Large ? $label['large_pieces'] : null);
         $roleText = $role->labelFa($pieces);
 
-        $png = base64_encode($generator->getBarcode($label['serial'], $generator::TYPE_CODE_128, 1.1, 24));
-        $out = '<img class="bc" src="data:image/png;base64,'.$png.'" alt="" />';
+        $serial = (string) $label['serial'];
+        $png = base64_encode($generator->getBarcode($serial, $generator::TYPE_CODE_128, 1.35, 44));
+        $out = '<table class="scan-codes" align="center"><tr>';
+        $out .= '<td><img class="bc" src="data:image/png;base64,'.$png.'" alt="" /></td>';
+        $out .= '<td><barcode code="'.e($serial).'" type="QR" size="0.72" error="M" disableborder="1" /></td>';
+        $out .= '</tr></table><div class="label-body">';
 
         if (! empty($fields['show_half_role'])) {
             $out .= '<div class="role">'.e($roleText).'</div>';
@@ -122,6 +129,8 @@ class CartonLabelPdfGenerator
         if (! empty($fields['show_serial'])) {
             $out .= '<div class="code">'.e($label['serial']).'</div>';
         }
+
+        $out .= '</div>';
 
         return $out;
     }

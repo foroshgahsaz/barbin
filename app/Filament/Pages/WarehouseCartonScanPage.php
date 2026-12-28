@@ -58,7 +58,6 @@ class WarehouseCartonScanPage extends Page implements HasForms
                     ->label('سریال / بارکد کارتن')
                     ->placeholder('مثال: BRB-VR-DEMO0501-01-N')
                     ->required()
-                    ->suffixIcon('heroicon-o-qr-code')
                     ->extraInputAttributes([
                         'autofocus' => true,
                         'class' => 'font-mono text-lg tracking-wide',

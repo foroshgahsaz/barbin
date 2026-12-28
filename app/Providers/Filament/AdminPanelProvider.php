@@ -12,6 +12,7 @@ use App\Filament\Pages\BarcodeLabelSettingsPage;
 use App\Filament\Pages\WarehouseAnalyticsPage;
 use App\Filament\Pages\WarehouseCartonContentInspectionPage;
 use App\Filament\Pages\WarehouseCartonScanPage;
+use App\Filament\Pages\WarehouseOutboundDestinationsPage;
 use App\Filament\Pages\WarehouseVarianceReportPage;
 use App\Filament\Resources\CatalogProductCartonContentResource;
 use App\Filament\Resources\CatalogProductPackingResource;
@@ -95,7 +96,7 @@ class AdminPanelProvider extends PanelProvider
             )
             ->renderHook(
                 PanelsRenderHook::SCRIPTS_AFTER,
-                fn (): string => '<script src="'.asset('js/barbin-barcode-camera.js?v=20261219').'" defer></script>'
+                fn (): string => '<script src="'.asset('js/barbin-barcode-camera.js?v=20261219-live-scan').'" defer></script>'
                     .'<script src="'.asset('js/barbin-outlook-shell.js?v=20261228').'" defer></script>',
             )
             ->resources([
@@ -130,6 +131,7 @@ class AdminPanelProvider extends PanelProvider
                 LaravelLogViewerPage::class,
                 WarehouseCartonScanPage::class,
                 WarehouseCartonContentInspectionPage::class,
+                WarehouseOutboundDestinationsPage::class,
                 WarehouseVarianceReportPage::class,
                 BarcodeLabelSettingsPage::class,
             ])
