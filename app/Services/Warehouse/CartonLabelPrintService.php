@@ -179,17 +179,13 @@ class CartonLabelPrintService
     /**
      * @param  list<array<string, mixed>>  $labels
      * @param  list<int>  $cartonUnitIds
-     * @return array{token: string, count: int}
+     * @return array{token: string, count: int, delivery: 'inline'|'fetch', inline_zpl: ?string}
      */
     private function issueZplJob(array $labels, array $cartonUnitIds, User $user): array
     {
         $zpl = $this->zplGenerator->render($labels);
-        $token = LabelZplPrintJob::issue($zpl, $cartonUnitIds, $user->id);
 
-        return [
-            'token' => $token,
-            'count' => count($labels),
-        ];
+        return LabelZplPrintJob::issue($zpl, $cartonUnitIds, $user->id);
     }
 
     /**

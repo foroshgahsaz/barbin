@@ -8,8 +8,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class WarehousePrintJob extends Model
 {
     protected $fillable = [
+        'public_token',
         'status',
         'file_path',
+        'payload',
         'requested_by',
         'meta',
         'completed_at',

@@ -68,8 +68,16 @@ trait InteractsWithWarehouseLabelPrint
                 auth()->user(),
                 $role,
             );
-            $token = $result['token'];
-            $this->js("window.barbinZebraPrintFromToken('{$token}')");
+            if (($result['delivery'] ?? '') === 'inline' && filled($result['inline_zpl'] ?? null)) {
+                $payload = json_encode([
+                    'token' => $result['token'],
+                    'zpl' => $result['inline_zpl'],
+                ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+                $this->js('window.barbinZebraPrintInline('.$payload.')');
+            } else {
+                $token = $result['token'];
+                $this->js("window.barbinZebraPrintFromToken('{$token}')");
+            }
             Notification::make()
                 ->title('ارسال به Zebra')
                 ->body("تعداد برچسب: {$result['count']}")

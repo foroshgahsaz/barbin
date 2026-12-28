@@ -249,12 +249,21 @@ class LinesRelationManager extends RelationManager
     }
 
     /**
-     * @param  array{token: string, count: int}  $result
+     * @param  array{token: string, count: int, delivery?: string, inline_zpl?: ?string}  $result
      */
     private function dispatchZebraPrintJob(array $result, string $title): void
     {
-        $token = $result['token'];
-        $this->js("window.barbinZebraPrintFromToken('{$token}')");
+        if (($result['delivery'] ?? '') === 'inline' && filled($result['inline_zpl'] ?? null)) {
+            $payload = json_encode([
+                'token' => $result['token'],
+                'zpl' => $result['inline_zpl'],
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+            $this->js('window.barbinZebraPrintInline('.$payload.')');
+        } else {
+            $token = $result['token'];
+            $this->js("window.barbinZebraPrintFromToken('{$token}')");
+        }
+
         Notification::make()
             ->title($title)
             ->body("تعداد برچسب: {$result['count']} — در حال ارسال به QZ Tray…")
