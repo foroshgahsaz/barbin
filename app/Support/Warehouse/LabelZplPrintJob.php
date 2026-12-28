@@ -7,27 +7,46 @@ use App\Support\WarehouseLabelStorage;
 
 final class LabelZplPrintJob
 {
+    private const INLINE_PAYLOAD_MAX_BYTES = 1_500_000;
+
     /**
      * @param  list<int>  $cartonUnitIds
+     * @return array{token: string, count: int, delivery: 'inline'|'fetch', inline_zpl: ?string}
      */
-    public static function issue(string $zpl, array $cartonUnitIds, int $requestedByUserId): string
+    public static function issue(string $zpl, array $cartonUnitIds, int $requestedByUserId): array
     {
         $token = bin2hex(random_bytes(16));
-        $relative = 'warehouse-labels/zpl-'.$token.'.zpl';
-        $storedPath = WarehouseLabelStorage::put($relative, $zpl);
+        $unitIds = array_values(array_map('intval', $cartonUnitIds));
+        $storedPath = null;
+
+        try {
+            $relative = 'warehouse-labels/zpl-'.$token.'.zpl';
+            $storedPath = WarehouseLabelStorage::put($relative, $zpl);
+        } catch (\Throwable) {
+            $storedPath = null;
+        }
 
         WarehousePrintJob::query()->create([
+            'public_token' => $token,
             'status' => 'pending',
             'file_path' => $storedPath,
+            'payload' => $zpl,
             'requested_by' => $requestedByUserId,
             'meta' => [
                 'public_token' => $token,
                 'format' => 'zpl',
-                'carton_unit_ids' => array_values(array_map('intval', $cartonUnitIds)),
+                'carton_unit_ids' => $unitIds,
             ],
         ]);
 
-        return $token;
+        $inline = strlen($zpl) <= self::INLINE_PAYLOAD_MAX_BYTES;
+
+        return [
+            'token' => $token,
+            'count' => count($unitIds),
+            'delivery' => $inline ? 'inline' : 'fetch',
+            'inline_zpl' => $inline ? $zpl : null,
+        ];
     }
 
     /**
@@ -35,22 +54,17 @@ final class LabelZplPrintJob
      */
     public static function pull(string $token): ?array
     {
-        $job = WarehousePrintJob::query()
-            ->where('status', 'pending')
-            ->where('meta->public_token', $token)
-            ->first();
-
-        if ($job === null || $job->file_path === null) {
+        $job = self::findPending($token);
+        if ($job === null) {
             return null;
         }
 
-        $absolute = WarehouseLabelStorage::absolute($job->file_path);
-        if ($absolute === null) {
-            return null;
+        $zpl = $job->payload;
+        if (! is_string($zpl) || $zpl === '') {
+            $zpl = self::readZplFromFile($job->file_path);
         }
 
-        $zpl = @file_get_contents($absolute);
-        if ($zpl === false || $zpl === '') {
+        if ($zpl === null || $zpl === '') {
             return null;
         }
 
@@ -69,11 +83,7 @@ final class LabelZplPrintJob
 
     public static function forget(string $token): void
     {
-        $job = WarehousePrintJob::query()
-            ->where('status', 'pending')
-            ->where('meta->public_token', $token)
-            ->first();
-
+        $job = self::findPending($token);
         if ($job === null) {
             return;
         }
@@ -82,5 +92,32 @@ final class LabelZplPrintJob
             'status' => 'completed',
             'completed_at' => now(),
         ]);
+    }
+
+    private static function findPending(string $token): ?WarehousePrintJob
+    {
+        return WarehousePrintJob::query()
+            ->where('status', 'pending')
+            ->where(function ($query) use ($token): void {
+                $query->where('public_token', $token)
+                    ->orWhere('meta->public_token', $token);
+            })
+            ->first();
+    }
+
+    private static function readZplFromFile(?string $filePath): ?string
+    {
+        if ($filePath === null) {
+            return null;
+        }
+
+        $absolute = WarehouseLabelStorage::absolute($filePath);
+        if ($absolute === null) {
+            return null;
+        }
+
+        $zpl = @file_get_contents($absolute);
+
+        return $zpl === false ? null : $zpl;
     }
 }
