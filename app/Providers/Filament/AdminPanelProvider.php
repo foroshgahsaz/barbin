@@ -71,7 +71,7 @@ class AdminPanelProvider extends PanelProvider
             ->sidebarCollapsibleOnDesktop()
             ->maxContentWidth(MaxWidth::Full)
             ->colors([
-                'primary' => Color::Amber,
+                'primary' => Color::hex('#0067b8'),
             ])
             ->navigationGroups([
                 NavigationGroup::make('فروش'),
@@ -82,7 +82,7 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->renderHook(
                 PanelsRenderHook::STYLES_AFTER,
-                fn (): string => '<link rel="stylesheet" href="'.asset('css/barbin-filament-admin.css?v=20261228-classic').'" />',
+                fn (): string => '<link rel="stylesheet" href="'.asset('css/barbin-filament-admin.css?v=20261228-fluent-step1').'" />',
             )
             ->renderHook(
                 PanelsRenderHook::SCRIPTS_AFTER,

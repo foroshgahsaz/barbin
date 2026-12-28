@@ -125,3 +125,31 @@
 .barbin-inbound-labels .barbin-inbound-label-btn.fi-btn-color-warning:hover {
     background-color: #b45309 !important;
 }
+
+/* مرحله ۱ — فقط رنگ Fluent: نوار آبی بالا (بدون تغییر منو/سایدبار) */
+:root {
+    --barbin-fluent-blue: #0067b8;
+}
+
+.fi-topbar nav,
+.fi-topbar {
+    background-color: var(--barbin-fluent-blue) !important;
+    box-shadow: none !important;
+    border-bottom: none !important;
+}
+
+.fi-topbar .fi-logo,
+.fi-topbar .fi-logo span,
+.fi-topbar .fi-icon-btn,
+.fi-topbar .fi-topbar-open-sidebar-btn,
+.fi-topbar button:not(.fi-btn) {
+    color: #fff !important;
+}
+
+.fi-topbar .fi-global-search-field input,
+.fi-topbar input[type='search'] {
+    background: #fff !important;
+    color: #323130 !important;
+    border-radius: 4px;
+    border: none !important;
+}
