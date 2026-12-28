@@ -65,10 +65,25 @@ final class OutlookShell
         $items = self::navigationItems();
 
         if ($moduleKey === self::DASHBOARD_KEY) {
-            return self::itemsInGroup($items, null)
-                ->map(fn (NavigationItem $item) => self::mapFolderRow($item))
-                ->values()
-                ->all();
+            $rows = [
+                self::mapFolderRowManual('داشبورد', Dashboard::getUrl(), true, 'heroicon-o-squares-2x2'),
+            ];
+
+            foreach (self::MODULE_ORDER as $group) {
+                $first = self::itemsInGroup($items, $group)->first();
+                if ($first === null) {
+                    continue;
+                }
+
+                $rows[] = self::mapFolderRowManual(
+                    $group,
+                    (string) $first->getUrl(),
+                    false,
+                    self::iconForModule($group),
+                );
+            }
+
+            return $rows;
         }
 
         return self::itemsInGroup($items, $moduleKey)
@@ -181,7 +196,7 @@ final class OutlookShell
         $moduleKey ??= self::activeModuleKey();
 
         if ($moduleKey === self::DASHBOARD_KEY) {
-            return 'انبار بین';
+            return 'داشبورد';
         }
 
         return $moduleKey;
@@ -231,12 +246,25 @@ final class OutlookShell
      */
     private static function mapFolderRow(NavigationItem $item): array
     {
+        return self::mapFolderRowManual(
+            (string) $item->getLabel(),
+            (string) $item->getUrl(),
+            $item->isActive(),
+            (string) ($item->getIcon() ?? 'heroicon-o-folder'),
+        );
+    }
+
+    /**
+     * @return array{key: string, label: string, icon: string, url: string, active: bool}
+     */
+    private static function mapFolderRowManual(string $label, string $url, bool $active, string $icon): array
+    {
         return [
-            'key' => md5((string) $item->getUrl()),
-            'label' => (string) $item->getLabel(),
-            'icon' => (string) ($item->getIcon() ?? 'heroicon-o-folder'),
-            'url' => (string) $item->getUrl(),
-            'active' => $item->isActive(),
+            'key' => md5($label.$url),
+            'label' => $label,
+            'icon' => $icon,
+            'url' => $url,
+            'active' => $active,
         ];
     }
 
