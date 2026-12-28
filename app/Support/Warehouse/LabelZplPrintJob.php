@@ -59,6 +59,30 @@ final class LabelZplPrintJob
             return null;
         }
 
+        return self::materialize($job);
+    }
+
+    /**
+     * برای ثبت «چاپ شده» حتی اگر job قبلاً complete شده (چاپ موفق + ثبت ناموفق).
+     *
+     * @return array{zpl: string, carton_unit_ids: list<int>, user_id: int, job_id: int}|null
+     */
+    public static function resolveForMarking(string $token, int $userId): ?array
+    {
+        $job = self::findByToken($token);
+        if ($job === null || (int) $job->requested_by !== $userId) {
+            return null;
+        }
+
+        return self::materialize($job);
+    }
+
+    /**
+     * @return array{zpl: string, carton_unit_ids: list<int>, user_id: int, job_id: int}|null
+     */
+    private static function materialize(WarehousePrintJob $job): ?array
+    {
+
         $zpl = $job->payload;
         if (! is_string($zpl) || $zpl === '') {
             $zpl = self::readZplFromFile($job->file_path);
@@ -83,8 +107,8 @@ final class LabelZplPrintJob
 
     public static function forget(string $token): void
     {
-        $job = self::findPending($token);
-        if ($job === null) {
+        $job = self::findByToken($token);
+        if ($job === null || $job->status !== 'pending') {
             return;
         }
 
@@ -102,6 +126,17 @@ final class LabelZplPrintJob
                 $query->where('public_token', $token)
                     ->orWhere('meta->public_token', $token);
             })
+            ->first();
+    }
+
+    private static function findByToken(string $token): ?WarehousePrintJob
+    {
+        return WarehousePrintJob::query()
+            ->where(function ($query) use ($token): void {
+                $query->where('public_token', $token)
+                    ->orWhere('meta->public_token', $token);
+            })
+            ->orderByDesc('id')
             ->first();
     }
 

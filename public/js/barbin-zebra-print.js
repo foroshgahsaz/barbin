@@ -108,6 +108,7 @@
             headers: {
                 Accept: 'application/json',
                 'Content-Type': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
                 'X-XSRF-TOKEN': csrfToken(),
                 'X-CSRF-TOKEN': csrfToken(),
             },
@@ -115,7 +116,21 @@
         });
 
         if (! markResponse.ok) {
-            throw new Error('چاپ انجام شد ولی ثبت «چاپ شده» در سامانه ناموفق بود.');
+            let detail = '';
+            try {
+                const payload = await markResponse.json();
+                if (payload && payload.message) {
+                    detail = String(payload.message);
+                }
+            } catch (ignore) {
+                detail = await markResponse.text();
+            }
+            const status = markResponse.status;
+            throw new Error(
+                'چاپ انجام شد ولی ثبت «چاپ شده» در سامانه ناموفق بود.'
+                + (detail ? '\n'+detail : '')
+                + (status ? '\n(HTTP '+status+')' : ''),
+            );
         }
 
         return markResponse.json();
@@ -127,6 +142,10 @@
         const usedPrinter = await printZpl(qz, zpl);
 
         const marked = await markPrinted(token);
+
+        if (window.Livewire && typeof window.Livewire.dispatch === 'function') {
+            window.Livewire.dispatch('barbin-zebra-printed');
+        }
 
         return { usedPrinter, marked };
     }

@@ -66,7 +66,15 @@ class InboundLineLabelStatusTest extends TestCase
             ]);
         }
 
-        $this->assertTrue(InboundLineLabelStatus::for($line, CartonHalfRole::Small)['complete']);
+        $small = InboundLineLabelStatus::for($line, CartonHalfRole::Small);
+        $this->assertTrue($small['complete']);
+        $this->assertSame(0, $small['printed']);
+        $this->assertFalse($small['print_complete']);
+
+        CartonUnit::query()->where('half_role', CartonHalfRole::Small)->first()?->update(['label_printed_at' => now()]);
+        $smallAfter = InboundLineLabelStatus::for($line->fresh(), CartonHalfRole::Small);
+        $this->assertSame(1, $smallAfter['printed']);
+
         $this->assertTrue(InboundLineLabelStatus::for($line, CartonHalfRole::Large)['complete']);
         $this->assertTrue(InboundLineLabelStatus::allSerialsComplete($line));
     }

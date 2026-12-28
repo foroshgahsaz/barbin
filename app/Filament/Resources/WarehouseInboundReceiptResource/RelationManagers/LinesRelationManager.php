@@ -15,12 +15,19 @@ use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Livewire\Attributes\On;
 
 class LinesRelationManager extends RelationManager
 {
     protected static string $relationship = 'lines';
 
     protected static ?string $title = 'ردیف‌های کالا';
+
+    #[On('barbin-zebra-printed')]
+    public function refreshAfterZebraPrint(): void
+    {
+        // Livewire re-render — نمایش «چاپ شده» به‌روز می‌شود.
+    }
 
     public function form(Form $form): Form
     {
