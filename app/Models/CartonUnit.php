@@ -24,6 +24,7 @@ class CartonUnit extends Model
         'warehouse_outbound_receipt_id',
         'superseded_by_carton_unit_id',
         'received_at',
+        'label_printed_at',
         'shipped_at',
         'warranty_code',
         'warranty_customer_mobile',
@@ -37,6 +38,7 @@ class CartonUnit extends Model
             'status' => CartonUnitStatus::class,
             'content_status' => CartonContentStatus::class,
             'received_at' => 'datetime',
+            'label_printed_at' => 'datetime',
             'shipped_at' => 'datetime',
             'warranty_activated_at' => 'datetime',
         ];

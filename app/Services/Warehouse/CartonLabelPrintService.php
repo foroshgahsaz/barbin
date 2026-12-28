@@ -17,6 +17,7 @@ use App\Models\WarehouseInboundLine;
 use App\Models\WarehouseInboundReceipt;
 use App\Support\JalaliDate;
 use App\Support\Warehouse\InboundLineLabelStatus;
+use App\Support\Warehouse\LabelZplPrintJob;
 use App\Support\WarehouseLabelStorage;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -28,7 +29,168 @@ class CartonLabelPrintService
         private ProductCartonContentDefinitionService $contentDefinitions,
         private CartonSerialGenerator $serialGenerator,
         private CartonLabelPdfGenerator $pdfGenerator,
+        private CartonLabelZplGenerator $zplGenerator,
     ) {}
+
+    /**
+     * @return array{token: string, count: int}
+     */
+    public function prepareZplJobForFinanceImport(
+        FinanceInventoryImport $import,
+        User $user,
+        CartonHalfRole $halfRole,
+    ): array {
+        $warehouse = Warehouse::central() ?? throw new \RuntimeException('انبار مرکزی تعریف نشده است.');
+
+        $receipt = WarehouseInboundReceipt::query()->firstOrCreate(
+            [
+                'finance_inventory_import_id' => $import->id,
+            ],
+            [
+                'receipt_number' => 'OPEN-'.$import->id,
+                'warehouse_id' => $warehouse->id,
+                'created_by' => $user->id,
+                'status' => WarehouseReceiptStatus::Labeling,
+                'received_at' => $import->imported_at,
+                'notes' => 'موجودی اولیه از ایمپورت مالی #'.$import->id,
+            ],
+        );
+
+        $import->load('lines');
+        $labels = [];
+        $unitIds = [];
+
+        foreach ($import->lines as $line) {
+            $inboundLine = WarehouseInboundLine::query()->firstOrCreate(
+                [
+                    'warehouse_inbound_receipt_id' => $receipt->id,
+                    'product_code' => $line->product_code,
+                ],
+                [
+                    'description' => $line->description,
+                    'quantity' => (int) $line->quantity,
+                ],
+            );
+
+            $inboundLine = $inboundLine->fresh();
+            $labels = array_merge($labels, $this->labelsForInboundLineRole($inboundLine, $user, $halfRole, $import));
+            $unitIds = array_merge($unitIds, $this->unitsForLineRole($inboundLine, $halfRole)->pluck('id')->all());
+        }
+
+        if ($labels === []) {
+            throw new \InvalidArgumentException('برچسبی برای چاپ نیست (نوع نیمه یا تعداد را بررسی کنید).');
+        }
+
+        return $this->issueZplJob($labels, $unitIds, $user);
+    }
+
+    /**
+     * @return array{token: string, count: int}
+     */
+    public function prepareZplJobForInboundLineRole(
+        WarehouseInboundLine $line,
+        User $user,
+        CartonHalfRole $halfRole,
+        bool $ensureSerials = true,
+    ): array {
+        $line->load('receipt');
+        $packing = $this->packingResolver->forProductCode($line->product_code);
+        if ($this->countForRole($packing, $halfRole, (int) $line->quantity) === 0) {
+            throw new \InvalidArgumentException('این کالا برای این نیمه برچسب ندارد.');
+        }
+
+        $this->reconcileInboundLineSerialCounts($line);
+        if ($ensureSerials) {
+            $this->ensureInboundLineUnits($line, $user, $halfRole);
+        }
+
+        $expected = $this->countForRole($packing, $halfRole, (int) $line->quantity);
+        $actual = $this->unitsForLineRole($line, $halfRole)->count();
+        if ($actual < $expected) {
+            throw new \InvalidArgumentException(
+                "سریال کافی نیست ({$actual}/{$expected}). ابتدا «تولید بارکد» را بزنید.",
+            );
+        }
+
+        $labels = $this->labelsFromExistingUnits($line, $halfRole);
+        $unitIds = $this->unitsForLineRole($line, $halfRole)->pluck('id')->all();
+
+        return $this->issueZplJob($labels, $unitIds, $user);
+    }
+
+    /**
+     * @return array{token: string, count: int}
+     */
+    public function prepareZplJobForInboundLineCombined(WarehouseInboundLine $line, User $user): array
+    {
+        $line->load('receipt');
+        $labels = [];
+        $unitIds = [];
+
+        foreach (InboundLineLabelStatus::halvesFor($line) as $half) {
+            if (! $half['complete']) {
+                throw new \InvalidArgumentException(
+                    "سریال کامل نیست ({$half['label']}: {$half['actual']}/{$half['expected']}).",
+                );
+            }
+            $role = CartonHalfRole::from($half['role']);
+            $labels = array_merge($labels, $this->labelsFromExistingUnits($line, $role));
+            $unitIds = array_merge($unitIds, $this->unitsForLineRole($line, $role)->pluck('id')->all());
+        }
+
+        if ($labels === []) {
+            throw new \InvalidArgumentException('برچسبی برای این ردیف تعریف نشده است.');
+        }
+
+        return $this->issueZplJob($labels, $unitIds, $user);
+    }
+
+    /**
+     * @param  list<int>  $cartonUnitIds
+     */
+    public function markCartonUnitsLabelPrinted(array $cartonUnitIds, User $user): int
+    {
+        $marked = 0;
+        $now = now();
+
+        DB::transaction(function () use ($cartonUnitIds, $user, $now, &$marked): void {
+            $units = CartonUnit::query()->whereIn('id', $cartonUnitIds)->lockForUpdate()->get();
+            foreach ($units as $unit) {
+                if ($unit->label_printed_at !== null) {
+                    continue;
+                }
+                $unit->update(['label_printed_at' => $now]);
+                CartonUnitEvent::query()->create([
+                    'carton_unit_id' => $unit->id,
+                    'event_type' => CartonEventType::LabelPrinted,
+                    'warehouse_id' => $unit->warehouse_id,
+                    'user_id' => $user->id,
+                    'warehouse_inbound_receipt_id' => $unit->warehouse_inbound_receipt_id,
+                    'meta' => ['serial' => $unit->serial],
+                    'occurred_at' => $now,
+                ]);
+                $marked++;
+            }
+        });
+
+        return $marked;
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $labels
+     * @param  list<int>  $cartonUnitIds
+     * @return array{token: string, count: int}
+     */
+    private function issueZplJob(array $labels, array $cartonUnitIds, User $user): array
+    {
+        $zpl = $this->zplGenerator->render($labels);
+        $token = LabelZplPrintJob::issue($zpl, $cartonUnitIds, $user->id);
+
+        return [
+            'token' => $token,
+            'count' => count($labels),
+        ];
+    }
 
     /**
      * @return array{path: string, relative: string, count: int}

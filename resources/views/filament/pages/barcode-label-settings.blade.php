@@ -27,9 +27,9 @@
                 </thead>
                 <tbody class="divide-y divide-amber-100 dark:divide-amber-900/40">
                     <tr>
-                        <td class="px-3 py-2">لیبل Zebra GK888t (فایل ZPL)</td>
-                        <td class="px-3 py-2">همین صفحه — دکمه <strong>دانلود نمونه ZPL</strong> بالا</td>
-                        <td class="px-3 py-2">فعلاً فقط <strong>نمونه/تست</strong>؛ دکمه «چاپ مستقیم روی پرینتر» هنوز نیست</td>
+                        <td class="px-3 py-2">چاپ Zebra GK888t (100×60 ZPL)</td>
+                        <td class="px-3 py-2">حواله ورود یا ایمپورت مالی → <strong>چاپ Zebra</strong></td>
+                        <td class="px-3 py-2">QZ Tray روی PC انبار + نام پرینتر در بخش پایین</td>
                     </tr>
                     <tr>
                         <td class="px-3 py-2">برچسب روی کاغذ A4 (PDF)</td>

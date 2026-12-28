@@ -17,7 +17,7 @@ class CartonLabelZplGenerator
     {
         $dpi = max(150, (int) config('barbin.zpl.dpi', 203));
         $widthMm = max(20.0, (float) config('barbin.zpl.width_mm', 100));
-        $heightMm = max(15.0, (float) config('barbin.zpl.height_mm', 50));
+        $heightMm = max(15.0, (float) config('barbin.zpl.height_mm', 60));
 
         return [
             'dpi' => $dpi,
@@ -34,10 +34,10 @@ class CartonLabelZplGenerator
     public function samplePayload(): array
     {
         return [
-            'serial' => 'SAMPLE-GK888T-001',
-            'product_code' => '100234',
-            'description' => 'نمونه شرح کالا — در ZPL فعلاً لاتین/اعداد',
-            'half_role' => CartonHalfRole::Small,
+            'serial' => 'N5-PCS-261212-VR-BRB',
+            'product_code' => '080302606526',
+            'description' => 'پارس اوپال 28 پارچه 6 نفره طرح پرهام کد 526',
+            'half_role' => CartonHalfRole::Single,
             'small_pieces' => 31,
             'large_pieces' => 79,
             'warehouse_name' => 'انبار مرکزی',
@@ -74,57 +74,47 @@ class CartonLabelZplGenerator
         $dim = $this->dimensions();
         $w = $dim['width_dots'];
         $h = $dim['height_dots'];
+        $marginX = 24;
+        $innerW = $w - ($marginX * 2);
 
         $serial = $this->zplField((string) $label['serial']);
-        $role = $label['half_role'];
-        $pieces = $role === CartonHalfRole::Small ? $label['small_pieces'] : ($role === CartonHalfRole::Large ? $label['large_pieces'] : null);
+        $qualityLine = $this->zplField((string) config('barbin.zpl.quality_line', 'H.T  GRADE A'));
+        $warrantyLine = $this->zplField((string) config('barbin.zpl.warranty_line_fa', 'برای فعال سازی گارانتی رمزینه را اسکن کنید'));
 
-        $lines = [];
-        if (! empty($fields['show_half_role'])) {
-            $lines[] = $this->roleAscii($role, $pieces);
-        }
-        if (! empty($fields['show_product_code'])) {
-            $lines[] = 'CODE: '.$this->asciiOnly((string) $label['product_code']);
-        }
+        $description = '';
         if (! empty($fields['show_description']) && filled($label['description'])) {
-            $lines[] = $this->asciiOnly(mb_strimwidth((string) $label['description'], 0, 42, '...'));
+            $description = $this->zplField(mb_strimwidth((string) $label['description'], 0, 88, '…'));
         }
-        if (! empty($fields['show_warehouse'])) {
-            $lines[] = 'WH: '.$this->asciiOnly((string) $label['warehouse_name']);
-        }
-        if (! empty($fields['show_received_at'])) {
-            $lines[] = 'RCV: '.$this->asciiOnly((string) $label['received_at']);
-        }
-        if (! empty($fields['show_receipt_number']) && filled($label['receipt_number'])) {
-            $lines[] = 'RCP: '.$this->asciiOnly((string) $label['receipt_number']);
-        }
-
-        $barcodeY = 28;
-        $barcodeHeight = 56;
-        $barcodeX = 24;
-        $qrX = max(24, $w - 160);
-        $qrY = 24;
-        $textY = $barcodeY + $barcodeHeight + 18;
-        $textX = 24;
-        $lineHeight = 26;
 
         $zpl = "^XA\n";
         $zpl .= "^PW{$w}\n";
         $zpl .= "^LL{$h}\n";
         $zpl .= "^LH0,0\n";
         $zpl .= "^CI28\n";
-        $zpl .= "^FO{$barcodeX},{$barcodeY}^BY2,2,{$barcodeHeight}^BCN,{$barcodeHeight},Y,N,N^FD{$serial}^FS\n";
-        $zpl .= "^FO{$qrX},{$qrY}^BQN,2,4^FDMA,{$serial}^FS\n";
 
-        if (! empty($fields['show_serial'])) {
-            $serialY = $textY + count($lines) * $lineHeight + 4;
-            $zpl .= "^FO{$textX},{$serialY}^A0N,22,22^FD{$serial}^FS\n";
+        $zpl .= "^FO{$marginX},18^BY2,3,72^BCN,72,Y,N,N^FD{$serial}^FS\n";
+        $zpl .= "^FO{$marginX},98^GB{$innerW},2,2^FS\n";
+
+        if ($description !== '') {
+            $zpl .= "^FO{$marginX},108^A0N,22,20^FB{$innerW},2,0,C,0^FD{$description}^FS\n";
         }
 
-        foreach ($lines as $i => $line) {
-            $y = $textY + ($i * $lineHeight);
-            $zpl .= '^FO'.$textX.','.$y.'^A0N,22,22^FD'.$this->zplField($line).'^FS'."\n";
+        $zpl .= "^FO{$marginX},168^GB{$innerW},2,2^FS\n";
+        $zpl .= "^FO".($marginX + 8).",188^BQN,2,5^FDMA,{$serial}^FS\n";
+
+        $textX = $marginX + 175;
+        $textW = $w - $textX - $marginX;
+        $zpl .= "^FO{$textX},196^A0N,24,22^FB{$textW},1,0,L,0^FD{$serial}^FS\n";
+
+        if (! empty($fields['show_half_role'])) {
+            $role = $label['half_role'];
+            $pieces = $role === CartonHalfRole::Small ? $label['small_pieces'] : ($role === CartonHalfRole::Large ? $label['large_pieces'] : null);
+            $roleLine = $this->zplField($this->roleAscii($role, $pieces));
+            $zpl .= "^FO{$textX},228^A0N,18,18^FB{$textW},1,0,L,0^FD{$roleLine}^FS\n";
         }
+
+        $zpl .= "^FO{$textX},252^A0N,20,18^FB{$textW},1,0,L,0^FD{$qualityLine}^FS\n";
+        $zpl .= "^FO{$textX},280^A0N,18,16^FB{$textW},2,0,R,0^FD{$warrantyLine}^FS\n";
 
         $zpl .= "^XZ\n";
 
@@ -139,25 +129,10 @@ class CartonLabelZplGenerator
     private function roleAscii(CartonHalfRole $role, ?int $pieces): string
     {
         return match ($role) {
-            CartonHalfRole::Single => 'TYPE: SINGLE CARTON',
-            CartonHalfRole::Small => $pieces !== null ? "TYPE: SMALL SET ({$pieces}pc)" : 'TYPE: SMALL SET',
-            CartonHalfRole::Large => $pieces !== null ? "TYPE: LARGE SET ({$pieces}pc)" : 'TYPE: LARGE SET',
+            CartonHalfRole::Single => 'SINGLE CARTON',
+            CartonHalfRole::Small => $pieces !== null ? "SMALL SET {$pieces}pc" : 'SMALL SET',
+            CartonHalfRole::Large => $pieces !== null ? "LARGE SET {$pieces}pc" : 'LARGE SET',
         };
-    }
-
-    private function asciiOnly(string $value): string
-    {
-        $value = preg_replace('/\s+/u', ' ', trim($value)) ?? '';
-        if ($value === '') {
-            return '-';
-        }
-
-        $latin = @iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $value);
-        if ($latin !== false && trim($latin) !== '') {
-            return trim($latin);
-        }
-
-        return preg_replace('/[^\x20-\x7E]/', '', $value) ?: '-';
     }
 
     private function zplField(string $value): string
