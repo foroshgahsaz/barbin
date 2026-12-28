@@ -112,6 +112,12 @@ class DeployProbe
                     && is_file(public_path('samples/barbin-zebra-gk888t-sample-100x60mm.zpl'))
                     && str_contains((string) file_get_contents(base_path('routes/web.php')), 'warehouse.labels.zpl.sample'),
             ],
+            [
+                'key' => 'zebra_qz_print',
+                'label' => 'چاپ Zebra با QZ Tray (حواله / ایمپورت)',
+                'ok' => is_file(public_path('js/barbin-zebra-print.js'))
+                    && str_contains((string) file_get_contents(base_path('routes/web.php')), 'warehouse.labels.zpl.job'),
+            ],
         ];
     }
 
@@ -137,8 +143,8 @@ class DeployProbe
             'ok' => self::allOk(),
             'release' => $release,
             'checks' => self::checks(),
-            'expected_merge' => 'release='.$release.' — نمونه ZPL Zebra GK888t',
-            'deploy_hint' => 'بعد از Redeploy: release='.$release.' و zebra_zpl_sample=ok — تنظیمات برچسب → دانلود نمونه ZPL',
+            'expected_merge' => 'release='.$release.' — چاپ Zebra QZ + لیبل 100×60',
+            'deploy_hint' => 'بعد از Redeploy: zebra_qz_print=ok — QZ Tray روی PC انبار',
             'urls' => [
                 'peyda_css' => url('/css/peyda-font.css'),
                 'peyda_font' => url('/fonts/PeydaWebVF.woff2'),

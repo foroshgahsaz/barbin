@@ -14,33 +14,59 @@
                 <span class="tabular-nums text-gray-500 dark:text-gray-400">{{ $status['actual'] }} / {{ $status['expected'] }} سریال</span>
             </div>
 
-            @if ($status['complete'])
-                <x-filament::button
-                    type="button"
-                    color="success"
-                    size="sm"
-                    icon="heroicon-o-arrow-down-tray"
-                    class="barbin-inbound-label-btn shrink-0 shadow-sm"
-                    wire:click="downloadLineHalfLabels({{ $record->id }}, '{{ $status['role'] }}')"
-                    wire:loading.attr="disabled"
-                    wire:target="downloadLineHalfLabels"
-                >
-                    دانلود PDF بارکد
-                </x-filament::button>
-            @else
-                <x-filament::button
-                    type="button"
-                    color="warning"
-                    size="sm"
-                    icon="heroicon-o-qr-code"
-                    class="barbin-inbound-label-btn shrink-0 shadow-sm"
-                    wire:click="produceLineHalfLabels({{ $record->id }}, '{{ $status['role'] }}')"
-                    wire:loading.attr="disabled"
-                    wire:target="produceLineHalfLabels"
-                >
-                    تولید بارکد
-                </x-filament::button>
-            @endif
+            <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+                @if ($status['complete'])
+                    <x-filament::button
+                        type="button"
+                        color="primary"
+                        size="sm"
+                        icon="heroicon-o-printer"
+                        class="barbin-inbound-label-btn shrink-0 shadow-sm"
+                        wire:click="zebraPrintLineHalfLabels({{ $record->id }}, '{{ $status['role'] }}')"
+                        wire:loading.attr="disabled"
+                        wire:target="zebraPrintLineHalfLabels"
+                    >
+                        چاپ Zebra
+                    </x-filament::button>
+                    <x-filament::button
+                        type="button"
+                        color="success"
+                        size="sm"
+                        icon="heroicon-o-arrow-down-tray"
+                        class="barbin-inbound-label-btn shrink-0 shadow-sm"
+                        wire:click="downloadLineHalfLabels({{ $record->id }}, '{{ $status['role'] }}')"
+                        wire:loading.attr="disabled"
+                        wire:target="downloadLineHalfLabels"
+                    >
+                        دانلود PDF
+                    </x-filament::button>
+                @else
+                    <x-filament::button
+                        type="button"
+                        color="primary"
+                        size="sm"
+                        icon="heroicon-o-printer"
+                        class="barbin-inbound-label-btn shrink-0 shadow-sm"
+                        wire:click="zebraPrintLineHalfLabels({{ $record->id }}, '{{ $status['role'] }}')"
+                        wire:loading.attr="disabled"
+                        wire:target="zebraPrintLineHalfLabels"
+                    >
+                        چاپ Zebra
+                    </x-filament::button>
+                    <x-filament::button
+                        type="button"
+                        color="warning"
+                        size="sm"
+                        icon="heroicon-o-qr-code"
+                        class="barbin-inbound-label-btn shrink-0 shadow-sm"
+                        wire:click="produceLineHalfLabels({{ $record->id }}, '{{ $status['role'] }}')"
+                        wire:loading.attr="disabled"
+                        wire:target="produceLineHalfLabels"
+                    >
+                        تولید + PDF
+                    </x-filament::button>
+                @endif
+            </div>
         </div>
     @endforeach
 </div>

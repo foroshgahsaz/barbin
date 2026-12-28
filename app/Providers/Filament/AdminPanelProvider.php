@@ -85,8 +85,18 @@ class AdminPanelProvider extends PanelProvider
                 fn (): string => '<link rel="stylesheet" href="'.asset('css/barbin-filament-admin.css?v=20261228-classic').'" />',
             )
             ->renderHook(
+                PanelsRenderHook::HEAD_END,
+                fn (): string => auth()->check()
+                    ? view('filament.hooks.zebra-print-config')->render()
+                    : '',
+            )
+            ->renderHook(
                 PanelsRenderHook::SCRIPTS_AFTER,
-                fn (): string => '<script src="'.asset('js/barbin-barcode-camera.js?v=20261219-live-scan').'" defer></script>',
+                fn (): string => '<script src="'.asset('js/barbin-barcode-camera.js?v=20261219-live-scan').'" defer></script>'
+                    .(auth()->check()
+                        ? '<script src="https://cdn.jsdelivr.net/npm/qz-tray@2.2.4/qz-tray.js" defer></script>'
+                        .'<script src="'.asset('js/barbin-zebra-print.js?v=20261228-qz').'" defer></script>'
+                        : ''),
             )
             ->resources([
                 InventoryImportBatchResource::class,

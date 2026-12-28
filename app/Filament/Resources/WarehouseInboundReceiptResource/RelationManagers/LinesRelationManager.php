@@ -98,6 +98,12 @@ class LinesRelationManager extends RelationManager
                     ->color('success')
                     ->visible(fn (WarehouseInboundLine $record): bool => InboundLineLabelStatus::allSerialsComplete($record))
                     ->action(fn (WarehouseInboundLine $record) => $this->downloadAllLineLabels($record->id)),
+                Tables\Actions\Action::make('zebra_print_all_barcode')
+                    ->label('چاپ Zebra (همه)')
+                    ->icon('heroicon-o-printer')
+                    ->color('primary')
+                    ->visible(fn (WarehouseInboundLine $record): bool => InboundLineLabelStatus::allSerialsComplete($record))
+                    ->action(fn (WarehouseInboundLine $record) => $this->zebraPrintAllLineLabels($record->id)),
                 Tables\Actions\Action::make('generate_serials')
                     ->label('فقط سریال (بدون PDF)')
                     ->icon('heroicon-o-cube')
@@ -195,6 +201,43 @@ class LinesRelationManager extends RelationManager
         }
     }
 
+    public function zebraPrintLineHalfLabels(int $lineId, string $roleValue): void
+    {
+        $line = $this->resolveOwnerLine($lineId);
+        $role = CartonHalfRole::from($roleValue);
+
+        try {
+            $service = app(CartonLabelPrintService::class);
+            $halfRow = collect(InboundLineLabelStatus::halvesFor($line))->firstWhere('role', $roleValue);
+            $complete = is_array($halfRow) && ($halfRow['complete'] ?? false);
+
+            $result = $service->prepareZplJobForInboundLineRole(
+                $line,
+                auth()->user(),
+                $role,
+                ensureSerials: ! $complete,
+            );
+            $this->dispatchZebraPrintJob($result, 'ارسال به Zebra');
+        } catch (\Throwable $e) {
+            Notification::make()->title('خطا')->body($e->getMessage())->danger()->send();
+        }
+    }
+
+    public function zebraPrintAllLineLabels(int $lineId): void
+    {
+        $line = $this->resolveOwnerLine($lineId);
+
+        try {
+            $result = app(CartonLabelPrintService::class)->prepareZplJobForInboundLineCombined(
+                $line,
+                auth()->user(),
+            );
+            $this->dispatchZebraPrintJob($result, 'چاپ همه روی Zebra');
+        } catch (\Throwable $e) {
+            Notification::make()->title('خطا')->body($e->getMessage())->danger()->send();
+        }
+    }
+
     /**
      * @param  array{path: string, relative: string, count: int}  $result
      */
@@ -203,6 +246,20 @@ class LinesRelationManager extends RelationManager
         $url = route('warehouse.labels.pdf', ['token' => encrypt($result['relative'])]);
         $this->js("window.open('{$url}', '_blank')");
         Notification::make()->title($title)->body("تعداد برچسب: {$result['count']}")->success()->send();
+    }
+
+    /**
+     * @param  array{token: string, count: int}  $result
+     */
+    private function dispatchZebraPrintJob(array $result, string $title): void
+    {
+        $token = $result['token'];
+        $this->js("window.barbinZebraPrintFromToken('{$token}')");
+        Notification::make()
+            ->title($title)
+            ->body("تعداد برچسب: {$result['count']} — در حال ارسال به QZ Tray…")
+            ->success()
+            ->send();
     }
 
     private function resolveOwnerLine(int $lineId): WarehouseInboundLine

@@ -66,6 +66,14 @@ class BarcodeLabelSettingsPage extends Page implements HasForms
                 ->maxValue(5)
                 ->helperText('پیشنهاد: ۲ ستون × ۵ ردیف = ۱۰ برچسب در هر صفحه A4'),
             Forms\Components\TextInput::make('rows')->label('ردیف در A4')->numeric()->minValue(1)->maxValue(12),
+            Forms\Components\Section::make('چاپ Zebra (QZ Tray)')
+                ->schema([
+                    Forms\Components\TextInput::make('fields.zpl_printer_name')
+                        ->label('نام پرینتر در QZ Tray')
+                        ->maxLength(120)
+                        ->placeholder('ZDesigner GK888t')
+                        ->helperText('خالی بگذارید = پرینتر پیش‌فرض ویندوز. بعد از ذخیره، چاپ از حواله ورود / ایمپورت مالی.'),
+                ]),
         ])->statePath('data');
     }
 

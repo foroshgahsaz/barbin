@@ -11,6 +11,7 @@ enum CartonEventType: string
     case ContentInspected = 'content_inspected';
     case Relabeled = 'relabeled';
     case MarkedIncomplete = 'marked_incomplete';
+    case LabelPrinted = 'label_printed';
 
     public function labelFa(): string
     {
@@ -22,6 +23,7 @@ enum CartonEventType: string
             self::ContentInspected => 'کنترل محتوای کارتن',
             self::Relabeled => 'جایگزینی برچسب',
             self::MarkedIncomplete => 'ثبت ناقصی و انتقال به انبار ناقصی',
+            self::LabelPrinted => 'چاپ برچسب',
         };
     }
 }

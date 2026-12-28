@@ -4,7 +4,7 @@ return [
     /*
     | بعد از هر دیپلوی این مقدار عوض می‌شود — با barbin:verify-deploy یا /deploy-status چک کنید.
     */
-    'release' => '2026-12-28-fix-label-pdf-scan',
+    'release' => '2026-12-28-zebra-qz-print',
 
     'files_disk' => env('BARBIN_FILES_DISK', 'barbin'),
     'inventory' => [
@@ -61,5 +61,8 @@ return [
         'dpi' => (int) env('BARBIN_ZPL_DPI', 203),
         'width_mm' => (float) env('BARBIN_ZPL_WIDTH_MM', 100),
         'height_mm' => (float) env('BARBIN_ZPL_HEIGHT_MM', 60),
+        'quality_line' => 'H.T  GRADE A',
+        'warranty_line_fa' => 'برای فعال سازی گارانتی رمزینه را اسکن کنید',
+        'qz_printer_name' => env('BARBIN_ZPL_PRINTER_NAME', ''),
     ],
 ];

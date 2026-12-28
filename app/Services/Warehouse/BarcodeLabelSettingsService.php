@@ -21,6 +21,7 @@ class BarcodeLabelSettingsService
             'show_received_at' => true,
             'show_serial' => true,
             'show_receipt_number' => true,
+            'zpl_printer_name' => (string) config('barbin.zpl.qz_printer_name', ''),
         ];
 
         if ($row === null) {
