@@ -66,14 +66,12 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login(Login::class)
-            ->brandName('انبار بین')
+            ->brandName('Barbin')
             ->font('Peyda', url: '/css/peyda-font.css', provider: LocalFontProvider::class)
-            ->darkMode(false)
             ->sidebarCollapsibleOnDesktop()
-            ->sidebarWidth('13.125rem')
             ->maxContentWidth(MaxWidth::Full)
             ->colors([
-                'primary' => Color::hex('#0067b8'),
+                'primary' => Color::Amber,
             ])
             ->navigationGroups([
                 NavigationGroup::make('فروش'),
@@ -83,29 +81,12 @@ class AdminPanelProvider extends PanelProvider
                 NavigationGroup::make('تنظیمات'),
             ])
             ->renderHook(
-                PanelsRenderHook::HEAD_END,
-                fn (): string => view('filament.hooks.outlook-head')->render(),
-            )
-            ->renderHook(
-                PanelsRenderHook::TOPBAR_AFTER,
-                fn (): string => view('filament.hooks.outlook-chrome')->render(),
-            )
-            ->renderHook(
-                PanelsRenderHook::SIDEBAR_NAV_START,
-                fn (): string => view('filament.hooks.outlook-folder-sidebar')->render(),
-            )
-            ->renderHook(
-                PanelsRenderHook::BODY_END,
-                fn (): string => view('filament.hooks.outlook-app-rail')->render(),
-            )
-            ->renderHook(
                 PanelsRenderHook::STYLES_AFTER,
-                fn (): string => '<link rel="stylesheet" href="'.asset('css/barbin-filament-admin.css?v=20261228-rail-fix').'" />',
+                fn (): string => '<link rel="stylesheet" href="'.asset('css/barbin-filament-admin.css?v=20261228-classic').'" />',
             )
             ->renderHook(
                 PanelsRenderHook::SCRIPTS_AFTER,
-                fn (): string => '<script src="'.asset('js/barbin-barcode-camera.js?v=20261219-live-scan').'" defer></script>'
-                    .'<script src="'.asset('js/barbin-outlook-shell.js?v=20261228-rail-fix').'" defer></script>',
+                fn (): string => '<script src="'.asset('js/barbin-barcode-camera.js?v=20261219-live-scan').'" defer></script>',
             )
             ->resources([
                 InventoryImportBatchResource::class,
