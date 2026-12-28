@@ -98,6 +98,20 @@ class DeployProbe
                     && filesize(public_path('js/zxing-browser.min.js')) > 100_000
                     && array_key_exists('warehouse.scan_camera', \App\Support\BarbinPermissions::labels()),
             ],
+            [
+                'key' => 'outlook_admin_theme',
+                'label' => 'تم Outlook ادمین (OutlookShell + CSS/JS)',
+                'ok' => is_file(app_path('Support/Filament/OutlookShell.php'))
+                    && is_file(public_path('js/barbin-outlook-shell.js'))
+                    && is_file(public_path('css/barbin-filament-admin.css'))
+                    && str_contains((string) file_get_contents(public_path('css/barbin-filament-admin.css')), 'barbin-outlook'),
+            ],
+            [
+                'key' => 'admin_light_only',
+                'label' => 'غیرفعال بودن dark mode در پنل',
+                'ok' => is_file(app_path('Providers/Filament/AdminPanelProvider.php'))
+                    && str_contains((string) file_get_contents(app_path('Providers/Filament/AdminPanelProvider.php')), 'darkMode(false)'),
+            ],
         ];
     }
 
@@ -113,7 +127,7 @@ class DeployProbe
     }
 
     /**
-     * @return array{ok: bool, checks: array<int, array{key: string, label: string, ok: bool}>, expected_merge: string, urls: array<string, string>}
+     * @return array{ok: bool, checks: array<int, array{key: string, label: string, ok: bool}>, expected_merge: string, deploy_hint: string, urls: array<string, string>}
      */
     public static function report(): array
     {
@@ -123,10 +137,13 @@ class DeployProbe
             'ok' => self::allOk(),
             'release' => $release,
             'checks' => self::checks(),
-            'expected_merge' => 'release='.$release.' — اسکن دوربین + بارکد انبار (main)',
+            'expected_merge' => 'release='.$release.' — تم Outlook + مقاصد خروج و اسکن دوربین (main)',
+            'deploy_hint' => 'بعد از Redeploy: release='.$release.' و outlook_admin_theme=ok در /deploy-status',
             'urls' => [
                 'peyda_css' => url('/css/peyda-font.css'),
                 'peyda_font' => url('/fonts/PeydaWebVF.woff2'),
+                'outlook_admin_css' => asset('css/barbin-filament-admin.css?v=20261228'),
+                'outlook_shell_js' => asset('js/barbin-outlook-shell.js?v=20261228'),
                 'deploy_status' => url('/deploy-status'),
             ],
         ];
