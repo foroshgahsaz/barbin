@@ -3,11 +3,13 @@
 namespace App\Services\Warehouse;
 
 use App\Enums\CartonHalfRole;
+use App\Support\Warehouse\ZplPersianTextRaster;
 
 class CartonLabelZplGenerator
 {
     public function __construct(
         private BarcodeLabelSettingsService $settings,
+        private ZplPersianTextRaster $persianRaster,
     ) {}
 
     /**
@@ -106,21 +108,36 @@ class CartonLabelZplGenerator
         $zpl .= "^PW{$w}\n";
         $zpl .= "^LL{$h}\n";
         $zpl .= "^LH0,0\n";
-        $zpl .= "^CI28\n";
+        $zpl .= "^PO0\n";
+        $zpl .= "^MMT\n";
         $zpl .= "^MD15\n";
 
         $zpl .= "^FO{$marginX},{$barcodeY}^BY2,2,{$barcodeHeight}^BCN,{$barcodeHeight},N,N,N^FD{$serial}^FS\n";
         $zpl .= $this->dashedHorizontalRule($marginX, $line1Y, $innerW);
 
         if ($description !== '') {
-            $zpl .= "^FO{$marginX},{$descY}^A0N,26,22^FB{$innerW},2,6,C,0^FD{$description}^FS\n";
+            $rawDescription = mb_strimwidth((string) $label['description'], 0, 96, '…', 'UTF-8');
+            $descRaster = $this->persianRaster->raster($rawDescription, $innerW, 22, 'C', 2);
+            if ($descRaster !== null) {
+                $zpl .= $this->persianRaster->fieldCommand($marginX, $descY, $descRaster);
+            } else {
+                $zpl .= "^FO{$marginX},{$descY}^A0N,26,22^FB{$innerW},2,6,C,0^FD{$description}^FS\n";
+            }
         }
 
         $zpl .= $this->dashedHorizontalRule($marginX, $line2Y, $innerW);
         $zpl .= "^FO{$qrX},{$qrY}^BQN,2,6^FDMA,{$serial}^FS\n";
         $zpl .= "^FO{$metaX},{$serialY}^A0N,28,24^FB{$metaW},2,0,L,0^FD{$serial}^FS\n";
         $zpl .= "^FO{$metaX},{$gradeY}^A0N,22,20^FB{$metaW},1,0,L,0^FD{$qualityLine}^FS\n";
-        $zpl .= "^FO{$marginX},{$warrantyY}^A0N,20,18^FB{$innerW},2,4,R,0^FD{$warrantyLine}^FS\n";
+
+        $rawWarranty = (string) config('barbin.zpl.warranty_line_fa', 'برای فعال سازی گارانتی رمزینه را اسکن کنید');
+        $warrantyRaster = $this->persianRaster->raster($rawWarranty, $innerW, 18, 'R', 2);
+        if ($warrantyRaster !== null) {
+            $warrantyYRaster = max($qrY, $warrantyY - 8);
+            $zpl .= $this->persianRaster->fieldCommand($marginX, $warrantyYRaster, $warrantyRaster);
+        } else {
+            $zpl .= "^FO{$marginX},{$warrantyY}^A0N,20,18^FB{$innerW},2,4,R,0^FD{$warrantyLine}^FS\n";
+        }
 
         $zpl .= "^XZ\n";
 

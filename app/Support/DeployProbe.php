@@ -118,6 +118,17 @@ class DeployProbe
                 'ok' => is_file(public_path('js/barbin-zebra-print.js'))
                     && str_contains((string) file_get_contents(base_path('routes/web.php')), 'warehouse.labels.zpl.job'),
             ],
+            [
+                'key' => 'zpl_persian_font',
+                'label' => 'فونت فارسی ZPL (گرافیک ^GFA)',
+                'ok' => is_file((string) config('barbin.zpl.persian_font_path'))
+                    && class_exists(\App\Support\Warehouse\ZplPersianTextRaster::class),
+            ],
+            [
+                'key' => 'carton_label_printed_at',
+                'label' => 'ستون label_printed_at (ثبت چاپ Zebra)',
+                'ok' => \Illuminate\Support\Facades\Schema::hasColumn('carton_units', 'label_printed_at'),
+            ],
         ];
     }
 
@@ -144,7 +155,7 @@ class DeployProbe
             'release' => $release,
             'checks' => self::checks(),
             'expected_merge' => 'release='.$release.' — چاپ Zebra QZ + لیبل 100×60',
-            'deploy_hint' => 'بعد از Redeploy: zebra_qz_print=ok — QZ Tray روی PC انبار',
+            'deploy_hint' => 'بعد از Redeploy: php artisan migrate + Ctrl+F5 — ZPL فارسی نیاز به Vazirmatn در storage/fonts',
             'urls' => [
                 'peyda_css' => url('/css/peyda-font.css'),
                 'peyda_font' => url('/fonts/PeydaWebVF.woff2'),

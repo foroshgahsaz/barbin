@@ -7,6 +7,7 @@
                 <tr class="border-b text-right">
                     <th class="p-2">سریال</th>
                     <th class="p-2">نوع</th>
+                    <th class="p-2">چاپ لیبل</th>
                     <th class="p-2">وضعیت</th>
                     <th class="p-2"></th>
                 </tr>
@@ -16,6 +17,13 @@
                     <tr class="border-b border-gray-100">
                         <td class="p-2 font-mono text-xs ltr:text-left">{{ $unit->serial }}</td>
                         <td class="p-2">{{ $unit->half_role->labelFa(null) }}</td>
+                        <td class="p-2">
+                            @if ($unit->label_printed_at)
+                                <span class="text-emerald-700 dark:text-emerald-400 text-xs" title="{{ $unit->label_printed_at }}">چاپ شده</span>
+                            @else
+                                <span class="text-gray-400 text-xs">فقط تولید</span>
+                            @endif
+                        </td>
                         <td class="p-2">{{ $unit->status->value }}</td>
                         <td class="p-2">
                             <a

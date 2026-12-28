@@ -10,21 +10,25 @@ use App\Services\Warehouse\ProductPackingResolver;
 final class InboundLineLabelStatus
 {
     /**
-     * @return array{role: string, applicable: bool, expected: int, actual: int, complete: bool, label: string}
+     * @return array{role: string, applicable: bool, expected: int, actual: int, printed: int, complete: bool, print_complete: bool, label: string}
      */
     public static function for(WarehouseInboundLine $line, CartonHalfRole $role): array
     {
         $packing = app(ProductPackingResolver::class)->forProductCode($line->product_code);
         $quantity = (int) $line->quantity;
         $expected = self::expectedForRole($packing->packing_type, $role, $quantity);
-        $actual = $line->cartonUnits()->where('half_role', $role)->count();
+        $unitsQuery = $line->cartonUnits()->where('half_role', $role);
+        $actual = (clone $unitsQuery)->count();
+        $printed = (clone $unitsQuery)->whereNotNull('label_printed_at')->count();
 
         return [
             'role' => $role->value,
             'applicable' => $expected > 0,
             'expected' => $expected,
             'actual' => $actual,
+            'printed' => $printed,
             'complete' => $expected > 0 && $actual >= $expected,
+            'print_complete' => $expected > 0 && $printed >= $expected,
             'label' => $role->labelFa(),
         ];
     }
@@ -41,7 +45,7 @@ final class InboundLineLabelStatus
     }
 
     /**
-     * @return list<array{role: string, applicable: bool, expected: int, actual: int, complete: bool, label: string}>
+     * @return list<array{role: string, applicable: bool, expected: int, actual: int, printed: int, complete: bool, print_complete: bool, label: string}>
      */
     public static function halvesFor(WarehouseInboundLine $line): array
     {
