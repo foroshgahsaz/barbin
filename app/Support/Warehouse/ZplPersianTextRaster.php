@@ -34,7 +34,7 @@ final class ZplPersianTextRaster
         $width = 0;
         $lineWidths = [];
         foreach ($lines as $line) {
-            $visual = $this->visualRtl($line);
+            $visual = ZplPersianTextShaper::shape($line);
             $box = imagettfbbox($fontSizePx, 0, $font, $visual);
             if ($box === false) {
                 return null;
@@ -57,7 +57,7 @@ final class ZplPersianTextRaster
         imagefill($image, 0, 0, $white);
 
         foreach ($lines as $i => $line) {
-            $visual = $this->visualRtl($line);
+            $visual = ZplPersianTextShaper::shape($line);
             $box = imagettfbbox($fontSizePx, 0, $font, $visual);
             if ($box === false) {
                 imagedestroy($image);
@@ -152,23 +152,13 @@ final class ZplPersianTextRaster
 
     private function measureTextWidth(string $text, int $fontSizePx, string $font): int
     {
-        $visual = $this->visualRtl($text);
+        $visual = ZplPersianTextShaper::shape($text);
         $box = imagettfbbox($fontSizePx, 0, $font, $visual);
         if ($box === false) {
             return PHP_INT_MAX;
         }
 
         return (int) abs($box[2] - $box[0]);
-    }
-
-    private function visualRtl(string $text): string
-    {
-        $chars = preg_split('//u', $text, -1, PREG_SPLIT_NO_EMPTY);
-        if ($chars === false) {
-            return $text;
-        }
-
-        return implode('', array_reverse($chars));
     }
 
     private function imageToGfaHex(\GdImage $image, int $width, int $height, int $bytesPerRow): ?string

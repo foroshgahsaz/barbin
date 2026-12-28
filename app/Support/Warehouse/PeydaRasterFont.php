@@ -3,7 +3,7 @@
 namespace App\Support\Warehouse;
 
 /**
- * فونت فارسی لیبل ZPL — همان خانوادهٔ Peyda روی UI (woff2 در public/fonts).
+ * فونت رندر فارسی ZPL — پیش‌فرض DejaVu Sans (همان خانوادهٔ PDF، اتصال حروف با ar-php).
  */
 final class PeydaRasterFont
 {
@@ -12,6 +12,14 @@ final class PeydaRasterFont
         $override = (string) config('barbin.zpl.persian_font_path', '');
         if ($override !== '' && is_file($override) && self::isUsableFont($override)) {
             return $override;
+        }
+
+        $preference = (string) config('barbin.zpl.persian_raster_font', 'dejavu');
+        if ($preference === 'dejavu' || $preference === '') {
+            $dejaVu = base_path('vendor/mpdf/mpdf/ttfonts/DejaVuSans.ttf');
+            if (is_file($dejaVu) && self::isUsableFont($dejaVu)) {
+                return $dejaVu;
+            }
         }
 
         $derived = public_path('fonts/PeydaWeb-Regular.ttf');
@@ -23,11 +31,6 @@ final class PeydaRasterFont
         $cache = storage_path('app/font-cache/PeydaWeb-Regular.ttf');
         if (is_file($woff2) && self::decompressWoff2To($woff2, $cache) && is_file($cache)) {
             return $cache;
-        }
-
-        $dejaVu = base_path('vendor/mpdf/mpdf/ttfonts/DejaVuSans.ttf');
-        if (is_file($dejaVu)) {
-            return $dejaVu;
         }
 
         return null;

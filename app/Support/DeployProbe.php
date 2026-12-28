@@ -120,9 +120,15 @@ class DeployProbe
             ],
             [
                 'key' => 'zpl_persian_font',
-                'label' => 'فونت فارسی ZPL (Peyda / ^GFA)',
+                'label' => 'فونت فارسی ZPL (DejaVu/Peyda + ^GFA)',
                 'ok' => \App\Support\Warehouse\PeydaRasterFont::resolveTtfPath() !== null
                     && class_exists(\App\Support\Warehouse\ZplPersianTextRaster::class),
+            ],
+            [
+                'key' => 'zpl_persian_glyphs',
+                'label' => 'اتصال حروف فارسی ZPL (ar-php)',
+                'ok' => class_exists(\ArPHP\I18N\Arabic::class)
+                    && \App\Support\Warehouse\ZplPersianTextShaper::isAvailable(),
             ],
             [
                 'key' => 'carton_label_printed_at',
