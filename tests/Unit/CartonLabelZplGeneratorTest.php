@@ -22,11 +22,11 @@ class CartonLabelZplGeneratorTest extends TestCase
 
     public function test_dimensions_match_config_mm_at_203_dpi(): void
     {
-        config(['barbin.zpl.dpi' => 203, 'barbin.zpl.width_mm' => 100, 'barbin.zpl.height_mm' => 50]);
+        config(['barbin.zpl.dpi' => 203, 'barbin.zpl.width_mm' => 100, 'barbin.zpl.height_mm' => 60]);
 
         $dim = app(CartonLabelZplGenerator::class)->dimensions();
 
         $this->assertSame(799, $dim['width_dots']);
-        $this->assertSame(394, $dim['height_dots']);
+        $this->assertSame(480, $dim['height_dots']);
     }
 }

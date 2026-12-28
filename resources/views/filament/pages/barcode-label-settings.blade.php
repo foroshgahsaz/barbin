@@ -16,9 +16,32 @@
             <li>یا فایل را با Notepad باز کنید و از همان ابزار «Open &amp; Print» بزنید.</li>
             <li>اگر برش یا جا نادرست بود، ابعاد رول را بگویید تا layout را تنظیم کنیم.</li>
         </ol>
+        <div class="mt-4 overflow-x-auto rounded-lg border border-amber-200 bg-amber-50/80 dark:border-amber-900/50 dark:bg-amber-950/20">
+            <table class="min-w-full text-start text-xs text-gray-800 dark:text-gray-200">
+                <thead class="border-b border-amber-200 bg-amber-100/60 dark:border-amber-900 dark:bg-amber-950/40">
+                    <tr>
+                        <th class="px-3 py-2 font-semibold">هدف</th>
+                        <th class="px-3 py-2 font-semibold">کجا در سامانه</th>
+                        <th class="px-3 py-2 font-semibold">وضعیت</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-amber-100 dark:divide-amber-900/40">
+                    <tr>
+                        <td class="px-3 py-2">لیبل Zebra GK888t (فایل ZPL)</td>
+                        <td class="px-3 py-2">همین صفحه — دکمه <strong>دانلود نمونه ZPL</strong> بالا</td>
+                        <td class="px-3 py-2">فعلاً فقط <strong>نمونه/تست</strong>؛ دکمه «چاپ مستقیم روی پرینتر» هنوز نیست</td>
+                    </tr>
+                    <tr>
+                        <td class="px-3 py-2">برچسب روی کاغذ A4 (PDF)</td>
+                        <td class="px-3 py-2">حواله ورود → ردیف‌ها → «تولید / دانلود بارکد»</td>
+                        <td class="px-3 py-2">PDF مرورگر — برای پرینتر لیبل USB مناسب نیست</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
         <p class="mt-3 text-xs text-gray-500 dark:text-gray-400">
-            فاز بعد: دکمه «چاپ مستقیم» با QZ Tray روی همان سیستم + ثبت «چاپ شده» در سامانه.
-            نمونهٔ بدون لاگین (فقط تست): <a class="underline" href="{{ url('/samples/barbin-zebra-gk888t-sample-100x50mm.zpl') }}" target="_blank" rel="noopener">فایل ثابت در public/samples</a>
+            فایل تست عمومی:
+            <a class="underline" href="{{ url('/samples/barbin-zebra-gk888t-sample-100x60mm.zpl') }}" target="_blank" rel="noopener">samples/barbin-zebra-gk888t-sample-100x60mm.zpl</a>
         </p>
     </div>
     <form wire:submit="save" class="max-w-2xl space-y-4">
