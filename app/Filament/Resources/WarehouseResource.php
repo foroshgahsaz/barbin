@@ -58,8 +58,8 @@ class WarehouseResource extends Resource
             ])
             ->defaultSort('sort_order')
             ->actions([
-                Tables\Actions\EditAction::make(),
-                Tables\Actions\DeleteAction::make()
+                Tables\Actions\EditAction::make()->label('ویرایش'),
+                Tables\Actions\DeleteAction::make()->label('حذف')
                     ->before(function (Warehouse $record): void {
                         if ($record->is_central) {
                             throw new \RuntimeException('انبار مرکزی قابل حذف نیست.');

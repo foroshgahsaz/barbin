@@ -24,7 +24,7 @@ class WarehouseVarianceReportPage extends Page implements HasForms
 
     protected static ?string $navigationGroup = 'بارکد انبار';
 
-    protected static ?int $navigationSort = 7;
+    protected static ?int $navigationSort = 10;
 
     public ?int $finance_import_id = null;
 

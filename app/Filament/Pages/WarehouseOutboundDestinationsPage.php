@@ -29,7 +29,7 @@ class WarehouseOutboundDestinationsPage extends Page implements HasForms
 
     protected static ?string $navigationGroup = 'بارکد انبار';
 
-    protected static ?int $navigationSort = 6;
+    protected static ?int $navigationSort = 9;
 
     protected static ?string $title = 'مقاصد خروج';
 

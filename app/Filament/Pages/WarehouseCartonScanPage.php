@@ -25,7 +25,7 @@ class WarehouseCartonScanPage extends Page implements HasForms
 
     protected static ?string $navigationGroup = 'بارکد انبار';
 
-    protected static ?int $navigationSort = 6;
+    protected static ?int $navigationSort = 8;
 
     public ?array $data = [];
 

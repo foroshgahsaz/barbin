@@ -3,15 +3,26 @@
 namespace App\Support\Filament;
 
 use Filament\Facades\Filament;
-use Filament\Navigation\NavigationGroup;
 use Filament\Navigation\NavigationItem;
+use Filament\Pages\Dashboard;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Request;
 
 final class OutlookShell
 {
-    public const HOME_KEY = '__home__';
+    public const DASHBOARD_KEY = '__dashboard__';
+
+    /** ترتیب ماژول‌های ریل (سرمنو) */
+    public const MODULE_ORDER = [
+        'فروش',
+        'انبار',
+        'بارکد انبار',
+        'گزارش‌ها',
+        'تنظیمات',
+    ];
 
     /** @var array<string, string> */
-    private const GROUP_ICONS = [
+    private const MODULE_ICONS = [
         'فروش' => 'heroicon-o-shopping-bag',
         'انبار' => 'heroicon-o-building-storefront',
         'بارکد انبار' => 'heroicon-o-qr-code',
@@ -20,47 +31,224 @@ final class OutlookShell
     ];
 
     /**
-     * @return array<int, array{key: string, label: string, icon: string}>
+     * @return array<int, array{key: string, label: string, icon: string, first_url: ?string}>
      */
-    public static function railEntries(): array
+    public static function railModules(): array
     {
-        $panel = Filament::getCurrentPanel();
-        if ($panel === null) {
-            return [];
-        }
+        $items = self::navigationItems();
 
-        $entries = [
-            [
-                'key' => self::HOME_KEY,
-                'label' => 'اصلی',
-                'icon' => 'heroicon-o-home',
-            ],
-        ];
+        $modules = [];
 
-        $seen = [];
-        foreach ($panel->getNavigation() as $item) {
-            if (! $item instanceof NavigationItem) {
+        foreach (self::MODULE_ORDER as $group) {
+            $groupItems = self::itemsInGroup($items, $group);
+            if ($groupItems->isEmpty()) {
                 continue;
             }
 
-            $group = trim((string) ($item->getGroup() ?? ''));
-            if ($group === '' || isset($seen[$group])) {
-                continue;
-            }
-
-            $seen[$group] = true;
-            $entries[] = [
+            $modules[] = [
                 'key' => $group,
                 'label' => $group,
-                'icon' => self::iconForGroup($group),
+                'icon' => self::iconForModule($group),
+                'first_url' => $groupItems->first()?->getUrl(),
             ];
         }
 
-        return $entries;
+        return $modules;
     }
 
-    public static function iconForGroup(string $group): string
+    /**
+     * @return array<int, array{key: string, label: string, icon: string, url: string, active: bool}>
+     */
+    public static function folderItems(?string $moduleKey = null): array
     {
-        return self::GROUP_ICONS[$group] ?? 'heroicon-o-folder';
+        $moduleKey ??= self::activeModuleKey();
+        $items = self::navigationItems();
+
+        if ($moduleKey === self::DASHBOARD_KEY) {
+            return self::itemsInGroup($items, null)
+                ->map(fn (NavigationItem $item) => self::mapFolderRow($item))
+                ->values()
+                ->all();
+        }
+
+        return self::itemsInGroup($items, $moduleKey)
+            ->map(fn (NavigationItem $item) => self::mapFolderRow($item))
+            ->values()
+            ->all();
+    }
+
+    public static function activeModuleKey(): string
+    {
+        if (Request::routeIs('filament.admin.pages.dashboard')) {
+            return self::DASHBOARD_KEY;
+        }
+
+        $path = '/'.ltrim(Request::path(), '/');
+        $items = self::navigationItems();
+
+        foreach ($items as $item) {
+            $url = $item->getUrl();
+            if ($url !== null && self::urlMatches($path, $url)) {
+                $group = trim((string) ($item->getGroup() ?? ''));
+
+                return $group !== '' ? $group : self::DASHBOARD_KEY;
+            }
+        }
+
+        foreach (self::MODULE_ORDER as $group) {
+            if (self::itemsInGroup($items, $group)->isNotEmpty()) {
+                return $group;
+            }
+        }
+
+        return self::DASHBOARD_KEY;
+    }
+
+    /**
+     * @return array<int, array{label: string, url: string}>
+     */
+    public static function ribbonQuickActions(?string $moduleKey = null): array
+    {
+        $moduleKey ??= self::activeModuleKey();
+
+        if ($moduleKey === self::DASHBOARD_KEY) {
+            return [];
+        }
+
+        $presets = match ($moduleKey) {
+            'بارکد انبار' => [
+                'انبارها',
+                'حواله ورود',
+                'حواله خروج',
+                'اسکن کارتن / تایم‌لاین',
+                'مقاصد خروج',
+            ],
+            'فروش' => [
+                'فایل‌های فروش',
+                'محصولات',
+                'مشتریان',
+            ],
+            'انبار' => [
+                'بارگذاری موجودی',
+                'تاریخچه موجودی',
+                'تحلیل انبار',
+            ],
+            'گزارش‌ها' => [
+                'گزارش مدیریتی',
+            ],
+            'تنظیمات' => [
+                'تنظیمات SMS.ir',
+                'پیام‌رسان‌ها',
+                'کاربران',
+            ],
+            default => [],
+        };
+
+        if ($presets === []) {
+            return [];
+        }
+
+        $byLabel = self::itemsInGroup(self::navigationItems(), $moduleKey === self::DASHBOARD_KEY ? null : $moduleKey)
+            ->keyBy(fn (NavigationItem $item) => $item->getLabel());
+
+        $out = [];
+        foreach ($presets as $label) {
+            /** @var NavigationItem|null $nav */
+            $nav = $byLabel->get($label);
+            if ($nav?->getUrl()) {
+                $out[] = ['label' => $label, 'url' => $nav->getUrl()];
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * @return array<int, array{label: string, url: string, active: bool}>
+     */
+    public static function menuTabs(): array
+    {
+        return [
+            ['label' => 'داشبورد', 'url' => Dashboard::getUrl(), 'active' => Request::routeIs('filament.admin.pages.dashboard')],
+            ['label' => 'مشاهده', 'url' => '#', 'active' => false],
+            ['label' => 'راهنمایی', 'url' => '#', 'active' => false],
+            ['label' => 'فایل', 'url' => '#', 'active' => false],
+        ];
+    }
+
+    public static function moduleAccountHeading(?string $moduleKey = null): string
+    {
+        $moduleKey ??= self::activeModuleKey();
+
+        if ($moduleKey === self::DASHBOARD_KEY) {
+            return 'انبار بین';
+        }
+
+        return $moduleKey;
+    }
+
+    public static function iconForModule(string $module): string
+    {
+        return self::MODULE_ICONS[$module] ?? 'heroicon-o-folder';
+    }
+
+    /**
+     * @return Collection<int, NavigationItem>
+     */
+    private static function navigationItems(): Collection
+    {
+        $panel = Filament::getCurrentPanel();
+        if ($panel === null) {
+            return collect();
+        }
+
+        return collect($panel->getNavigation())
+            ->filter(fn ($item) => $item instanceof NavigationItem);
+    }
+
+    /**
+     * @param  Collection<int, NavigationItem>  $items
+     * @return Collection<int, NavigationItem>
+     */
+    private static function itemsInGroup(Collection $items, ?string $group): Collection
+    {
+        return $items
+            ->filter(function (NavigationItem $item) use ($group): bool {
+                $itemGroup = trim((string) ($item->getGroup() ?? ''));
+
+                if ($group === null || $group === self::DASHBOARD_KEY) {
+                    return $itemGroup === '';
+                }
+
+                return $itemGroup === $group;
+            })
+            ->sortBy(fn (NavigationItem $item) => $item->getSort() ?? 999)
+            ->values();
+    }
+
+    /**
+     * @return array{key: string, label: string, icon: string, url: string, active: bool}
+     */
+    private static function mapFolderRow(NavigationItem $item): array
+    {
+        return [
+            'key' => md5((string) $item->getUrl()),
+            'label' => (string) $item->getLabel(),
+            'icon' => (string) ($item->getIcon() ?? 'heroicon-o-folder'),
+            'url' => (string) $item->getUrl(),
+            'active' => $item->isActive(),
+        ];
+    }
+
+    private static function urlMatches(string $currentPath, string $itemUrl): bool
+    {
+        $itemPath = parse_url($itemUrl, PHP_URL_PATH) ?? '';
+        $itemPath = '/'.ltrim($itemPath, '/');
+
+        if ($currentPath === $itemPath) {
+            return true;
+        }
+
+        return str_starts_with($currentPath, rtrim($itemPath, '/').'/');
     }
 }

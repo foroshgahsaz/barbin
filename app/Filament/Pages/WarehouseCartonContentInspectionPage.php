@@ -32,7 +32,7 @@ class WarehouseCartonContentInspectionPage extends Page implements HasForms
 
     protected static ?string $navigationGroup = 'بارکد انبار';
 
-    protected static ?int $navigationSort = 5;
+    protected static ?int $navigationSort = 6;
 
     public ?array $data = [];
 
