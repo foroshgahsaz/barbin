@@ -100,12 +100,12 @@ class AdminPanelProvider extends PanelProvider
             )
             ->renderHook(
                 PanelsRenderHook::STYLES_AFTER,
-                fn (): string => '<link rel="stylesheet" href="'.asset('css/barbin-filament-admin.css?v=20261228-outlook-nav').'" />',
+                fn (): string => '<link rel="stylesheet" href="'.asset('css/barbin-filament-admin.css?v=20261228-rail-fix').'" />',
             )
             ->renderHook(
                 PanelsRenderHook::SCRIPTS_AFTER,
                 fn (): string => '<script src="'.asset('js/barbin-barcode-camera.js?v=20261219-live-scan').'" defer></script>'
-                    .'<script src="'.asset('js/barbin-outlook-shell.js?v=20261228-outlook-nav').'" defer></script>',
+                    .'<script src="'.asset('js/barbin-outlook-shell.js?v=20261228-rail-fix').'" defer></script>',
             )
             ->resources([
                 InventoryImportBatchResource::class,
