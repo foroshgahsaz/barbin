@@ -105,6 +105,13 @@ class DeployProbe
                     && ! str_contains((string) file_get_contents(public_path('css/barbin-filament-admin.css')), 'barbin-outlook')
                     && ! is_file(public_path('js/barbin-outlook-shell.js')),
             ],
+            [
+                'key' => 'fluent_blue_topbar',
+                'label' => 'مرحله ۱ — نوار آبی Fluent (#0067b8)',
+                'ok' => is_file(app_path('Providers/Filament/AdminPanelProvider.php'))
+                    && str_contains((string) file_get_contents(app_path('Providers/Filament/AdminPanelProvider.php')), '#0067b8')
+                    && str_contains((string) file_get_contents(public_path('css/barbin-filament-admin.css')), 'barbin-fluent-blue'),
+            ],
         ];
     }
 
@@ -130,12 +137,12 @@ class DeployProbe
             'ok' => self::allOk(),
             'release' => $release,
             'checks' => self::checks(),
-            'expected_merge' => 'release='.$release.' — تم کلاسیک Filament + ماژول انبار',
-            'deploy_hint' => 'بعد از Redeploy: release='.$release.' و classic_filament_admin=ok',
+            'expected_merge' => 'release='.$release.' — مرحله ۱: آبی Fluent، منو بدون تغییر',
+            'deploy_hint' => 'بعد از Redeploy: release='.$release.' و fluent_blue_topbar=ok',
             'urls' => [
                 'peyda_css' => url('/css/peyda-font.css'),
                 'peyda_font' => url('/fonts/PeydaWebVF.woff2'),
-                'admin_css' => asset('css/barbin-filament-admin.css?v=20261228-classic'),
+                'admin_css' => asset('css/barbin-filament-admin.css?v=20261228-fluent-step1'),
                 'deploy_status' => url('/deploy-status'),
             ],
         ];
