@@ -3,10 +3,12 @@
 namespace App\Filament\Pages;
 
 use App\Services\Warehouse\BarcodeLabelSettingsService;
+use App\Services\Warehouse\CartonLabelZplGenerator;
 use Filament\Forms;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
 use Filament\Forms\Form;
+use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 
@@ -65,6 +67,18 @@ class BarcodeLabelSettingsPage extends Page implements HasForms
                 ->helperText('پیشنهاد: ۲ ستون × ۵ ردیف = ۱۰ برچسب در هر صفحه A4'),
             Forms\Components\TextInput::make('rows')->label('ردیف در A4')->numeric()->minValue(1)->maxValue(12),
         ])->statePath('data');
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('downloadZplSample')
+                ->label('دانلود نمونه ZPL (Zebra GK888t)')
+                ->icon('heroicon-o-arrow-down-tray')
+                ->url(fn (): string => route('warehouse.labels.zpl.sample'))
+                ->openUrlInNewTab()
+                ->visible(fn (): bool => auth()->user()?->can('warehouse.labels') ?? false),
+        ];
     }
 
     public function save(): void

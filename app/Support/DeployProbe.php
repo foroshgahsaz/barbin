@@ -105,6 +105,13 @@ class DeployProbe
                     && ! str_contains((string) file_get_contents(public_path('css/barbin-filament-admin.css')), 'barbin-outlook')
                     && ! is_file(public_path('js/barbin-outlook-shell.js')),
             ],
+            [
+                'key' => 'zebra_zpl_sample',
+                'label' => 'نمونه ZPL لیبل (Zebra GK888t)',
+                'ok' => is_file(app_path('Services/Warehouse/CartonLabelZplGenerator.php'))
+                    && is_file(public_path('samples/barbin-zebra-gk888t-sample-100x50mm.zpl'))
+                    && str_contains((string) file_get_contents(base_path('routes/web.php')), 'warehouse.labels.zpl.sample'),
+            ],
         ];
     }
 
@@ -130,8 +137,8 @@ class DeployProbe
             'ok' => self::allOk(),
             'release' => $release,
             'checks' => self::checks(),
-            'expected_merge' => 'release='.$release.' — تم کلاسیک Filament (بدون مراحل Outlook/ریل)',
-            'deploy_hint' => 'بعد از Redeploy: release='.$release.' و classic_filament_admin=ok؛ بدون fluent_blue_topbar / rail',
+            'expected_merge' => 'release='.$release.' — نمونه ZPL Zebra GK888t',
+            'deploy_hint' => 'بعد از Redeploy: release='.$release.' و zebra_zpl_sample=ok — تنظیمات برچسب → دانلود نمونه ZPL',
             'urls' => [
                 'peyda_css' => url('/css/peyda-font.css'),
                 'peyda_font' => url('/fonts/PeydaWebVF.woff2'),

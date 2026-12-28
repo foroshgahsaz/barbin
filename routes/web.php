@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\SecurePdfController;
 use App\Http\Controllers\WarehouseLabelPdfController;
+use App\Http\Controllers\WarehouseLabelZplSampleController;
 use App\Support\DeployProbe;
 use App\Support\MediaPath;
 use Illuminate\Support\Facades\Route;
@@ -18,6 +19,8 @@ Route::get('/pdf/{token}', [SecurePdfController::class, 'show'])->name('pdf.secu
 
 Route::middleware(['web', 'auth'])->group(function () {
     Route::get('/warehouse/labels/{token}', WarehouseLabelPdfController::class)->name('warehouse.labels.pdf');
+    Route::get('/warehouse/labels/zpl/sample', WarehouseLabelZplSampleController::class)
+        ->name('warehouse.labels.zpl.sample');
 });
 
 Route::get('/storage/{path}', function (string $path) {

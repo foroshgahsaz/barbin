@@ -24,6 +24,30 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
+Artisan::command('barbin:label-zpl-sample {--output= : مسیر ذخیره فایل .zpl}', function () {
+    $generator = app(\App\Services\Warehouse\CartonLabelZplGenerator::class);
+    $zpl = $generator->renderSample();
+    $dim = $generator->dimensions();
+    $output = $this->option('output');
+
+    if (is_string($output) && $output !== '') {
+        file_put_contents($output, $zpl);
+        $this->info('ZPL sample written: '.$output);
+        $this->line(sprintf(
+            'Size: %dx%d mm (%dx%d dots @ %d dpi)',
+            (int) $dim['width_mm'],
+            (int) $dim['height_mm'],
+            $dim['width_dots'],
+            $dim['height_dots'],
+            $dim['dpi'],
+        ));
+
+        return;
+    }
+
+    $this->line($zpl);
+})->purpose('نمونه ZPL برای Zebra GK888t (stdout یا --output=path)');
+
 Artisan::command('barbin:verify-deploy', function () {
     $report = DeployProbe::report();
     $allOk = true;

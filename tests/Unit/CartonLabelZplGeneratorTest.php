@@ -1,0 +1,32 @@
+<?php
+
+namespace Tests\Unit;
+
+use App\Services\Warehouse\CartonLabelZplGenerator;
+use Tests\TestCase;
+
+class CartonLabelZplGeneratorTest extends TestCase
+{
+    public function test_sample_contains_zebra_commands_and_serial(): void
+    {
+        $zpl = app(CartonLabelZplGenerator::class)->renderSample();
+
+        $this->assertStringContainsString('^XA', $zpl);
+        $this->assertStringContainsString('^XZ', $zpl);
+        $this->assertStringContainsString('SAMPLE-GK888T-001', $zpl);
+        $this->assertStringContainsString('^BCN', $zpl);
+        $this->assertStringContainsString('^BQN', $zpl);
+        $this->assertStringContainsString('^PW', $zpl);
+        $this->assertStringContainsString('^LL', $zpl);
+    }
+
+    public function test_dimensions_match_config_mm_at_203_dpi(): void
+    {
+        config(['barbin.zpl.dpi' => 203, 'barbin.zpl.width_mm' => 100, 'barbin.zpl.height_mm' => 50]);
+
+        $dim = app(CartonLabelZplGenerator::class)->dimensions();
+
+        $this->assertSame(799, $dim['width_dots']);
+        $this->assertSame(394, $dim['height_dots']);
+    }
+}
