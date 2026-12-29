@@ -3,25 +3,22 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Pages\Auth\Login;
+use App\Filament\Pages\BarcodeLabelSettingsPage;
 use App\Filament\Pages\BrandingSettingsPage;
-use App\Filament\Pages\InventorySettingsPage;
 use App\Filament\Pages\ExecutiveAnalyticsPage;
+use App\Filament\Pages\InventorySettingsPage;
 use App\Filament\Pages\LaravelLogViewerPage;
 use App\Filament\Pages\SmsSettingsPage;
-use App\Filament\Pages\BarcodeLabelSettingsPage;
 use App\Filament\Pages\WarehouseAnalyticsPage;
 use App\Filament\Pages\WarehouseCartonContentInspectionPage;
 use App\Filament\Pages\WarehouseCartonScanPage;
 use App\Filament\Pages\WarehouseOutboundDestinationsPage;
 use App\Filament\Pages\WarehouseVarianceReportPage;
-use App\Filament\Resources\CatalogProductCartonContentResource;
-use App\Filament\Resources\CatalogProductPackingResource;
-use App\Filament\Resources\WarehouseInboundReceiptResource;
-use App\Filament\Resources\WarehouseOutboundReceiptResource;
-use App\Filament\Resources\WarehouseTransferReceiptResource;
-use App\Filament\Resources\WarehouseResource;
 use App\Filament\Resources\ApplicationErrorLogResource;
 use App\Filament\Resources\AuditLogResource;
+use App\Filament\Resources\CartonUnitResource;
+use App\Filament\Resources\CatalogProductCartonContentResource;
+use App\Filament\Resources\CatalogProductPackingResource;
 use App\Filament\Resources\CatalogProductResource;
 use App\Filament\Resources\CustomerGroupResource;
 use App\Filament\Resources\CustomerResource;
@@ -34,15 +31,19 @@ use App\Filament\Resources\ProductImageQueueResource;
 use App\Filament\Resources\RoleResource;
 use App\Filament\Resources\SalesFileResource;
 use App\Filament\Resources\UserResource;
+use App\Filament\Resources\WarehouseInboundReceiptResource;
+use App\Filament\Resources\WarehouseOutboundReceiptResource;
+use App\Filament\Resources\WarehouseResource;
+use App\Filament\Resources\WarehouseTransferReceiptResource;
 use App\Filament\Widgets\BarbinStatsWidget;
 use App\Filament\Widgets\ExecutiveSummaryWidget;
 use App\Filament\Widgets\RecentSalesFilesWidget;
 use Filament\FontProviders\LocalFontProvider;
-use Filament\Navigation\NavigationGroup;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Navigation\NavigationGroup;
 use Filament\Pages;
 use Filament\Panel;
 use Filament\PanelProvider;
@@ -114,6 +115,7 @@ class AdminPanelProvider extends PanelProvider
                 AuditLogResource::class,
                 PdfAccessTokenResource::class,
                 WarehouseResource::class,
+                CartonUnitResource::class,
                 CatalogProductPackingResource::class,
                 CatalogProductCartonContentResource::class,
                 WarehouseInboundReceiptResource::class,

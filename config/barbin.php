@@ -4,7 +4,7 @@ return [
     /*
     | بعد از هر دیپلوی این مقدار عوض می‌شود — با barbin:verify-deploy یا /deploy-status چک کنید.
     */
-    'release' => '2026-12-29-zpl-persian-digits',
+    'release' => '2026-12-29-zpl-stock-label',
 
     'files_disk' => env('BARBIN_FILES_DISK', 'barbin'),
     'inventory' => [
@@ -67,6 +67,8 @@ return [
         // dejavu = DejaVu Sans (mpdf، شبیه Tahoma روی سرور) | peyda = PeydaWeb-Regular.ttf
         'persian_raster_font' => env('BARBIN_ZPL_PERSIAN_RASTER_FONT', 'dejavu'),
         'persian_font_path' => env('BARBIN_ZPL_PERSIAN_FONT', ''),
+        'description_font_size' => (int) env('BARBIN_ZPL_DESCRIPTION_FONT_SIZE', 32),
+        'warranty_font_size' => (int) env('BARBIN_ZPL_WARRANTY_FONT_SIZE', 28),
         // چاپ تیره‌تر / بزرگ‌تر (GK888t): darkness 0–30، module بارکد معمولاً 2–4
         'darkness' => (int) env('BARBIN_ZPL_DARKNESS', 0),
         'barcode_module' => (int) env('BARBIN_ZPL_BARCODE_MODULE', 3),

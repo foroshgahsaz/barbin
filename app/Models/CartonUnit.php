@@ -49,6 +49,28 @@ class CartonUnit extends Model
         return $this->belongsTo(Warehouse::class);
     }
 
+    public function catalogProduct(): BelongsTo
+    {
+        return $this->belongsTo(CatalogProduct::class, 'product_code', 'product_code');
+    }
+
+    public function inboundLine(): BelongsTo
+    {
+        return $this->belongsTo(WarehouseInboundLine::class, 'warehouse_inbound_line_id');
+    }
+
+    public function productDescription(): ?string
+    {
+        $fromCatalog = $this->catalogProduct?->description;
+        if (filled($fromCatalog)) {
+            return $fromCatalog;
+        }
+
+        $fromLine = $this->inboundLine?->description;
+
+        return filled($fromLine) ? $fromLine : null;
+    }
+
     public function events(): HasMany
     {
         return $this->hasMany(CartonUnitEvent::class)->orderByDesc('occurred_at');
