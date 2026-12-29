@@ -63,9 +63,8 @@ class CartonLabelThermalPdfGenerator
         $generator = new BarcodeGeneratorPNG;
 
         foreach (array_values($labels) as $index => $label) {
-            if ($index > 0) {
-                $mpdf->AddPage();
-            }
+            // mPDF تا اولین AddPage صفحه‌ای ندارد؛ بدون آن، بارکد لیبل اول بیرون از صفحه نوشته می‌شود.
+            $mpdf->AddPage();
 
             $serial = (string) $label['serial'];
 
