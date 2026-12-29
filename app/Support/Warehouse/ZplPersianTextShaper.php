@@ -7,7 +7,23 @@ namespace App\Support\Warehouse;
  */
 final class ZplPersianTextShaper
 {
-    private static ?object $arabicGlyphs = null;
+    /**
+     * ar-php فقط U+0600–U+067F را متن عربی تشخیص می‌دهد؛ حروف فارسیِ بیرون از این بازه
+     * رشته را می‌شکنند، خودشان جدا چاپ می‌شوند و حروف کناری هم به آن‌ها نمی‌چسبند.
+     * هر کدام پیش از شکل‌دهی با یک نویسهٔ بلااستفاده در همان بازه جایگزین می‌شود که
+     * فرم‌های اتصالش (جدا، آخر، اول، وسط) فرم‌های همان حرف فارسی است.
+     *
+     * @var array<string, array{stand_in: string, forms: string, joins_next: bool}>
+     */
+    private const PERSIAN_ONLY_LETTERS = [
+        "\u{06CC}" => ['stand_in' => "\u{063D}", 'forms' => 'FBFCFBFDFBFEFBFF', 'joins_next' => true],  // ی
+        "\u{06A9}" => ['stand_in' => "\u{063B}", 'forms' => 'FB8EFB8FFB90FB91', 'joins_next' => true],  // ک
+        "\u{06AF}" => ['stand_in' => "\u{063C}", 'forms' => 'FB92FB93FB94FB95', 'joins_next' => true],  // گ
+        "\u{0686}" => ['stand_in' => "\u{063E}", 'forms' => 'FB7AFB7BFB7CFB7D', 'joins_next' => true],  // چ
+        "\u{0698}" => ['stand_in' => "\u{063F}", 'forms' => 'FB8AFB8BFB8AFB8B', 'joins_next' => false], // ژ
+    ];
+
+    private static ?\ArPHP\I18N\Arabic $arabicGlyphs = null;
 
     public static function isAvailable(): bool
     {
@@ -26,13 +42,7 @@ final class ZplPersianTextShaper
         }
 
         try {
-            if (self::$arabicGlyphs === null) {
-                self::$arabicGlyphs = new \ArPHP\I18N\Arabic('Glyphs');
-            }
-
-            /** @var \ArPHP\I18N\Arabic $arabic */
-            $arabic = self::$arabicGlyphs;
-            $shaped = $arabic->utf8Glyphs($text, 512, true);
+            $shaped = self::glyphs()->utf8Glyphs(self::withStandIns($text), 512, true);
 
             return is_string($shaped) && $shaped !== '' ? $shaped : $text;
         } catch (\Throwable) {
@@ -43,5 +53,26 @@ final class ZplPersianTextShaper
     public static function containsArabicScript(string $text): bool
     {
         return (bool) preg_match('/\p{Arabic}/u', $text);
+    }
+
+    private static function glyphs(): \ArPHP\I18N\Arabic
+    {
+        if (self::$arabicGlyphs === null) {
+            $arabic = new \ArPHP\I18N\Arabic('Glyphs');
+            foreach (self::PERSIAN_ONLY_LETTERS as $letter) {
+                $arabic->addGlyphs($letter['stand_in'], $letter['forms'], $letter['joins_next'], true);
+            }
+            self::$arabicGlyphs = $arabic;
+        }
+
+        return self::$arabicGlyphs;
+    }
+
+    private static function withStandIns(string $text): string
+    {
+        return strtr($text, array_map(
+            static fn (array $letter): string => $letter['stand_in'],
+            self::PERSIAN_ONLY_LETTERS,
+        ));
     }
 }
