@@ -4,7 +4,7 @@ return [
     /*
     | بعد از هر دیپلوی این مقدار عوض می‌شود — با barbin:verify-deploy یا /deploy-status چک کنید.
     */
-    'release' => '2026-12-28-zpl-peyda-printed-url',
+    'release' => '2026-12-28-zpl-persian-glyphs',
 
     'files_disk' => env('BARBIN_FILES_DISK', 'barbin'),
     'inventory' => [
@@ -64,6 +64,8 @@ return [
         'quality_line' => 'H.T  GRADE A',
         'warranty_line_fa' => 'برای فعال سازی گارانتی رمزینه را اسکن کنید',
         'qz_printer_name' => env('BARBIN_ZPL_PRINTER_NAME', ''),
-        'persian_font_path' => env('BARBIN_ZPL_PERSIAN_FONT', public_path('fonts/PeydaWeb-Regular.ttf')),
+        // dejavu = DejaVu Sans (mpdf، شبیه Tahoma روی سرور) | peyda = PeydaWeb-Regular.ttf
+        'persian_raster_font' => env('BARBIN_ZPL_PERSIAN_RASTER_FONT', 'dejavu'),
+        'persian_font_path' => env('BARBIN_ZPL_PERSIAN_FONT', ''),
     ],
 ];
