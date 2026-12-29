@@ -4,10 +4,13 @@ namespace Tests\Unit;
 
 use App\Enums\CartonHalfRole;
 use App\Services\Warehouse\CartonLabelPdfGenerator;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class CartonLabelPdfGeneratorQrTest extends TestCase
 {
+    use RefreshDatabase;
+
     public function test_label_pdf_includes_qr_and_code128(): void
     {
         $binary = app(CartonLabelPdfGenerator::class)->renderPdfBinary([

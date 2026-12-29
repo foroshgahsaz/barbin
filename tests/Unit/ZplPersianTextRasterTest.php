@@ -3,10 +3,13 @@
 namespace Tests\Unit;
 
 use App\Support\Warehouse\ZplPersianTextRaster;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class ZplPersianTextRasterTest extends TestCase
 {
+    use RefreshDatabase;
+
     public function test_raster_returns_gfa_when_font_available(): void
     {
         $font = \App\Support\Warehouse\PeydaRasterFont::resolveTtfPath();
