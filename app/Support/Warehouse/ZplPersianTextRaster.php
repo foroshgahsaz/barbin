@@ -18,7 +18,14 @@ final class ZplPersianTextRaster
      * @param  'L'|'C'|'R'  $align
      * @return array{width: int, height: int, total_bytes: int, bytes_per_row: int, hex: string}|null
      */
-    public function raster(string $text, int $maxWidthDots, int $fontSizePx, string $align = 'C', int $maxLines = 2): ?array
+    public function raster(
+        string $text,
+        int $maxWidthDots,
+        int $fontSizePx,
+        string $align = 'C',
+        int $maxLines = 2,
+        ?int $fixedBytesPerRow = null,
+    ): ?array
     {
         $font = $this->fontPath();
         if ($font === null || ! is_file($font) || $text === '') {
@@ -45,6 +52,9 @@ final class ZplPersianTextRaster
         }
 
         $width = min($width + 8, $maxWidthDots);
+        if ($fixedBytesPerRow !== null && $fixedBytesPerRow > 0) {
+            $width = min($fixedBytesPerRow * 8, $maxWidthDots);
+        }
         $height = count($lines) * $lineHeight + 6;
 
         $image = imagecreatetruecolor($width, $height);
@@ -74,7 +84,9 @@ final class ZplPersianTextRaster
             imagettftext($image, $fontSizePx, 0, $x, $y, $black, $font, $visual);
         }
 
-        $bytesPerRow = (int) ceil($width / 8);
+        $bytesPerRow = $fixedBytesPerRow !== null && $fixedBytesPerRow > 0
+            ? $fixedBytesPerRow
+            : (int) ceil($width / 8);
         $hex = $this->imageToGfaHex($image, $width, $height, $bytesPerRow);
         imagedestroy($image);
 

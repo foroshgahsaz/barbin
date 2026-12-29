@@ -67,7 +67,7 @@ class CartonLabelZplGenerator
     }
 
     /**
-     * Layout «user_v2» — بر پایهٔ ZPL تست شما (GK888t 100×60)، بدون هم‌پوشانی و یک برچسب = یک ^PQ1.
+     * Layout «final_7129» — مطابق label_final.zpl تأییدشده در انبار.
      *
      * @param  array{serial: string, product_code: string, description: ?string, half_role: CartonHalfRole, small_pieces: ?int, large_pieces: ?int, warehouse_name: string, receipt_number: ?string, received_at: string}  $label
      */
@@ -79,59 +79,49 @@ class CartonLabelZplGenerator
         $w = $dim['width_dots'];
         $h = $dim['height_dots'];
 
-        $marginX = 25;
-        $innerW = $w - ($marginX * 2);
-
         $serial = $this->zplField((string) $label['serial']);
         $qualityLine = $this->zplField((string) config('barbin.zpl.quality_line', 'H.T  GRADE A'));
         $rawWarranty = (string) config('barbin.zpl.warranty_line_fa', 'برای فعال سازی گارانتی رمزینه را اسکن کنید');
 
-        $darkness = max(0, min(30, (int) config('barbin.zpl.darkness', 15)));
+        $darkness = (int) config('barbin.zpl.darkness', 0);
+        $barcodeHeight = max(60, (int) config('barbin.zpl.barcode_height_dots', 150));
         $barModule = max(1, min(10, (int) config('barbin.zpl.barcode_module', 3)));
-        $barRatio = 2;
-        $barcodeHeight = max(40, (int) config('barbin.zpl.barcode_height_dots', 100));
-        $qrMag = max(1, min(10, (int) config('barbin.zpl.qr_mag', 8)));
-
-        // نواحی عمودی (dot) — بارکد ~25–125، شرح ~132–200، QR چپ + متن راست ~205–395، گارانتی ~400–470
-        $barcodeY = 25;
-        $descY = 132;
-        $qrX = 24;
-        $qrY = 205;
-        $metaX = 248;
-        $metaW = $w - $metaX - $marginX;
-        $serialY = 212;
-        $gradeY = 298;
-        $warrantyY = 400;
+        $qrMag = max(1, min(10, (int) config('barbin.zpl.qr_mag', 7)));
+        $usePq = (bool) config('barbin.zpl.print_quantity_one', true);
 
         $zpl = "^XA\n";
         $zpl .= "^PW{$w}\n";
         $zpl .= "^LL{$h}\n";
         $zpl .= "^LH0,0\n";
-        $zpl .= "^PO0\n";
-        $zpl .= "^MMT\n";
-        $zpl .= "^MD{$darkness}\n";
+        $zpl .= "^CI28\n";
+        if ($darkness > 0) {
+            $zpl .= '^MD'.max(0, min(30, $darkness))."\n";
+        }
 
-        $zpl .= "^FO{$marginX},{$barcodeY}^BY{$barModule},{$barRatio},{$barcodeHeight}^BCN,{$barcodeHeight},N,N,N^FD{$serial}^FS\n";
+        $zpl .= "^FO33,15^BY{$barModule},2,{$barcodeHeight}^BCN,{$barcodeHeight},N,N,N,A^FD{$serial}^FS\n";
+        $zpl .= "^FO0,173^A0N,34,34^FB{$w},1,0,C^FD{$serial}\\&^FS\n";
 
         if (! empty($fields['show_description']) && filled($label['description'])) {
             $rawDescription = mb_strimwidth((string) $label['description'], 0, 96, '…', 'UTF-8');
-            $descRaster = $this->persianRaster->raster($rawDescription, $innerW, 30, 'C', 2);
+            $descRaster = $this->persianRaster->raster($rawDescription, 760, 32, 'C', 2, 95);
             if ($descRaster !== null) {
-                $zpl .= $this->persianRaster->fieldCommand($marginX, $descY, $descRaster);
+                $zpl .= $this->persianRaster->fieldCommand(20, 212, $descRaster);
             }
         }
 
-        $zpl .= "^FO{$qrX},{$qrY}^BQN,2,{$qrMag}^FDMA,{$serial}^FS\n";
-        $zpl .= "^FO{$metaX},{$serialY}^A0N,32,30^FB{$metaW},2,0,L,0^FD{$serial}^FS\n";
-        $zpl .= "^FO{$metaX},{$gradeY}^A0N,36,32^FB{$metaW},1,0,L,0^FD{$qualityLine}^FS\n";
+        $zpl .= "^BY2,2,10\n";
+        $zpl .= "^FO27,270^BQN,2,{$qrMag}^FDMA,{$serial}^FS\n";
+        $zpl .= "^FO220,295^A0N,45,45^FD{$qualityLine}^FS\n";
 
-        $warrantyRaster = $this->persianRaster->raster($rawWarranty, $innerW, 26, 'R', 2);
+        $warrantyRaster = $this->persianRaster->raster($rawWarranty, 560, 28, 'R', 2, 70);
         if ($warrantyRaster !== null) {
-            $zpl .= $this->persianRaster->fieldCommand($marginX, $warrantyY, $warrantyRaster);
+            $zpl .= $this->persianRaster->fieldCommand(216, 370, $warrantyRaster);
         }
 
-        // یک برچسب، خروج کامل (کمک به مشکل «نصف لیبل» با چاپ دوباره)
-        $zpl .= "^PQ1,0,1,Y\n";
+        if ($usePq) {
+            $zpl .= "^PQ1,0,1,Y\n";
+        }
+
         $zpl .= "^XZ\n";
 
         return $zpl;
