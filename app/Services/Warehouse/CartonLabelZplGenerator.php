@@ -89,6 +89,8 @@ class CartonLabelZplGenerator
         $barModule = max(1, min(10, LabelPrintConfig::int('barcode_module', 3)));
         $qrMag = max(1, min(10, LabelPrintConfig::int('qr_mag', 7)));
         $usePq = LabelPrintConfig::bool('print_quantity_one', true);
+        $descriptionFont = max(18, min(48, LabelPrintConfig::int('description_font_size', 32)));
+        $warrantyFont = max(16, min(40, LabelPrintConfig::int('warranty_font_size', 28)));
 
         $zpl = "^XA\n";
         $zpl .= "^PW{$w}\n";
@@ -102,9 +104,16 @@ class CartonLabelZplGenerator
         $zpl .= "^FO33,15^BY{$barModule},2,{$barcodeHeight}^BCN,{$barcodeHeight},N,N,N,A^FD{$serial}^FS\n";
         $zpl .= "^FO0,173^A0N,34,34^FB{$w},1,0,C^FD{$serial}\\&^FS\n";
 
+        $cartonMark = $this->cartonMark($label, $fields);
+        $rawDescription = '';
         if (! empty($fields['show_description']) && filled($label['description'])) {
             $rawDescription = mb_strimwidth((string) $label['description'], 0, 96, '…', 'UTF-8');
-            $descRaster = $this->persianRaster->raster($rawDescription, 760, 32, 'C', 2, 95);
+        }
+        if ($cartonMark !== null) {
+            $rawDescription = $rawDescription === '' ? $cartonMark : $cartonMark.' — '.$rawDescription;
+        }
+        if ($rawDescription !== '') {
+            $descRaster = $this->persianRaster->raster($rawDescription, 760, $descriptionFont, 'C', 2, 95);
             if ($descRaster !== null) {
                 $zpl .= $this->persianRaster->fieldCommand(20, 212, $descRaster);
             }
@@ -114,7 +123,7 @@ class CartonLabelZplGenerator
         $zpl .= "^FO27,270^BQN,2,{$qrMag}^FDMA,{$serial}^FS\n";
         $zpl .= "^FO220,295^A0N,45,45^FD{$qualityLine}^FS\n";
 
-        $warrantyRaster = $this->persianRaster->raster($rawWarranty, 560, 28, 'R', 2, 70);
+        $warrantyRaster = $this->persianRaster->raster($rawWarranty, 560, $warrantyFont, 'R', 2, 70);
         if ($warrantyRaster !== null) {
             $zpl .= $this->persianRaster->fieldCommand(216, 370, $warrantyRaster);
         }
@@ -126,6 +135,24 @@ class CartonLabelZplGenerator
         $zpl .= "^XZ\n";
 
         return $zpl;
+    }
+
+    /**
+     * @param  array{half_role?: CartonHalfRole|string|null}  $label
+     * @param  array<string, mixed>  $fields
+     */
+    private function cartonMark(array $label, array $fields): ?string
+    {
+        if (empty($fields['show_half_role'])) {
+            return null;
+        }
+
+        $role = $label['half_role'] ?? null;
+        if (! $role instanceof CartonHalfRole) {
+            $role = is_string($role) ? CartonHalfRole::tryFrom($role) : null;
+        }
+
+        return $role?->zplCartonMarkFa();
     }
 
     private function mmToDots(float $mm, int $dpi): int

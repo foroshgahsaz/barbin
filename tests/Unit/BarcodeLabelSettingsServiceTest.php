@@ -40,6 +40,8 @@ class BarcodeLabelSettingsServiceTest extends TestCase
                 'qr_mag' => 8,
                 'persian_raster_font' => 'peyda',
                 'quality_line' => 'H.T  GRADE B',
+                'description_font_size' => 40,
+                'warranty_font_size' => 22,
             ],
         );
 
@@ -51,5 +53,20 @@ class BarcodeLabelSettingsServiceTest extends TestCase
 
         $this->assertSame(8, LabelPrintConfig::int('qr_mag'));
         $this->assertSame('H.T  GRADE B', LabelPrintConfig::string('quality_line'));
+        $this->assertSame(40, LabelPrintConfig::int('description_font_size'));
+        $this->assertSame(22, LabelPrintConfig::int('warranty_font_size'));
+    }
+
+    public function test_font_sizes_are_clamped(): void
+    {
+        app(BarcodeLabelSettingsService::class)->save(
+            ['show_serial' => true],
+            2,
+            5,
+            ['description_font_size' => 90, 'warranty_font_size' => 4],
+        );
+
+        $this->assertSame(48, LabelPrintConfig::int('description_font_size'));
+        $this->assertSame(16, LabelPrintConfig::int('warranty_font_size'));
     }
 }

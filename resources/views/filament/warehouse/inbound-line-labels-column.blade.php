@@ -55,18 +55,6 @@
                     >
                         PDF A4
                     </x-filament::button>
-                    <x-filament::button
-                        type="button"
-                        color="info"
-                        size="sm"
-                        icon="heroicon-o-document"
-                        class="barbin-inbound-label-btn shrink-0 shadow-sm"
-                        wire:click="downloadThermalLineHalfLabels({{ $record->id }}, '{{ $status['role'] }}')"
-                        wire:loading.attr="disabled"
-                        wire:target="downloadThermalLineHalfLabels"
-                    >
-                        PDF حرارتی
-                    </x-filament::button>
                 @else
                     <x-filament::button
                         type="button"

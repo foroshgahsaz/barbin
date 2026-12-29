@@ -105,12 +105,6 @@ class LinesRelationManager extends RelationManager
                     ->color('success')
                     ->visible(fn (WarehouseInboundLine $record): bool => InboundLineLabelStatus::allSerialsComplete($record))
                     ->action(fn (WarehouseInboundLine $record) => $this->downloadAllLineLabels($record->id)),
-                Tables\Actions\Action::make('download_all_thermal_pdf')
-                    ->label('PDF حرارتی همه (100×60)')
-                    ->icon('heroicon-o-document')
-                    ->color('info')
-                    ->visible(fn (WarehouseInboundLine $record): bool => InboundLineLabelStatus::allSerialsComplete($record))
-                    ->action(fn (WarehouseInboundLine $record) => $this->downloadAllThermalLineLabels($record->id)),
                 Tables\Actions\Action::make('zebra_print_all_barcode')
                     ->label('چاپ Zebra (همه)')
                     ->icon('heroicon-o-printer')
@@ -176,20 +170,6 @@ class LinesRelationManager extends RelationManager
         }
     }
 
-    public function downloadThermalLineHalfLabels(int $lineId, string $roleValue): void
-    {
-        $line = $this->resolveOwnerLine($lineId);
-        $role = CartonHalfRole::from($roleValue);
-
-        try {
-            $service = app(CartonLabelPrintService::class);
-            $result = $service->downloadThermalPdfForInboundLineRole($line, $role);
-            $this->openLabelPdf($result, 'PDF حرارتی 100×60');
-        } catch (\Throwable $e) {
-            Notification::make()->title('خطا')->body($e->getMessage())->danger()->send();
-        }
-    }
-
     public function produceAllLineLabels(int $lineId): void
     {
         $line = $this->resolveOwnerLine($lineId);
@@ -211,18 +191,6 @@ class LinesRelationManager extends RelationManager
 
             $result = $service->downloadPdfForInboundLineCombined($line->fresh());
             $this->openLabelPdf($result, 'تولید همه بارکدها');
-        } catch (\Throwable $e) {
-            Notification::make()->title('خطا')->body($e->getMessage())->danger()->send();
-        }
-    }
-
-    public function downloadAllThermalLineLabels(int $lineId): void
-    {
-        $line = $this->resolveOwnerLine($lineId);
-
-        try {
-            $result = app(CartonLabelPrintService::class)->downloadThermalPdfForInboundLineCombined($line);
-            $this->openLabelPdf($result, 'PDF حرارتی همه');
         } catch (\Throwable $e) {
             Notification::make()->title('خطا')->body($e->getMessage())->danger()->send();
         }

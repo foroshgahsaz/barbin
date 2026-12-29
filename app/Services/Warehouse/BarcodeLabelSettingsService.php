@@ -101,6 +101,8 @@ class BarcodeLabelSettingsService
             'print_quantity_one' => filter_var(config('barbin.zpl.print_quantity_one', true), FILTER_VALIDATE_BOOL),
             'persian_raster_font' => (string) config('barbin.zpl.persian_raster_font', 'dejavu'),
             'persian_font_path' => (string) config('barbin.zpl.persian_font_path', ''),
+            'description_font_size' => (int) config('barbin.zpl.description_font_size', 32),
+            'warranty_font_size' => (int) config('barbin.zpl.warranty_font_size', 28),
         ];
     }
 
@@ -124,6 +126,8 @@ class BarcodeLabelSettingsService
         $zpl['quality_line'] = mb_substr(trim((string) ($zpl['quality_line'] ?? '')), 0, 64);
         $zpl['warranty_line_fa'] = mb_substr(trim((string) ($zpl['warranty_line_fa'] ?? '')), 0, 200);
         $zpl['persian_font_path'] = mb_substr(trim((string) ($zpl['persian_font_path'] ?? '')), 0, 512);
+        $zpl['description_font_size'] = max(18, min(48, (int) ($zpl['description_font_size'] ?? 32)));
+        $zpl['warranty_font_size'] = max(16, min(40, (int) ($zpl['warranty_font_size'] ?? 28)));
 
         return $zpl;
     }

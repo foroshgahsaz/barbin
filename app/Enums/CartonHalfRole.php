@@ -16,4 +16,16 @@ enum CartonHalfRole: string
             self::Large => $pieces !== null ? "کارتن {$pieces} پارچه (نیمه بزرگ)" : 'نیمه بزرگ ست',
         };
     }
+
+    /**
+     * متن کوتاه روی لیبل Zebra برای ست دوکارتنی. تک‌کارتن چیزی چاپ نمی‌کند.
+     */
+    public function zplCartonMarkFa(): ?string
+    {
+        return match ($this) {
+            self::Small => 'کارتن کوچک',
+            self::Large => 'کارتن بزرگ',
+            self::Single => null,
+        };
+    }
 }

@@ -52,8 +52,8 @@ class BarcodeLabelSettingsPage extends Page implements HasForms
     public function form(Form $form): Form
     {
         return $form->schema([
-            Forms\Components\Section::make('ابعاد برچسب (حرارتی 100×60 و ZPL)')
-                ->description('برای Zebra GK888t و PDF حرارتی. تغییر ابعاد ممکن است نیاز به تنظیم layout در کد داشته باشد.')
+            Forms\Components\Section::make('ابعاد برچسب Zebra')
+                ->description('برای Zebra GK888t. تغییر ابعاد ممکن است نیاز به تنظیم layout در کد داشته باشد.')
                 ->schema([
                     Forms\Components\TextInput::make('zpl.width_mm')
                         ->label('عرض (mm)')
@@ -103,7 +103,22 @@ class BarcodeLabelSettingsPage extends Page implements HasForms
                         ->maxLength(512)
                         ->placeholder('/var/www/html/public/fonts/MyFont.ttf')
                         ->helperText('اگر پر شود، این فایل به‌جای انتخاب بالا استفاده می‌شود (مسیر کامل روی سرور).'),
-                ]),
+                    Forms\Components\TextInput::make('zpl.description_font_size')
+                        ->label('اندازه فونت عنوان محصول')
+                        ->numeric()
+                        ->minValue(18)
+                        ->maxValue(48)
+                        ->required()
+                        ->helperText('پیکسل روی لیبل Zebra. پیش‌فرض ۳۲. عدد بزرگ‌تر عنوان را درشت‌تر می‌کند.'),
+                    Forms\Components\TextInput::make('zpl.warranty_font_size')
+                        ->label('اندازه فونت متن گارانتی')
+                        ->numeric()
+                        ->minValue(16)
+                        ->maxValue(40)
+                        ->required()
+                        ->helperText('پیکسل روی لیبل Zebra. پیش‌فرض ۲۸. متن «فعال‌سازی گارانتی» با این اندازه چاپ می‌شود.'),
+                ])
+                ->columns(2),
             Forms\Components\Section::make('پارامترهای ZPL (بارکد و چاپ)')
                 ->schema([
                     Forms\Components\TextInput::make('zpl.darkness')
@@ -129,7 +144,7 @@ class BarcodeLabelSettingsPage extends Page implements HasForms
                         ->numeric()
                         ->minValue(1)
                         ->maxValue(10)
-                        ->helperText('۱ = کوچک‌ترین، ۱۰ = بزرگ‌ترین. هم ZPL (^BQ) و هم PDF حرارتی.')
+                        ->helperText('۱ = کوچک‌ترین، ۱۰ = بزرگ‌ترین.')
                         ->required(),
                     Forms\Components\Toggle::make('zpl.print_quantity_one')
                         ->label('^PQ1 — فقط یک لیبل در هر دستور چاپ')
@@ -138,7 +153,7 @@ class BarcodeLabelSettingsPage extends Page implements HasForms
                 ->columns(2),
             Forms\Components\Section::make('فیلدهای چاپ')
                 ->schema([
-                    Forms\Components\Toggle::make('fields.show_half_role')->label('نوع کارتن (۳۱/۷۹)'),
+                    Forms\Components\Toggle::make('fields.show_half_role')->label('نوع کارتن (کوچک / بزرگ)'),
                     Forms\Components\Toggle::make('fields.show_product_code')->label('کد کالا'),
                     Forms\Components\Toggle::make('fields.show_description')->label('شرح'),
                     Forms\Components\Toggle::make('fields.show_warehouse')->label('انبار'),
