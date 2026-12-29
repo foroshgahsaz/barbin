@@ -3,10 +3,13 @@
 namespace Tests\Unit;
 
 use App\Services\Warehouse\CartonLabelZplGenerator;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class CartonLabelZplGeneratorTest extends TestCase
 {
+    use RefreshDatabase;
+
     public function test_sample_contains_zebra_commands_and_serial(): void
     {
         $zpl = app(CartonLabelZplGenerator::class)->renderSample();
