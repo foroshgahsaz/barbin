@@ -29,6 +29,7 @@ class CartonLabelPrintService
         private ProductCartonContentDefinitionService $contentDefinitions,
         private CartonSerialGenerator $serialGenerator,
         private CartonLabelPdfGenerator $pdfGenerator,
+        private CartonLabelThermalPdfGenerator $thermalPdfGenerator,
         private CartonLabelZplGenerator $zplGenerator,
     ) {}
 
@@ -304,6 +305,68 @@ class CartonLabelPrintService
         return $this->storePdf(
             $labels,
             'warehouse-labels/inbound-'.$receipt->id.'-'.$line->id.'-'.$halfRole->value.'-'.now()->timestamp.'.pdf',
+        );
+    }
+
+    /**
+     * PDF حرارتی: هر صفحه = یک لیبل 100×60 mm (چاپ از درایور Zebra در ویندوز).
+     *
+     * @return array{path: string, relative: string, count: int}
+     */
+    public function downloadThermalPdfForInboundLineRole(
+        WarehouseInboundLine $line,
+        CartonHalfRole $halfRole,
+    ): array {
+        $line->load('receipt');
+        $packing = $this->packingResolver->forProductCode($line->product_code);
+        $expected = $this->countForRole($packing, $halfRole, (int) $line->quantity);
+        if ($expected === 0) {
+            throw new \InvalidArgumentException('این کالا برای این نیمه برچسب ندارد.');
+        }
+
+        $actual = $this->unitsForLineRole($line, $halfRole)->count();
+        if ($actual < $expected) {
+            throw new \InvalidArgumentException(
+                "سریال کافی نیست ({$actual}/{$expected}). ابتدا سریال تولید کنید.",
+            );
+        }
+
+        $labels = $this->labelsFromExistingUnits($line, $halfRole);
+        $receipt = $line->receipt;
+
+        return $this->storeThermalPdf(
+            $labels,
+            'warehouse-labels/thermal-inbound-'.$receipt->id.'-'.$line->id.'-'.$halfRole->value.'-'.now()->timestamp.'.pdf',
+        );
+    }
+
+    /**
+     * @return array{path: string, relative: string, count: int}
+     */
+    public function downloadThermalPdfForInboundLineCombined(WarehouseInboundLine $line): array
+    {
+        $line->load('receipt');
+        $labels = [];
+
+        foreach (InboundLineLabelStatus::halvesFor($line) as $half) {
+            if (! $half['complete']) {
+                throw new \InvalidArgumentException(
+                    "سریال کامل نیست ({$half['label']}: {$half['actual']}/{$half['expected']}).",
+                );
+            }
+            $role = CartonHalfRole::from($half['role']);
+            $labels = array_merge($labels, $this->labelsFromExistingUnits($line, $role));
+        }
+
+        if ($labels === []) {
+            throw new \InvalidArgumentException('برچسبی برای این ردیف تعریف نشده است.');
+        }
+
+        $receipt = $line->receipt;
+
+        return $this->storeThermalPdf(
+            $labels,
+            'warehouse-labels/thermal-inbound-'.$receipt->id.'-'.$line->id.'-all-'.now()->timestamp.'.pdf',
         );
     }
 
@@ -618,6 +681,22 @@ class CartonLabelPrintService
     private function storePdf(array $labels, string $relative): array
     {
         $binary = $this->pdfGenerator->renderPdfBinary($labels);
+        $token = WarehouseLabelStorage::put($relative, $binary);
+
+        return [
+            'path' => WarehouseLabelStorage::absolute($token) ?? '',
+            'relative' => $token,
+            'count' => count($labels),
+        ];
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $labels
+     * @return array{path: string, relative: string, count: int}
+     */
+    private function storeThermalPdf(array $labels, string $relative): array
+    {
+        $binary = $this->thermalPdfGenerator->renderPdfBinary($labels);
         $token = WarehouseLabelStorage::put($relative, $binary);
 
         return [
