@@ -10,17 +10,14 @@
             ZPL/QZ اختیاری است.
         </p>
         <p class="mt-2 text-gray-700 dark:text-gray-300">
-            ابعاد پیش‌فرض برچسب: <strong>{{ (int) $zpl['width_mm'] }}×{{ (int) $zpl['height_mm'] }} mm</strong>
+            ابعاد فعلی برچسب: <strong>{{ (int) $zpl['width_mm'] }}×{{ (int) $zpl['height_mm'] }} mm</strong>
             ({{ $zpl['width_dots'] }}×{{ $zpl['height_dots'] }} dot @ {{ $zpl['dpi'] }} dpi).
-            اگر رول شما متفاوت است بعداً در <code class="text-xs">.env</code>
-            مقادیر <code class="text-xs">BARBIN_ZPL_WIDTH_MM</code> / <code class="text-xs">BARBIN_ZPL_HEIGHT_MM</code> را تنظیم می‌کنیم.
+            از فرم پایین بخش «ابعاد برچسب»، «متن ثابت»، «فونت فارسی» و «پارامترهای ZPL» را ویرایش کنید.
         </p>
         <ol class="mt-3 list-decimal space-y-1 ps-5 text-gray-700 dark:text-gray-300">
             <li>از دکمه بالا فایل <code class="text-xs">.zpl</code> را دانلود کنید.</li>
             <li>در PC انبار: <strong>Zebra Setup Utilities</strong> → Send File → همان پرینتر USB → فایل را بفرستید.</li>
-            <li>فارسی روی Zebra با <strong>اتصال حروف</strong> (ar-php) و فونت <strong>DejaVu Sans</strong> (همان بسته PDF، شبیه Tahoma).
-                برای Peyda: <code class="text-xs">BARBIN_ZPL_PERSIAN_RASTER_FONT=peyda</code>
-            </li>
+            <li>فارسی روی Zebra با <strong>اتصال حروف</strong> (ar-php) و فونت انتخاب‌شده در بخش «فونت فارسی» (پیش‌فرض DejaVu Sans).</li>
             <li>یا فایل را با Notepad باز کنید و از همان ابزار «Open &amp; Print» بزنید.</li>
             <li>اگر برش یا جا نادرست بود، ابعاد رول را بگویید تا layout را تنظیم کنیم.</li>
         </ol>

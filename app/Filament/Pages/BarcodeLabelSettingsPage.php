@@ -3,12 +3,11 @@
 namespace App\Filament\Pages;
 
 use App\Services\Warehouse\BarcodeLabelSettingsService;
-use App\Services\Warehouse\CartonLabelZplGenerator;
+use Filament\Actions\Action;
 use Filament\Forms;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
 use Filament\Forms\Form;
-use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 
@@ -38,17 +37,104 @@ class BarcodeLabelSettingsPage extends Page implements HasForms
 
     public function mount(): void
     {
-        $cfg = app(BarcodeLabelSettingsService::class)->get();
+        $svc = app(BarcodeLabelSettingsService::class);
+        $cfg = $svc->get();
+        $zpl = $svc->zplOptions();
+
         $this->form->fill([
             'fields' => $cfg['fields'],
             'cols' => $cfg['cols'],
             'rows' => $cfg['rows'],
+            'zpl' => $zpl,
         ]);
     }
 
     public function form(Form $form): Form
     {
         return $form->schema([
+            Forms\Components\Section::make('ابعاد برچسب (حرارتی 100×60 و ZPL)')
+                ->description('برای Zebra GK888t و PDF حرارتی. تغییر ابعاد ممکن است نیاز به تنظیم layout در کد داشته باشد.')
+                ->schema([
+                    Forms\Components\TextInput::make('zpl.width_mm')
+                        ->label('عرض (mm)')
+                        ->numeric()
+                        ->minValue(20)
+                        ->maxValue(150)
+                        ->required(),
+                    Forms\Components\TextInput::make('zpl.height_mm')
+                        ->label('ارتفاع (mm)')
+                        ->numeric()
+                        ->minValue(15)
+                        ->maxValue(120)
+                        ->required(),
+                    Forms\Components\TextInput::make('zpl.dpi')
+                        ->label('رزولوشن پرینتر (dpi)')
+                        ->numeric()
+                        ->minValue(150)
+                        ->maxValue(600)
+                        ->helperText('GK888t معمولاً 203 dpi است.')
+                        ->required(),
+                ])
+                ->columns(3),
+            Forms\Components\Section::make('متن ثابت روی لیبل')
+                ->schema([
+                    Forms\Components\TextInput::make('zpl.quality_line')
+                        ->label('خط کیفیت (لاتین)')
+                        ->maxLength(64)
+                        ->required(),
+                    Forms\Components\Textarea::make('zpl.warranty_line_fa')
+                        ->label('متن گارانتی (فارسی)')
+                        ->maxLength(200)
+                        ->rows(2)
+                        ->required(),
+                ]),
+            Forms\Components\Section::make('فونت فارسی (ZPL و رندر تصویری)')
+                ->schema([
+                    Forms\Components\Select::make('zpl.persian_raster_font')
+                        ->label('فونت پیش‌فرض')
+                        ->options([
+                            'dejavu' => 'DejaVu Sans (پیشنهاد — اتصال حروف با ar-php)',
+                            'peyda' => 'Peyda (فایل public/fonts/PeydaWeb-Regular.ttf)',
+                        ])
+                        ->required()
+                        ->native(false),
+                    Forms\Components\TextInput::make('zpl.persian_font_path')
+                        ->label('مسیر اختیاری فونت TTF')
+                        ->maxLength(512)
+                        ->placeholder('/var/www/html/public/fonts/MyFont.ttf')
+                        ->helperText('اگر پر شود، این فایل به‌جای انتخاب بالا استفاده می‌شود (مسیر کامل روی سرور).'),
+                ]),
+            Forms\Components\Section::make('پارامترهای ZPL (بارکد و چاپ)')
+                ->schema([
+                    Forms\Components\TextInput::make('zpl.darkness')
+                        ->label('تیرگی (^MD)')
+                        ->numeric()
+                        ->minValue(0)
+                        ->maxValue(30)
+                        ->helperText('۰ = استفاده از تیرگی پیش‌فرض پرینتر؛ ۱ تا ۳۰ ارسال ^MD به دستگاه.'),
+                    Forms\Components\TextInput::make('zpl.barcode_module')
+                        ->label('ضخامت ماژول بارکد (^BY)')
+                        ->numeric()
+                        ->minValue(1)
+                        ->maxValue(10)
+                        ->required(),
+                    Forms\Components\TextInput::make('zpl.barcode_height_dots')
+                        ->label('ارتفاع بارکد (dot)')
+                        ->numeric()
+                        ->minValue(40)
+                        ->maxValue(400)
+                        ->required(),
+                    Forms\Components\TextInput::make('zpl.qr_mag')
+                        ->label('بزرگنمایی QR (^BQ)')
+                        ->numeric()
+                        ->minValue(1)
+                        ->maxValue(10)
+                        ->required(),
+                    Forms\Components\Toggle::make('zpl.print_quantity_one')
+                        ->label('^PQ1 — فقط یک لیبل در هر دستور چاپ')
+                        ->helperText('برای جلوگیری از چندبرگی شدن ناخواسته روی برخی پرینترها.'),
+                ])
+                ->columns(2),
             Forms\Components\Section::make('فیلدهای چاپ')
                 ->schema([
                     Forms\Components\Toggle::make('fields.show_half_role')->label('نوع کارتن (۳۱/۷۹)'),
@@ -58,21 +144,30 @@ class BarcodeLabelSettingsPage extends Page implements HasForms
                     Forms\Components\Toggle::make('fields.show_received_at')->label('تاریخ ورود'),
                     Forms\Components\Toggle::make('fields.show_receipt_number')->label('شماره حواله'),
                     Forms\Components\Toggle::make('fields.show_serial')->label('سریال زیر بارکد'),
-                ]),
-            Forms\Components\TextInput::make('cols')
-                ->label('ستون در A4')
-                ->numeric()
-                ->minValue(1)
-                ->maxValue(5)
-                ->helperText('پیشنهاد: ۲ ستون × ۵ ردیف = ۱۰ برچسب در هر صفحه A4'),
-            Forms\Components\TextInput::make('rows')->label('ردیف در A4')->numeric()->minValue(1)->maxValue(12),
+                ])
+                ->columns(2),
+            Forms\Components\Section::make('چیدمان PDF روی A4')
+                ->schema([
+                    Forms\Components\TextInput::make('cols')
+                        ->label('ستون')
+                        ->numeric()
+                        ->minValue(1)
+                        ->maxValue(5)
+                        ->helperText('پیشنهاد: ۲ ستون × ۵ ردیف = ۱۰ برچسب در هر صفحه A4'),
+                    Forms\Components\TextInput::make('rows')
+                        ->label('ردیف')
+                        ->numeric()
+                        ->minValue(1)
+                        ->maxValue(12),
+                ])
+                ->columns(2),
             Forms\Components\Section::make('چاپ Zebra (QZ Tray)')
                 ->schema([
                     Forms\Components\TextInput::make('fields.zpl_printer_name')
                         ->label('نام پرینتر در QZ Tray')
                         ->maxLength(120)
                         ->placeholder('ZDesigner GK888t')
-                        ->helperText('دقیقاً مثل نام در ویندوز (حرف بزرگ/کوچک مهم است). از دکمه «لیست پرینترهای QZ» کپی کنید. خالی = پیش‌فرض ویندوز.'),
+                        ->helperText('دقیقاً مثل نام در ویندوز. از دکمه «لیست پرینترهای QZ» کپی کنید. خالی = پیش‌فرض ویندوز.'),
                 ]),
         ])->statePath('data');
     }
@@ -102,6 +197,7 @@ class BarcodeLabelSettingsPage extends Page implements HasForms
             $state['fields'] ?? [],
             (int) ($state['cols'] ?? 2),
             (int) ($state['rows'] ?? 5),
+            $state['zpl'] ?? [],
         );
         Notification::make()->title('ذخیره شد')->success()->send();
     }

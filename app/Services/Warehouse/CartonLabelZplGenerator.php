@@ -3,6 +3,7 @@
 namespace App\Services\Warehouse;
 
 use App\Enums\CartonHalfRole;
+use App\Support\Warehouse\LabelPrintConfig;
 use App\Support\Warehouse\ZplPersianTextRaster;
 
 class CartonLabelZplGenerator
@@ -17,9 +18,9 @@ class CartonLabelZplGenerator
      */
     public function dimensions(): array
     {
-        $dpi = max(150, (int) config('barbin.zpl.dpi', 203));
-        $widthMm = max(20.0, (float) config('barbin.zpl.width_mm', 100));
-        $heightMm = max(15.0, (float) config('barbin.zpl.height_mm', 60));
+        $dpi = max(150, LabelPrintConfig::int('dpi', 203));
+        $widthMm = max(20.0, LabelPrintConfig::float('width_mm', 100));
+        $heightMm = max(15.0, LabelPrintConfig::float('height_mm', 60));
 
         return [
             'dpi' => $dpi,
@@ -80,14 +81,14 @@ class CartonLabelZplGenerator
         $h = $dim['height_dots'];
 
         $serial = $this->zplField((string) $label['serial']);
-        $qualityLine = $this->zplField((string) config('barbin.zpl.quality_line', 'H.T  GRADE A'));
-        $rawWarranty = (string) config('barbin.zpl.warranty_line_fa', 'برای فعال سازی گارانتی رمزینه را اسکن کنید');
+        $qualityLine = $this->zplField(LabelPrintConfig::string('quality_line', 'H.T  GRADE A'));
+        $rawWarranty = LabelPrintConfig::string('warranty_line_fa', 'برای فعال سازی گارانتی رمزینه را اسکن کنید');
 
-        $darkness = (int) config('barbin.zpl.darkness', 0);
-        $barcodeHeight = max(60, (int) config('barbin.zpl.barcode_height_dots', 150));
-        $barModule = max(1, min(10, (int) config('barbin.zpl.barcode_module', 3)));
-        $qrMag = max(1, min(10, (int) config('barbin.zpl.qr_mag', 7)));
-        $usePq = (bool) config('barbin.zpl.print_quantity_one', true);
+        $darkness = LabelPrintConfig::int('darkness', 0);
+        $barcodeHeight = max(60, LabelPrintConfig::int('barcode_height_dots', 150));
+        $barModule = max(1, min(10, LabelPrintConfig::int('barcode_module', 3)));
+        $qrMag = max(1, min(10, LabelPrintConfig::int('qr_mag', 7)));
+        $usePq = LabelPrintConfig::bool('print_quantity_one', true);
 
         $zpl = "^XA\n";
         $zpl .= "^PW{$w}\n";

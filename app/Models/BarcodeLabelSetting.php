@@ -10,12 +10,14 @@ class BarcodeLabelSetting extends Model
         'fields',
         'cols',
         'rows',
+        'zpl',
     ];
 
     protected function casts(): array
     {
         return [
             'fields' => 'array',
+            'zpl' => 'array',
             'cols' => 'integer',
             'rows' => 'integer',
         ];
