@@ -42,9 +42,12 @@ final class ZplPersianTextShaper
         }
 
         try {
-            $shaped = self::glyphs()->utf8Glyphs(self::withStandIns($text), 512, true);
+            // فاصلهٔ انتهایی: ar-php فاصلهٔ پیش از عدد/لاتینِ آخر خط را به لبهٔ چپ می‌برد و عدد به
+            // کلمهٔ قبلش می‌چسبد؛ با یک فاصله بعد از آن، فاصلهٔ سرگردان همین فاصلهٔ اضافه است و trim می‌شود.
+            $logical = self::withStandIns(self::withPersianDigits($text)).' ';
+            $shaped = trim((string) self::glyphs()->utf8Glyphs($logical, 512, false));
 
-            return is_string($shaped) && $shaped !== '' ? $shaped : $text;
+            return $shaped !== '' ? $shaped : $text;
         } catch (\Throwable) {
             return $text;
         }
@@ -66,6 +69,23 @@ final class ZplPersianTextShaper
         }
 
         return self::$arabicGlyphs;
+    }
+
+    /**
+     * ارقام لاتین و عربی پیش از شکل‌دهی فارسی می‌شوند، نه بعد از آن: ar-php ارقام عربی را
+     * برعکس می‌چیند و اجزای عددِ لاتین (مثل 1404/10/07) را جابه‌جا می‌کند، ولی ارقام فارسی
+     * بیرون از بازهٔ آن‌اند و عدد دست‌نخورده و به ترتیب خواندن رد می‌شود.
+     */
+    private static function withPersianDigits(string $text): string
+    {
+        $map = [];
+        for ($digit = 0; $digit <= 9; $digit++) {
+            $persian = mb_chr(0x06F0 + $digit);
+            $map[(string) $digit] = $persian;
+            $map[mb_chr(0x0660 + $digit)] = $persian;
+        }
+
+        return strtr($text, $map);
     }
 
     private static function withStandIns(string $text): string

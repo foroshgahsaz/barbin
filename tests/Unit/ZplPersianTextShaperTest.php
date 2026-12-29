@@ -50,6 +50,47 @@ class ZplPersianTextShaperTest extends TestCase
         $this->assertSame('0627 0631 0020 FEAA FBFF FEE8 FB90', $this->codePoints($shaped));
     }
 
+    /**
+     * عدد همیشه چپ‌به‌راست خوانده می‌شود، پس در خروجی دیداری هم به همان ترتیب ورودی می‌ماند.
+     */
+    #[DataProvider('numbersInPersianText')]
+    public function test_digits_are_printed_as_persian_digits_in_reading_order(string $text, string $expectedNumber): void
+    {
+        $shaped = ZplPersianTextShaper::shape($text);
+
+        $this->assertStringContainsString($expectedNumber, $shaped);
+        $this->assertDoesNotMatchRegularExpression('/[0-9\x{0660}-\x{0669}]/u', $shaped);
+    }
+
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function numbersInPersianText(): array
+    {
+        return [
+            'latin digits' => ['لورین 29 پارچه', '۲۹'],
+            'arabic-indic digits' => ["لورین \u{0662}\u{0669} پارچه", '۲۹'],
+            'persian digits stay as typed' => ['لورین ۲۹ پارچه', '۲۹'],
+            'number at end of line' => ['طرح پرهام کد 526', '۵۲۶'],
+            'date keeps its parts in order' => ['تاریخ ورود 1404/10/07', '۱۴۰۴/۱۰/۰۷'],
+            'decimal keeps its parts in order' => ['ظرفیت 2.5 لیتر', '۲.۵'],
+        ];
+    }
+
+    public function test_number_sits_between_its_neighbouring_words(): void
+    {
+        $shaped = ZplPersianTextShaper::shape('کد 526 را');
+
+        $this->assertSame('0627 0631 0020 06F5 06F2 06F6 0020 FEAA FB90', $this->codePoints($shaped));
+    }
+
+    public function test_number_at_end_of_line_keeps_the_space_before_it(): void
+    {
+        $shaped = ZplPersianTextShaper::shape('کد 526');
+
+        $this->assertSame('06F5 06F2 06F6 0020 FEAA FB90', $this->codePoints($shaped));
+    }
+
     private function codePoints(string $text): string
     {
         return implode(' ', array_map(
