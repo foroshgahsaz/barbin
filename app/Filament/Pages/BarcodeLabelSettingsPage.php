@@ -125,10 +125,11 @@ class BarcodeLabelSettingsPage extends Page implements HasForms
                         ->maxValue(400)
                         ->required(),
                     Forms\Components\TextInput::make('zpl.qr_mag')
-                        ->label('بزرگنمایی QR (^BQ)')
+                        ->label('بزرگنمایی QR')
                         ->numeric()
                         ->minValue(1)
                         ->maxValue(10)
+                        ->helperText('۱ = کوچک‌ترین، ۱۰ = بزرگ‌ترین. هم ZPL (^BQ) و هم PDF حرارتی.')
                         ->required(),
                     Forms\Components\Toggle::make('zpl.print_quantity_one')
                         ->label('^PQ1 — فقط یک لیبل در هر دستور چاپ')
