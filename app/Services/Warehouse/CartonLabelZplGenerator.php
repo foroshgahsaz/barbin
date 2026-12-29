@@ -91,8 +91,13 @@ class CartonLabelZplGenerator
             $description = $this->zplField(mb_strimwidth((string) $label['description'], 0, 96, '…'));
         }
 
+        $darkness = max(0, min(30, (int) config('barbin.zpl.darkness', 25)));
+        $barModule = max(1, min(10, (int) config('barbin.zpl.barcode_module', 3)));
+        $barRatio = 2;
+        $barcodeHeight = max(40, (int) config('barbin.zpl.barcode_height_dots', 100));
+        $qrMag = max(1, min(10, (int) config('barbin.zpl.qr_mag', 8)));
+
         $barcodeY = 14;
-        $barcodeHeight = 78;
         $line1Y = 104;
         $descY = 112;
         $line2Y = 168;
@@ -110,9 +115,9 @@ class CartonLabelZplGenerator
         $zpl .= "^LH0,0\n";
         $zpl .= "^PO0\n";
         $zpl .= "^MMT\n";
-        $zpl .= "^MD15\n";
+        $zpl .= "^MD{$darkness}\n";
 
-        $zpl .= "^FO{$marginX},{$barcodeY}^BY2,2,{$barcodeHeight}^BCN,{$barcodeHeight},N,N,N^FD{$serial}^FS\n";
+        $zpl .= "^FO{$marginX},{$barcodeY}^BY{$barModule},{$barRatio},{$barcodeHeight}^BCN,{$barcodeHeight},N,N,N^FD{$serial}^FS\n";
         $zpl .= $this->dashedHorizontalRule($marginX, $line1Y, $innerW);
 
         if ($description !== '') {
@@ -126,7 +131,7 @@ class CartonLabelZplGenerator
         }
 
         $zpl .= $this->dashedHorizontalRule($marginX, $line2Y, $innerW);
-        $zpl .= "^FO{$qrX},{$qrY}^BQN,2,6^FDMA,{$serial}^FS\n";
+        $zpl .= "^FO{$qrX},{$qrY}^BQN,2,{$qrMag}^FDMA,{$serial}^FS\n";
         $zpl .= "^FO{$metaX},{$serialY}^A0N,28,24^FB{$metaW},2,0,L,0^FD{$serial}^FS\n";
         $zpl .= "^FO{$metaX},{$gradeY}^A0N,22,20^FB{$metaW},1,0,L,0^FD{$qualityLine}^FS\n";
 
