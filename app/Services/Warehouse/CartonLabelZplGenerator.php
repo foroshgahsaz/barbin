@@ -67,7 +67,7 @@ class CartonLabelZplGenerator
     }
 
     /**
-     * Layout «sample_v1» — مطابق نمونه PDF (100×60 mm): بارکد بالا، شرح، QR چپ + سریال/GRADE راست، گارانتی پایین.
+     * Layout «user_v2» — بر پایهٔ ZPL تست شما (GK888t 100×60)، بدون هم‌پوشانی و یک برچسب = یک ^PQ1.
      *
      * @param  array{serial: string, product_code: string, description: ?string, half_role: CartonHalfRole, small_pieces: ?int, large_pieces: ?int, warehouse_name: string, receipt_number: ?string, received_at: string}  $label
      */
@@ -79,35 +79,29 @@ class CartonLabelZplGenerator
         $w = $dim['width_dots'];
         $h = $dim['height_dots'];
 
-        $marginX = 20;
+        $marginX = 25;
         $innerW = $w - ($marginX * 2);
 
         $serial = $this->zplField((string) $label['serial']);
         $qualityLine = $this->zplField((string) config('barbin.zpl.quality_line', 'H.T  GRADE A'));
-        $warrantyLine = $this->zplField((string) config('barbin.zpl.warranty_line_fa', 'برای فعال سازی گارانتی رمزینه را اسکن کنید'));
+        $rawWarranty = (string) config('barbin.zpl.warranty_line_fa', 'برای فعال سازی گارانتی رمزینه را اسکن کنید');
 
-        $description = '';
-        if (! empty($fields['show_description']) && filled($label['description'])) {
-            $description = $this->zplField(mb_strimwidth((string) $label['description'], 0, 96, '…'));
-        }
-
-        $darkness = max(0, min(30, (int) config('barbin.zpl.darkness', 25)));
+        $darkness = max(0, min(30, (int) config('barbin.zpl.darkness', 15)));
         $barModule = max(1, min(10, (int) config('barbin.zpl.barcode_module', 3)));
         $barRatio = 2;
         $barcodeHeight = max(40, (int) config('barbin.zpl.barcode_height_dots', 100));
         $qrMag = max(1, min(10, (int) config('barbin.zpl.qr_mag', 8)));
 
-        $barcodeY = 14;
-        $line1Y = 104;
-        $descY = 112;
-        $line2Y = 168;
-        $qrX = 28;
-        $qrY = 178;
-        $metaX = 208;
+        // نواحی عمودی (dot) — بارکد ~25–125، شرح ~132–200، QR چپ + متن راست ~205–395، گارانتی ~400–470
+        $barcodeY = 25;
+        $descY = 132;
+        $qrX = 24;
+        $qrY = 205;
+        $metaX = 248;
         $metaW = $w - $metaX - $marginX;
-        $serialY = 184;
-        $gradeY = 224;
-        $warrantyY = (int) round($h - 52);
+        $serialY = 212;
+        $gradeY = 298;
+        $warrantyY = 400;
 
         $zpl = "^XA\n";
         $zpl .= "^PW{$w}\n";
@@ -118,50 +112,29 @@ class CartonLabelZplGenerator
         $zpl .= "^MD{$darkness}\n";
 
         $zpl .= "^FO{$marginX},{$barcodeY}^BY{$barModule},{$barRatio},{$barcodeHeight}^BCN,{$barcodeHeight},N,N,N^FD{$serial}^FS\n";
-        $zpl .= $this->dashedHorizontalRule($marginX, $line1Y, $innerW);
 
-        if ($description !== '') {
+        if (! empty($fields['show_description']) && filled($label['description'])) {
             $rawDescription = mb_strimwidth((string) $label['description'], 0, 96, '…', 'UTF-8');
-            $descRaster = $this->persianRaster->raster($rawDescription, $innerW, 22, 'C', 2);
+            $descRaster = $this->persianRaster->raster($rawDescription, $innerW, 30, 'C', 2);
             if ($descRaster !== null) {
                 $zpl .= $this->persianRaster->fieldCommand($marginX, $descY, $descRaster);
-            } else {
-                $zpl .= "^FO{$marginX},{$descY}^A0N,26,22^FB{$innerW},2,6,C,0^FD{$description}^FS\n";
             }
         }
 
-        $zpl .= $this->dashedHorizontalRule($marginX, $line2Y, $innerW);
         $zpl .= "^FO{$qrX},{$qrY}^BQN,2,{$qrMag}^FDMA,{$serial}^FS\n";
-        $zpl .= "^FO{$metaX},{$serialY}^A0N,28,24^FB{$metaW},2,0,L,0^FD{$serial}^FS\n";
-        $zpl .= "^FO{$metaX},{$gradeY}^A0N,22,20^FB{$metaW},1,0,L,0^FD{$qualityLine}^FS\n";
+        $zpl .= "^FO{$metaX},{$serialY}^A0N,32,30^FB{$metaW},2,0,L,0^FD{$serial}^FS\n";
+        $zpl .= "^FO{$metaX},{$gradeY}^A0N,36,32^FB{$metaW},1,0,L,0^FD{$qualityLine}^FS\n";
 
-        $rawWarranty = (string) config('barbin.zpl.warranty_line_fa', 'برای فعال سازی گارانتی رمزینه را اسکن کنید');
-        $warrantyRaster = $this->persianRaster->raster($rawWarranty, $innerW, 18, 'R', 2);
+        $warrantyRaster = $this->persianRaster->raster($rawWarranty, $innerW, 26, 'R', 2);
         if ($warrantyRaster !== null) {
-            $warrantyYRaster = max($qrY, $warrantyY - 8);
-            $zpl .= $this->persianRaster->fieldCommand($marginX, $warrantyYRaster, $warrantyRaster);
-        } else {
-            $zpl .= "^FO{$marginX},{$warrantyY}^A0N,20,18^FB{$innerW},2,4,R,0^FD{$warrantyLine}^FS\n";
+            $zpl .= $this->persianRaster->fieldCommand($marginX, $warrantyY, $warrantyRaster);
         }
 
+        // یک برچسب، خروج کامل (کمک به مشکل «نصف لیبل» با چاپ دوباره)
+        $zpl .= "^PQ1,0,1,Y\n";
         $zpl .= "^XZ\n";
 
         return $zpl;
-    }
-
-    private function dashedHorizontalRule(int $x, int $y, int $width): string
-    {
-        $dash = 8;
-        $gap = 6;
-        $out = '';
-        $pos = 0;
-        while ($pos < $width) {
-            $seg = min($dash, $width - $pos);
-            $out .= "^FO".($x + $pos).",{$y}^GB{$seg},1,1^FS\n";
-            $pos += $seg + $gap;
-        }
-
-        return $out;
     }
 
     private function mmToDots(float $mm, int $dpi): int

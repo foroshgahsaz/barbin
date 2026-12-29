@@ -4,7 +4,7 @@ return [
     /*
     | بعد از هر دیپلوی این مقدار عوض می‌شود — با barbin:verify-deploy یا /deploy-status چک کنید.
     */
-    'release' => '2026-12-28-composer-lock-zpl-dark',
+    'release' => '2026-12-28-zpl-user-layout-v2',
 
     'files_disk' => env('BARBIN_FILES_DISK', 'barbin'),
     'inventory' => [
@@ -68,7 +68,7 @@ return [
         'persian_raster_font' => env('BARBIN_ZPL_PERSIAN_RASTER_FONT', 'dejavu'),
         'persian_font_path' => env('BARBIN_ZPL_PERSIAN_FONT', ''),
         // چاپ تیره‌تر / بزرگ‌تر (GK888t): darkness 0–30، module بارکد معمولاً 2–4
-        'darkness' => (int) env('BARBIN_ZPL_DARKNESS', 25),
+        'darkness' => (int) env('BARBIN_ZPL_DARKNESS', 15),
         'barcode_module' => (int) env('BARBIN_ZPL_BARCODE_MODULE', 3),
         'barcode_height_dots' => (int) env('BARBIN_ZPL_BARCODE_HEIGHT', 100),
         'qr_mag' => (int) env('BARBIN_ZPL_QR_MAG', 8),
