@@ -81,8 +81,8 @@ class CartonLabelZplGenerator
         $h = $dim['height_dots'];
 
         $serial = $this->zplField((string) $label['serial']);
-        $qualityLine = $this->zplField(LabelPrintConfig::string('quality_line', 'H.T  GRADE A'));
-        $rawWarranty = LabelPrintConfig::string('warranty_line_fa', 'برای فعال سازی گارانتی رمزینه را اسکن کنید');
+        $qualityLine = $this->zplField(LabelPrintConfig::string('quality_line', 'H.T - GRADE A'));
+        $rawWarranty = LabelPrintConfig::string('warranty_line_fa', 'برای فعال سازی خدمات پس از فروش رمزینه را اسکن کنید');
 
         $darkness = LabelPrintConfig::int('darkness', 0);
         $barcodeHeight = max(60, LabelPrintConfig::int('barcode_height_dots', 150));
