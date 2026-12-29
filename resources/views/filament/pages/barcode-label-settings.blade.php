@@ -4,6 +4,11 @@
     @endphp
     <div class="mb-6 max-w-2xl rounded-xl border border-gray-200 bg-gray-50 p-4 text-sm leading-relaxed dark:border-gray-700 dark:bg-gray-900/40">
         <p class="font-semibold text-gray-900 dark:text-gray-100">تست پرینتر Zebra GK888t (USB)</p>
+        <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">
+            <strong>چاپ از PDF (پیشنهاد انبار):</strong> حواله ورود → <strong>PDF حرارتی</strong> — هر صفحه یک لیبل 100×60 mm.
+            در ویندوز PDF را با پرینتر <strong>ZDesigner GK888t</strong> بزنید؛ اندازه کاغذ همان 10×6 cm و «Actual size».
+            ZPL/QZ اختیاری است.
+        </p>
         <p class="mt-2 text-gray-700 dark:text-gray-300">
             ابعاد پیش‌فرض برچسب: <strong>{{ (int) $zpl['width_mm'] }}×{{ (int) $zpl['height_mm'] }} mm</strong>
             ({{ $zpl['width_dots'] }}×{{ $zpl['height_dots'] }} dot @ {{ $zpl['dpi'] }} dpi).
