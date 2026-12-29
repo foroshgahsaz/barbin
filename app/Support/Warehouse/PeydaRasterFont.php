@@ -9,12 +9,12 @@ final class PeydaRasterFont
 {
     public static function resolveTtfPath(): ?string
     {
-        $override = (string) config('barbin.zpl.persian_font_path', '');
+        $override = LabelPrintConfig::string('persian_font_path', '');
         if ($override !== '' && is_file($override) && self::isUsableFont($override)) {
             return $override;
         }
 
-        $preference = (string) config('barbin.zpl.persian_raster_font', 'dejavu');
+        $preference = LabelPrintConfig::string('persian_raster_font', 'dejavu');
         if ($preference === 'dejavu' || $preference === '') {
             $dejaVu = base_path('vendor/mpdf/mpdf/ttfonts/DejaVuSans.ttf');
             if (is_file($dejaVu) && self::isUsableFont($dejaVu)) {

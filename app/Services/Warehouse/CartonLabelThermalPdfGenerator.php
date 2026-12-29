@@ -3,6 +3,7 @@
 namespace App\Services\Warehouse;
 
 use App\Support\MpdfTempDir;
+use App\Support\Warehouse\LabelPrintConfig;
 use Mpdf\Mpdf;
 use Picqer\Barcode\BarcodeGeneratorPNG;
 
@@ -24,12 +25,12 @@ class CartonLabelThermalPdfGenerator
             throw new \InvalidArgumentException('برچسبی برای PDF نیست.');
         }
 
-        $widthMm = (float) config('barbin.zpl.width_mm', 100);
-        $heightMm = (float) config('barbin.zpl.height_mm', 60);
+        $widthMm = LabelPrintConfig::float('width_mm', 100);
+        $heightMm = LabelPrintConfig::float('height_mm', 60);
         $cfg = $this->settings->get();
         $fields = $cfg['fields'];
-        $qualityLine = (string) config('barbin.zpl.quality_line', 'H.T  GRADE A');
-        $warrantyLine = (string) config('barbin.zpl.warranty_line_fa', 'برای فعال سازی گارانتی رمزینه را اسکن کنید');
+        $qualityLine = LabelPrintConfig::string('quality_line', 'H.T  GRADE A');
+        $warrantyLine = LabelPrintConfig::string('warranty_line_fa', 'برای فعال سازی گارانتی رمزینه را اسکن کنید');
 
         $mpdf = new Mpdf([
             'mode' => 'utf-8',
