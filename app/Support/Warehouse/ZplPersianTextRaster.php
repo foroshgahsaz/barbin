@@ -174,7 +174,7 @@ final class ZplPersianTextRaster
                     }
                     $rgb = imagecolorat($image, $x, $row);
                     $r = ($rgb >> 16) & 0xFF;
-                    if ($r < 200) {
+                    if ($r < 128) {
                         $byte |= (1 << (7 - $bit));
                     }
                 }
