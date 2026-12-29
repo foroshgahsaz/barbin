@@ -31,4 +31,22 @@ class CartonLabelThermalPdfGeneratorTest extends TestCase
         $this->assertStringStartsWith('%PDF', $pdf);
         $this->assertGreaterThan(500, strlen($pdf));
     }
+
+    public function test_qr_mag_config_maps_to_smaller_mpdf_size(): void
+    {
+        config(['barbin.zpl.qr_mag' => 3]);
+
+        $gen = new \ReflectionClass(CartonLabelThermalPdfGenerator::class);
+        $method = $gen->getMethod('qrMpdfSize');
+        $method->setAccessible(true);
+        $small = $method->invoke(app(CartonLabelThermalPdfGenerator::class));
+
+        config(['barbin.zpl.qr_mag' => 9]);
+        // LabelPrintConfig caches via service — force fresh read via config merge in zplOptions when no DB
+        $large = $method->invoke(app(CartonLabelThermalPdfGenerator::class));
+
+        $this->assertLessThan($large, $small);
+        $this->assertSame(0.89, $small);
+        $this->assertSame(1.7, $large);
+    }
 }
