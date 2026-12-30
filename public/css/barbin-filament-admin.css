@@ -325,15 +325,16 @@ html.barbin-outlook .barbin-outlook-chrome {
     background: #fff;
     border-bottom: 1px solid var(--barbin-outlook-gray-200);
     direction: rtl;
+    width: 100%;
 }
 
 html.barbin-outlook .barbin-outlook-tabs {
     display: flex;
-    justify-content: space-between;
+    justify-content: flex-start;
     align-items: flex-end;
     width: 100%;
-    gap: 28px;
-    padding: 10px 24px 0;
+    gap: 22px;
+    padding: 10px 20px 0;
     border-bottom: 1px solid var(--barbin-outlook-gray-200);
     font-size: 16px;
 }
@@ -354,12 +355,12 @@ html.barbin-outlook .barbin-outlook-tab.is-active {
 html.barbin-outlook .barbin-outlook-toolbar {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-start;
     width: 100%;
     min-height: 48px;
-    padding: 8px 24px;
+    padding: 8px 20px;
     direction: rtl;
-    gap: 16px;
+    gap: 18px;
 }
 
 html.barbin-outlook .barbin-outlook-toolbar__create {
@@ -378,10 +379,9 @@ html.barbin-outlook .barbin-outlook-toolbar__create {
 
 html.barbin-outlook .barbin-outlook-toolbar__actions {
     display: flex;
-    flex: 1 1 auto;
     flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 10px 28px;
+    justify-content: flex-start;
+    gap: 8px 22px;
     font-size: 16px;
 }
 
