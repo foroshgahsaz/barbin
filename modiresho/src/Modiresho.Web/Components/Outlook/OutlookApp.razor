@@ -1,0 +1,227 @@
+@rendermode InteractiveServer
+@inject Modiresho.Web.Workspace.WorkspaceDataService Data
+
+<div class="modiresho-outlook">
+    <header class="top-bar">
+        <div class="top-bar-right">
+            <span class="logo">مدیرشو</span>
+            <span class="top-bar-link">
+                شرکت نمونه پارس
+            </span>
+            <span class="top-bar-link icon-on-blue">
+                <FluentIcon Value="@(new Icons.Regular.Size20.Settings())" Color="Color.Custom" CustomColor="#ffffff" />
+            </span>
+            <span class="top-bar-link icon-on-blue">
+                <FluentIcon Value="@(new Icons.Regular.Size20.Alert())" Color="Color.Custom" CustomColor="#ffffff" />
+            </span>
+            <span class="top-bar-link icon-on-blue">
+                <FluentIcon Value="@(new Icons.Regular.Size20.MoreHorizontal())" Color="Color.Custom" CustomColor="#ffffff" />
+            </span>
+        </div>
+        <div class="search-box">
+            <input type="text" placeholder="جستجو" @bind="_search" />
+            <FluentIcon class="icon-muted" Value="@(new Icons.Regular.Size20.Search())" />
+        </div>
+    </header>
+
+    <div class="ribbon">
+        <div class="menu-tabs">
+            @foreach (var tab in _menuTabs)
+            {
+                <button type="button" class="tab @(tab.Id == _activeTab ? "active" : null)" @onclick="() => _activeTab = tab.Id">
+                    @tab.Label
+                </button>
+            }
+        </div>
+        <div class="toolbar">
+            <div class="toolbar-actions">
+                @foreach (var action in _toolbarActions)
+                {
+                    <span class="toolbar-item icon-muted">
+                        <FluentIcon Value="@action.Icon" />
+                        @action.Label
+                    </span>
+                }
+            </div>
+            <button type="button" class="btn-new-mail">
+                <FluentIcon Value="@(new Icons.Regular.Size20.Edit())" Color="Color.Custom" CustomColor="#ffffff" />
+                درخواست جدید
+            </button>
+        </div>
+    </div>
+
+    <div class="main-container">
+        <aside class="app-rail">
+            @for (var i = 0; i < _appModules.Length; i++)
+            {
+                var index = i;
+                var module = _appModules[i];
+                <button type="button" class="app-icon @(index == _activeModule ? "active" : null)"
+                        title="@module.Title"
+                        @onclick="() => _activeModule = index">
+                    <FluentIcon Value="@module.Icon" Color="@(index == _activeModule ? Color.Custom : Color.Custom)"
+                                CustomColor="@(index == _activeModule ? "#ffffff" : "#0067b8")" />
+                </button>
+            }
+        </aside>
+
+        <aside class="sidebar-right">
+            <div class="account-name">
+                <span>modiresho@company.local</span>
+                <FluentIcon Value="@(new Icons.Regular.Size16.ChevronDown())" />
+            </div>
+            @foreach (var folder in Data.GetFolders())
+            {
+                <button type="button"
+                        class="folder-item @(_folderKey == folder.Key ? "active" : null)"
+                        @onclick="() => SelectFolder(folder.Key)">
+                    <span class="folder-item-label icon-muted">
+                        <FluentIcon Value="@GetFolderIcon(folder.Key)" />
+                        @folder.Title
+                    </span>
+                    @if (folder.Count is not null)
+                    {
+                        <span class="count">@folder.Count</span>
+                    }
+                </button>
+            }
+        </aside>
+
+        <main class="content-area">
+            <div class="list-header-controls">
+                <div class="list-controls-right">
+                    <span class="ctrl">
+                        <FluentIcon Value="@(new Icons.Regular.Size16.ArrowSortDownLines())" />
+                        بر اساس تاریخ
+                    </span>
+                    <span class="ctrl">
+                        <FluentIcon Value="@(new Icons.Regular.Size16.Filter())" />
+                        فیلتر کردن
+                    </span>
+                    <span class="ctrl">
+                        <FluentIcon Value="@(new Icons.Regular.Size16.ArrowExport())" />
+                        جابجا شدن به
+                    </span>
+                </div>
+                <div>
+                    <span class="ctrl icon-muted">
+                        <FluentIcon Value="@(new Icons.Regular.Size16.Star())" />
+                        @_folderTitle
+                    </span>
+                    <span style="margin-right: 15px;">
+                        <FluentIcon Value="@(new Icons.Regular.Size16.CheckboxUnchecked())" />
+                    </span>
+                </div>
+            </div>
+
+            <div style="overflow: auto; flex: 1;">
+                <table class="email-table">
+                    <thead>
+                        <tr>
+                            <th class="col-avatar"></th>
+                            <th class="col-sender">فرستنده / درخواست‌دهنده</th>
+                            <th class="col-subject">موضوع</th>
+                            <th class="col-date">تاریخ</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var (row, index) in _rows.Select((r, i) => (r, i)))
+                        {
+                            <tr class="@(_selectedRow == index ? "selected" : null)"
+                                @onclick="() => _selectedRow = index">
+                                <td class="col-avatar">
+                                    <div class="avatar" style="background:@row.AvatarColor">@row.Avatar</div>
+                                </td>
+                                <td class="col-sender">@row.Sender</td>
+                                <td class="col-subject">@row.Subject</td>
+                                <td class="col-date">@row.Date</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+
+    <div class="toast">
+        <FluentIcon Value="@(new Icons.Regular.Size20.Phone())" />
+        <span>مدیرشو برای ویندوز — در شبکه داخلی همیشه به کارتابل شرکت متصل بمانید.</span>
+    </div>
+</div>
+
+@code {
+    private string _folderKey = "sent";
+    private string _folderTitle = "";
+    private IReadOnlyList<Modiresho.Web.Workspace.WorkspaceListRow> _rows = [];
+    private string _search = "";
+    private string _activeTab = "home";
+    private int _activeModule;
+    private int? _selectedRow;
+
+    private readonly (string Id, string Label)[] _menuTabs =
+    [
+        ("home", "صفحه اصلی"),
+        ("view", "مشاهده"),
+        ("help", "راهنمایی"),
+        ("file", "فایل"),
+    ];
+
+    private readonly (string Label, Icon Icon)[] _toolbarActions =
+    [
+        ("حذف", new Icons.Regular.Size16.Delete()),
+        ("بایگانی", new Icons.Regular.Size16.Archive()),
+        ("انتقال به", new Icons.Regular.Size16.ArrowForward()),
+        ("گزارش", new Icons.Regular.Size16.Shield()),
+        ("رد درخواست", new Icons.Regular.Size16.Prohibited()),
+        ("پاسخ", new Icons.Regular.Size16.ArrowReply()),
+        ("علامت خوانده‌شده", new Icons.Regular.Size16.MailRead()),
+        ("پوشه جدید", new Icons.Regular.Size16.FolderAdd()),
+    ];
+
+    private readonly (string Title, Icon Icon)[] _appModules =
+    [
+        ("کارتابل", new Icons.Regular.Size20.Mail()),
+        ("مرخصی", new Icons.Regular.Size20.Calendar()),
+        ("پرسنل", new Icons.Regular.Size20.People()),
+        ("وظایف", new Icons.Regular.Size20.Checkmark()),
+        ("اسناد", new Icons.Regular.Size20.Document()),
+        ("گزارش", new Icons.Regular.Size20.DataBarVertical()),
+        ("بیشتر", new Icons.Regular.Size20.Apps()),
+    ];
+
+    protected override void OnInitialized()
+    {
+        ReloadRows();
+    }
+
+    private void SelectFolder(string key)
+    {
+        _folderKey = key;
+        _selectedRow = null;
+        ReloadRows();
+    }
+
+    private void ReloadRows()
+    {
+        _rows = Data.GetRows(_folderKey);
+        _folderTitle = Data.GetFolderTitle(_folderKey);
+    }
+
+    private static Icon GetFolderIcon(string key) => key switch
+    {
+        "inbox" => new Icons.Regular.Size16.MailInbox(),
+        "pending" => new Icons.Regular.Size16.Clock(),
+        "leave" => new Icons.Regular.Size16.CalendarLtr(),
+        "petty" => new Icons.Regular.Size16.Wallet(),
+        "personnel" => new Icons.Regular.Size16.Person(),
+        "assets" => new Icons.Regular.Size16.Box(),
+        "sent" => new Icons.Regular.Size16.Send(),
+        "junk" => new Icons.Regular.Size16.ShieldDismiss(),
+        "drafts" => new Icons.Regular.Size16.Edit(),
+        "trash" => new Icons.Regular.Size16.Delete(),
+        "archive" => new Icons.Regular.Size16.Archive(),
+        "notes" => new Icons.Regular.Size16.Note(),
+        "groups" => new Icons.Regular.Size16.PeopleTeam(),
+        _ => new Icons.Regular.Size16.Folder(),
+    };
+}
