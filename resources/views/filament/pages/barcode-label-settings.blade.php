@@ -39,7 +39,7 @@
             </table>
             <p>
                 فایل تست عمومی:
-                <a href="{{ url('/samples/barbin-zebra-gk888t-sample-100x60mm.zpl') }}" target="_blank" rel="noopener">samples/barbin-zebra-gk888t-sample-100x60mm.zpl</a>
+                <a href="{{ url('/samples/barbin-zebra-gk888t-sample-100x50mm.zpl') }}" target="_blank" rel="noopener">samples/barbin-zebra-gk888t-sample-100x50mm.zpl</a>
             </p>
         </div>
         <form wire:submit="save" class="space-y-4">

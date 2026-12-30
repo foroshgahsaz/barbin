@@ -60,7 +60,7 @@ return [
     'zpl' => [
         'dpi' => (int) env('BARBIN_ZPL_DPI', 203),
         'width_mm' => (float) env('BARBIN_ZPL_WIDTH_MM', 100),
-        'height_mm' => (float) env('BARBIN_ZPL_HEIGHT_MM', 60),
+        'height_mm' => (float) env('BARBIN_ZPL_HEIGHT_MM', 50),
         'quality_line' => 'H.T - GRADE A',
         'warranty_line_fa' => 'برای فعال سازی خدمات پس از فروش رمزینه را اسکن کنید',
         'qz_printer_name' => env('BARBIN_ZPL_PRINTER_NAME', ''),

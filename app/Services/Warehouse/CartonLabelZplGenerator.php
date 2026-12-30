@@ -8,6 +8,8 @@ use App\Support\Warehouse\ZplPersianTextRaster;
 
 class CartonLabelZplGenerator
 {
+    /** ارتفاع طراحی اولیه لیبل (۶۰mm @ 203 dpi) — مقیاس عمودی از همین مبنا محاسبه می‌شود. */
+    private const DESIGN_HEIGHT_DOTS = 480;
     public function __construct(
         private BarcodeLabelSettingsService $settings,
         private ZplPersianTextRaster $persianRaster,
@@ -20,7 +22,7 @@ class CartonLabelZplGenerator
     {
         $dpi = max(150, LabelPrintConfig::int('dpi', 203));
         $widthMm = max(20.0, LabelPrintConfig::float('width_mm', 100));
-        $heightMm = max(15.0, LabelPrintConfig::float('height_mm', 60));
+        $heightMm = max(15.0, LabelPrintConfig::float('height_mm', 50));
 
         return [
             'dpi' => $dpi,
@@ -85,12 +87,20 @@ class CartonLabelZplGenerator
         $rawWarranty = LabelPrintConfig::string('warranty_line_fa', 'برای فعال سازی خدمات پس از فروش رمزینه را اسکن کنید');
 
         $darkness = LabelPrintConfig::int('darkness', 0);
-        $barcodeHeight = max(60, LabelPrintConfig::int('barcode_height_dots', 150));
+        $heightScale = max(0.75, min(1.25, $h / self::DESIGN_HEIGHT_DOTS));
+        $barcodeHeight = max(50, (int) round(max(60, LabelPrintConfig::int('barcode_height_dots', 150)) * $heightScale));
         $barModule = max(1, min(10, LabelPrintConfig::int('barcode_module', 3)));
         $qrMag = max(1, min(10, LabelPrintConfig::int('qr_mag', 7)));
         $usePq = LabelPrintConfig::bool('print_quantity_one', true);
         $descriptionFont = max(18, min(48, LabelPrintConfig::int('description_font_size', 32)));
         $warrantyFont = max(16, min(40, LabelPrintConfig::int('warranty_font_size', 28)));
+
+        $yBarcode = $this->scaleY(15, $h);
+        $ySerial = $this->scaleY(173, $h);
+        $yDescription = $this->scaleY(212, $h);
+        $yQr = $this->scaleY(270, $h);
+        $yQuality = $this->scaleY(295, $h);
+        $yWarranty = $this->scaleY(370, $h);
 
         $zpl = "^XA\n";
         $zpl .= "^PW{$w}\n";
@@ -101,8 +111,8 @@ class CartonLabelZplGenerator
             $zpl .= '^MD'.max(0, min(30, $darkness))."\n";
         }
 
-        $zpl .= "^FO33,15^BY{$barModule},2,{$barcodeHeight}^BCN,{$barcodeHeight},N,N,N,A^FD{$serial}^FS\n";
-        $zpl .= "^FO0,173^A0N,34,34^FB{$w},1,0,C^FD{$serial}\\&^FS\n";
+        $zpl .= "^FO33,{$yBarcode}^BY{$barModule},2,{$barcodeHeight}^BCN,{$barcodeHeight},N,N,N,A^FD{$serial}^FS\n";
+        $zpl .= "^FO0,{$ySerial}^A0N,34,34^FB{$w},1,0,C^FD{$serial}\\&^FS\n";
 
         $cartonMark = $this->cartonMark($label, $fields);
         $rawDescription = '';
@@ -115,17 +125,17 @@ class CartonLabelZplGenerator
         if ($rawDescription !== '') {
             $descRaster = $this->persianRaster->raster($rawDescription, 760, $descriptionFont, 'C', 2, 95);
             if ($descRaster !== null) {
-                $zpl .= $this->persianRaster->fieldCommand(20, 212, $descRaster);
+                $zpl .= $this->persianRaster->fieldCommand(20, $yDescription, $descRaster);
             }
         }
 
         $zpl .= "^BY2,2,10\n";
-        $zpl .= "^FO27,270^BQN,2,{$qrMag}^FDMA,{$serial}^FS\n";
-        $zpl .= "^FO220,295^A0N,45,45^FD{$qualityLine}^FS\n";
+        $zpl .= "^FO27,{$yQr}^BQN,2,{$qrMag}^FDMA,{$serial}^FS\n";
+        $zpl .= "^FO220,{$yQuality}^A0N,45,45^FD{$qualityLine}^FS\n";
 
         $warrantyRaster = $this->persianRaster->raster($rawWarranty, 560, $warrantyFont, 'R', 2, 70);
         if ($warrantyRaster !== null) {
-            $zpl .= $this->persianRaster->fieldCommand(216, 370, $warrantyRaster);
+            $zpl .= $this->persianRaster->fieldCommand(216, $yWarranty, $warrantyRaster);
         }
 
         if ($usePq) {
@@ -158,6 +168,11 @@ class CartonLabelZplGenerator
     private function mmToDots(float $mm, int $dpi): int
     {
         return (int) round($mm / 25.4 * $dpi);
+    }
+
+    private function scaleY(int $yAtDesignHeight, int $labelHeightDots): int
+    {
+        return max(0, (int) round($yAtDesignHeight * $labelHeightDots / self::DESIGN_HEIGHT_DOTS));
     }
 
     private function zplField(string $value): string
