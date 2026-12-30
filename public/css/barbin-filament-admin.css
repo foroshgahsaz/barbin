@@ -1,56 +1,430 @@
-/* سایدبار: آیکون‌های مشکی، فضای بیشتر برای محتوا */
-.fi-sidebar-item-icon,
-.fi-sidebar-group-icon {
-    color: #111827 !important;
+/* ===== Barbin — Outlook Web (Fluent) shell for Filament ===== */
+
+:root {
+    --barbin-outlook-blue: #0067b8;
+    --barbin-outlook-gray-50: #faf9f8;
+    --barbin-outlook-gray-100: #f3f2f1;
+    --barbin-outlook-gray-200: #edebe9;
+    --barbin-outlook-text: #323130;
+    --barbin-outlook-text-muted: #605e5c;
+    --barbin-app-rail-width: 48px;
+    --barbin-outlook-topbar-height: 48px;
+    --barbin-outlook-chrome-height: 76px;
+    --barbin-folder-width: 210px;
 }
 
-.dark .fi-sidebar-item-icon,
-.dark .fi-sidebar-group-icon {
-    color: #f9fafb !important;
+html.barbin-outlook {
+    font-size: 13px;
 }
 
-.fi-sidebar-item.fi-active .fi-sidebar-item-icon {
-    color: inherit !important;
+html.barbin-outlook,
+html.barbin-outlook .fi-body {
+    background-color: var(--barbin-outlook-gray-100) !important;
+    color: var(--barbin-outlook-text);
 }
 
-/* دکمه جمع‌شدن سایدبار Filament (fi-sidebar-collapse-button) واضح‌تر */
-.fi-sidebar-collapse-button {
-    color: #111827;
+html.barbin-outlook .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
 }
 
-.dark .fi-sidebar-collapse-button {
-    color: #f9fafb;
+/* ----- نوار آبی بالا ----- */
+html.barbin-outlook .fi-topbar {
+    position: fixed !important;
+    top: 0;
+    right: 0;
+    left: 0;
+    z-index: 50;
+    width: 100%;
 }
 
-/* جداکننده سایدبار از محتوا (RTL: لبه سمت محتوا) */
-.fi-main-sidebar.fi-sidebar,
-.fi-sidebar.fi-main-sidebar {
-    border-inline-end: 1px solid #e5e7eb;
+html.barbin-outlook .fi-topbar,
+html.barbin-outlook .fi-topbar nav {
+    background-color: var(--barbin-outlook-blue) !important;
+    min-height: var(--barbin-outlook-topbar-height);
+    height: var(--barbin-outlook-topbar-height);
+    box-shadow: none !important;
+    border: none !important;
+}
+
+html.barbin-outlook .fi-topbar nav {
+    height: var(--barbin-outlook-topbar-height) !important;
+}
+
+html.barbin-outlook .barbin-outlook-brand {
+    order: -2;
+    color: #fff !important;
+    font-weight: 700;
+    font-size: 18px;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+html.barbin-outlook .fi-topbar nav > div.ms-auto {
+    order: -1;
+    margin-inline-start: 0 !important;
+    margin-inline-end: 0 !important;
+}
+
+html.barbin-outlook .fi-topbar .fi-logo,
+html.barbin-outlook .fi-topbar .fi-logo span,
+html.barbin-outlook .fi-topbar button,
+html.barbin-outlook .fi-topbar .fi-icon-btn,
+html.barbin-outlook .fi-topbar .fi-topbar-open-sidebar-btn,
+html.barbin-outlook .fi-topbar .fi-user-menu-trigger,
+html.barbin-outlook .fi-topbar .fi-dropdown-trigger {
+    color: #fff !important;
+}
+
+html.barbin-outlook .fi-topbar .fi-logo {
+    font-weight: 700;
+    font-size: 18px;
+}
+
+html.barbin-outlook .barbin-outlook-search {
+    display: flex;
+    align-items: center;
+    width: min(300px, 42vw);
+    margin-inline-start: auto;
+    margin-inline-end: 0;
+    background: #fff;
+    border-radius: 4px;
+    padding: 4px 10px;
+}
+
+html.barbin-outlook .barbin-outlook-search input {
+    width: 100%;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: var(--barbin-outlook-text);
+    font-size: 13px;
+    direction: rtl;
+    text-align: right;
+}
+
+/* ----- ریل ماژول، راست‌ترین ستون ----- */
+html.barbin-outlook .barbin-app-rail {
+    position: fixed;
+    z-index: 40;
+    top: var(--barbin-outlook-topbar-height);
+    bottom: 0;
+    right: 0;
+    left: auto;
+    width: var(--barbin-app-rail-width);
+    background: var(--barbin-outlook-gray-100);
+    border-left: 1px solid var(--barbin-outlook-gray-200);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 10px;
+    gap: 12px;
+}
+
+html.barbin-outlook .barbin-app-rail__btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 4px;
+    color: var(--barbin-outlook-blue);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+}
+
+html.barbin-outlook .barbin-app-rail__btn:hover {
+    background: rgba(0, 103, 184, 0.1);
+}
+
+html.barbin-outlook .barbin-app-rail__btn.is-active {
+    background: var(--barbin-outlook-blue);
+    color: #fff;
+}
+
+html.barbin-outlook .barbin-app-rail__icon {
+    width: 20px;
+    height: 20px;
+}
+
+html.barbin-outlook .fi-layout {
+    width: 100%;
+}
+
+html.barbin-outlook .fi-main-ctn {
+    width: auto !important;
+    min-width: 0;
+    flex: 1 1 auto;
+    padding-top: var(--barbin-outlook-topbar-height);
+}
+
+html.barbin-outlook .fi-main-sidebar.fi-sidebar,
+html.barbin-outlook .fi-sidebar.fi-main-sidebar,
+html.barbin-outlook aside.fi-sidebar {
+    top: var(--barbin-outlook-topbar-height) !important;
+    height: calc(100vh - var(--barbin-outlook-topbar-height)) !important;
+    margin-right: var(--barbin-app-rail-width) !important;
+    width: var(--barbin-folder-width) !important;
+    max-width: var(--barbin-folder-width) !important;
+    background: #fff !important;
+    border-left: 1px solid var(--barbin-outlook-gray-200) !important;
     box-shadow: none !important;
 }
 
-.dark .fi-main-sidebar.fi-sidebar,
-.dark .fi-sidebar.fi-main-sidebar {
-    border-inline-end-color: #374151;
+html.barbin-outlook .fi-sidebar-header,
+html.barbin-outlook .fi-sidebar-nav .fi-sidebar-nav-groups,
+html.barbin-outlook .fi-sidebar-close-overlay {
+    display: none !important;
 }
 
-/* حذف نوار اسکرول سایدبار (اسکرول با چرخ ماوس همچنان ممکن است) */
-.fi-sidebar-nav,
-.fi-sidebar .fi-sidebar-nav-groups,
-.fi-sidebar .overflow-y-auto {
+html.barbin-outlook .fi-sidebar-nav,
+html.barbin-outlook .fi-sidebar .overflow-y-auto {
     scrollbar-width: none;
-    -ms-overflow-style: none;
 }
 
-.fi-sidebar-nav::-webkit-scrollbar,
-.fi-sidebar .fi-sidebar-nav-groups::-webkit-scrollbar,
-.fi-sidebar .overflow-y-auto::-webkit-scrollbar {
+html.barbin-outlook .fi-sidebar-nav::-webkit-scrollbar,
+html.barbin-outlook .fi-sidebar .overflow-y-auto::-webkit-scrollbar {
     display: none;
-    width: 0;
-    height: 0;
 }
 
-/* اسکن کارتن — جلوگیری از بزرگ شدن آیکون‌ها */
+html.barbin-outlook .barbin-folder-nav {
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+    padding: 6px 0 12px;
+}
+
+html.barbin-outlook .barbin-folder-nav__heading {
+    padding: 8px 16px 10px;
+    font-weight: 700;
+    font-size: 12px;
+    color: var(--barbin-outlook-text);
+}
+
+html.barbin-outlook .barbin-folder-item {
+    display: flex;
+    align-items: center;
+    padding: 7px 16px;
+    font-size: 12.5px;
+    color: var(--barbin-outlook-text);
+    text-decoration: none;
+}
+
+html.barbin-outlook .barbin-folder-item:hover {
+    background: var(--barbin-outlook-gray-100);
+}
+
+html.barbin-outlook .barbin-folder-item.is-active {
+    background: var(--barbin-outlook-gray-200);
+    font-weight: 700;
+    box-shadow: inset -3px 0 0 var(--barbin-outlook-blue);
+}
+
+html.barbin-outlook .barbin-folder-item__label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+html.barbin-outlook .barbin-folder-item__icon {
+    width: 16px;
+    height: 16px;
+    color: var(--barbin-outlook-blue);
+    flex-shrink: 0;
+}
+
+html.barbin-outlook .barbin-folder-item--empty {
+    color: var(--barbin-outlook-text-muted);
+    font-size: 12px;
+}
+
+/* ----- ریبون ----- */
+html.barbin-outlook .barbin-outlook-chrome {
+    background: #fff;
+    border-bottom: 1px solid var(--barbin-outlook-gray-200);
+    direction: rtl;
+}
+
+html.barbin-outlook .barbin-outlook-tabs {
+    display: flex;
+    justify-content: flex-start;
+    gap: 22px;
+    padding: 8px 20px 0;
+    border-bottom: 1px solid var(--barbin-outlook-gray-200);
+    font-size: 12px;
+}
+
+html.barbin-outlook .barbin-outlook-tab {
+    color: var(--barbin-outlook-text-muted);
+    text-decoration: none;
+    padding-bottom: 7px;
+}
+
+html.barbin-outlook .barbin-outlook-tab.is-active {
+    color: var(--barbin-outlook-blue);
+    font-weight: 700;
+    border-bottom: 2px solid var(--barbin-outlook-blue);
+}
+
+html.barbin-outlook .barbin-outlook-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    min-height: 40px;
+    padding: 6px 16px;
+    direction: rtl;
+}
+
+html.barbin-outlook .barbin-outlook-toolbar__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    font-size: 12px;
+}
+
+html.barbin-outlook .barbin-outlook-toolbar__link {
+    color: var(--barbin-outlook-text-muted);
+    text-decoration: none;
+}
+
+html.barbin-outlook .barbin-outlook-toolbar__link:hover {
+    color: var(--barbin-outlook-blue);
+}
+
+/* ----- محتوا، جدول، فرم ----- */
+html.barbin-outlook .fi-main {
+    background: #fff;
+}
+
+html.barbin-outlook .fi-page {
+    gap: 0;
+}
+
+html.barbin-outlook .fi-header {
+    background: #fff;
+    border-bottom: 1px solid var(--barbin-outlook-gray-200);
+    padding: 8px 16px;
+    margin: 0;
+    box-shadow: none;
+    border-radius: 0;
+}
+
+html.barbin-outlook .fi-header-heading {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--barbin-outlook-text);
+}
+
+html.barbin-outlook .fi-btn {
+    border-radius: 4px;
+    font-size: 12px;
+}
+
+html.barbin-outlook .fi-header-actions .fi-btn-color-primary,
+html.barbin-outlook .fi-btn-color-primary {
+    background-color: var(--barbin-outlook-blue);
+}
+
+html.barbin-outlook .fi-ta {
+    border-radius: 0;
+    box-shadow: none !important;
+    --tw-ring-shadow: 0 0 #0000 !important;
+    --tw-ring-offset-shadow: 0 0 #0000 !important;
+}
+
+html.barbin-outlook .fi-ta-header-toolbar,
+html.barbin-outlook .fi-ta-header {
+    border-bottom: 1px solid var(--barbin-outlook-gray-200);
+    padding: 8px 16px;
+    font-size: 12px;
+    color: var(--barbin-outlook-text-muted);
+}
+
+html.barbin-outlook .fi-ta-table thead th {
+    background: var(--barbin-outlook-gray-50) !important;
+    color: var(--barbin-outlook-text-muted) !important;
+    font-weight: 400 !important;
+    font-size: 12px;
+    border-bottom: 1px solid var(--barbin-outlook-gray-200);
+}
+
+html.barbin-outlook .fi-ta-table tbody td {
+    font-size: 12px;
+    color: var(--barbin-outlook-text);
+    border-bottom: 1px solid var(--barbin-outlook-gray-100);
+    padding-top: 8px;
+    padding-bottom: 8px;
+}
+
+html.barbin-outlook .fi-ta-table tbody tr:hover {
+    background: var(--barbin-outlook-gray-100) !important;
+}
+
+html.barbin-outlook .fi-section,
+html.barbin-outlook .fi-fo-repeater-item,
+html.barbin-outlook .fi-wi-stats-overview-stat {
+    border-radius: 4px;
+    border-color: var(--barbin-outlook-gray-200);
+    box-shadow: none;
+}
+
+html.barbin-outlook .fi-input-wrp,
+html.barbin-outlook .fi-fo-field-wrp .fi-input-wrp {
+    border-radius: 4px;
+    box-shadow: none !important;
+    --tw-ring-shadow: 0 0 #0000 !important;
+    border: 1px solid var(--barbin-outlook-gray-200);
+    background: #fff;
+}
+
+html.barbin-outlook .fi-fo-field-wrp-label,
+html.barbin-outlook .fi-fo-field-wrp-label span {
+    color: var(--barbin-outlook-text-muted);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+html.barbin-outlook .fi-input,
+html.barbin-outlook .fi-select-input,
+html.barbin-outlook .fi-textarea {
+    font-size: 13px;
+    color: var(--barbin-outlook-text);
+}
+
+html.barbin-outlook .fi-simple-layout {
+    background: var(--barbin-outlook-gray-100);
+}
+
+html.barbin-outlook .fi-simple-main-ctn {
+    border: 1px solid var(--barbin-outlook-gray-200);
+    border-radius: 6px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+@media (max-width: 1023px) {
+    html.barbin-outlook .barbin-app-rail {
+        display: none;
+    }
+
+    html.barbin-outlook .fi-main-sidebar.fi-sidebar,
+    html.barbin-outlook .fi-sidebar.fi-main-sidebar,
+    html.barbin-outlook aside.fi-sidebar {
+        margin-right: 0 !important;
+    }
+
+    html.barbin-outlook .fi-sidebar-header {
+        display: flex !important;
+    }
+}
+
+/* اسکن کارتن */
 .fi-fo-field-wrp-label + * .fi-input-wrp-suffix svg,
 .fi-input-wrp-suffix .fi-icon-btn svg {
     width: 1.25rem !important;
@@ -91,7 +465,6 @@
     animation: barbinFadeIn 0.45s ease-out;
 }
 
-/* حواله ورود — دکمه‌های بارکد پررنگ و بدون قاب خاکستری */
 .barbin-inbound-labels .barbin-inbound-label-btn.fi-btn {
     font-size: 0.75rem;
     font-weight: 600;
