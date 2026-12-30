@@ -32,7 +32,7 @@ class CartonScanLookupService
         };
 
         $statusFa = match ($unit->status) {
-            CartonUnitStatus::InStock => 'در انبار',
+            CartonUnitStatus::InStock => $unit->isReservedForOutbound() ? 'رزرو خروج' : 'در انبار',
             CartonUnitStatus::Shipped => 'خارج شده',
             CartonUnitStatus::Void => 'باطل',
             default => '—',

@@ -29,6 +29,7 @@ class OutboundIncompleteCartonTest extends TestCase
             'warehouse_id' => $warehouse->id,
             'created_by' => $user->id,
             'status' => WarehouseReceiptStatus::Draft,
+            'lines_planned' => true,
         ]);
 
         WarehouseOutboundLine::query()->create([
@@ -63,6 +64,7 @@ class OutboundIncompleteCartonTest extends TestCase
             'warehouse_id' => $warehouse->id,
             'created_by' => $user->id,
             'status' => WarehouseReceiptStatus::Draft,
+            'lines_planned' => true,
             'incomplete_outbound_approved_at' => now(),
             'incomplete_outbound_approved_by' => $user->id,
         ]);
@@ -85,6 +87,8 @@ class OutboundIncompleteCartonTest extends TestCase
 
         app(OutboundScanService::class)->scanSerial($receipt->fresh('lines'), 'BRB-W2-INC', $user);
 
-        $this->assertSame(CartonUnitStatus::Shipped, CartonUnit::query()->where('serial', 'BRB-W2-INC')->value('status'));
+        $unit = CartonUnit::query()->where('serial', 'BRB-W2-INC')->first();
+        $this->assertSame(CartonUnitStatus::InStock, $unit->status);
+        $this->assertSame($receipt->id, $unit->warehouse_outbound_receipt_id);
     }
 }

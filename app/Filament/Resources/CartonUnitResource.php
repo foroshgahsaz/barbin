@@ -60,7 +60,7 @@ class CartonUnitResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->with(['warehouse', 'catalogProduct', 'inboundLine']);
+        return parent::getEloquentQuery()->with(['warehouse', 'catalogProduct', 'inboundLine', 'outboundReceipt']);
     }
 
     public static function table(Table $table): Table
@@ -98,12 +98,16 @@ class CartonUnitResource extends Resource
                 Tables\Columns\TextColumn::make('status')
                     ->label('وضعیت')
                     ->badge()
-                    ->formatStateUsing(fn (CartonUnitStatus $state): string => $state->labelFa())
-                    ->color(fn (CartonUnitStatus $state): string => match ($state) {
+                    ->formatStateUsing(fn (CartonUnitStatus $state, CartonUnit $record): string => $record->isReservedForOutbound() ? 'رزرو خروج' : $state->labelFa())
+                    ->color(fn (CartonUnitStatus $state, CartonUnit $record): string => $record->isReservedForOutbound() ? 'warning' : match ($state) {
                         CartonUnitStatus::InStock => 'success',
                         CartonUnitStatus::Shipped => 'gray',
                         CartonUnitStatus::Void => 'danger',
                     }),
+                Tables\Columns\TextColumn::make('outboundReceipt.receipt_number')
+                    ->label('حواله خروج')
+                    ->placeholder('—')
+                    ->toggleable(),
                 Tables\Columns\TextColumn::make('content_status')
                     ->label('محتوا')
                     ->formatStateUsing(fn (?CartonContentStatus $state): string => $state?->labelFa() ?? '—')

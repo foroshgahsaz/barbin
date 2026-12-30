@@ -4,6 +4,7 @@
         return match ($key) {
             'received' => ['icon' => 'heroicon-o-arrow-down-tray', 'ring' => 'ring-emerald-500/30', 'bg' => 'bg-emerald-500', 'card' => 'from-emerald-50/90 to-white dark:from-emerald-950/40 dark:to-gray-900', 'text' => 'text-emerald-800 dark:text-emerald-300'],
             'transferred' => ['icon' => 'heroicon-o-arrows-right-left', 'ring' => 'ring-sky-500/30', 'bg' => 'bg-sky-500', 'card' => 'from-sky-50/90 to-white dark:from-sky-950/40 dark:to-gray-900', 'text' => 'text-sky-800 dark:text-sky-300'],
+            'outbound_reserved' => ['icon' => 'heroicon-o-clipboard-document-check', 'ring' => 'ring-amber-500/30', 'bg' => 'bg-amber-500', 'card' => 'from-amber-50/90 to-white dark:from-amber-950/40 dark:to-gray-900', 'text' => 'text-amber-800 dark:text-amber-300'],
             'shipped' => ['icon' => 'heroicon-o-truck', 'ring' => 'ring-rose-500/30', 'bg' => 'bg-rose-500', 'card' => 'from-rose-50/90 to-white dark:from-rose-950/40 dark:to-gray-900', 'text' => 'text-rose-800 dark:text-rose-300'],
             'warranty_activated' => ['icon' => 'heroicon-o-shield-check', 'ring' => 'ring-violet-500/30', 'bg' => 'bg-violet-500', 'card' => 'from-violet-50/90 to-white dark:from-violet-950/40 dark:to-gray-900', 'text' => 'text-violet-800 dark:text-violet-300'],
             default => ['icon' => 'heroicon-o-clock', 'ring' => 'ring-amber-500/30', 'bg' => 'bg-amber-500', 'card' => 'from-amber-50/90 to-white dark:from-amber-950/40 dark:to-gray-900', 'text' => 'text-amber-800 dark:text-amber-300'],
@@ -57,6 +58,15 @@
                         @if (! empty($event['meta']['receipt_number']))
                             <p class="mt-2 inline-flex items-center gap-1 rounded-md bg-white/70 px-2 py-0.5 font-mono text-xs text-gray-800 dark:bg-gray-800/80 dark:text-gray-200">
                                 حواله {{ $event['meta']['receipt_number'] }}
+                            </p>
+                        @endif
+
+                        @if (! empty($event['meta']['driver_name']))
+                            <p class="mt-2 text-xs text-gray-700 dark:text-gray-300">
+                                راننده: <span class="font-medium">{{ $event['meta']['driver_name'] }}</span>
+                                @if (! empty($event['meta']['vehicle_plate']))
+                                    — ماشین {{ $event['meta']['vehicle_plate'] }}
+                                @endif
                             </p>
                         @endif
 

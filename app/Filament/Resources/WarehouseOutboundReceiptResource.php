@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources;
 
+use App\Enums\WarehouseReceiptStatus;
 use App\Filament\Resources\WarehouseOutboundReceiptResource\Pages;
 use App\Filament\Resources\WarehouseOutboundReceiptResource\RelationManagers\OutboundLinesRelationManager;
 use App\Filament\Resources\WarehouseOutboundReceiptResource\RelationManagers\ShippedCartonsRelationManager;
@@ -22,6 +23,10 @@ class WarehouseOutboundReceiptResource extends Resource
     protected static ?string $navigationIcon = 'heroicon-o-arrow-up-tray';
 
     protected static ?string $navigationLabel = 'حواله خروج';
+
+    protected static ?string $modelLabel = 'حواله خروج';
+
+    protected static ?string $pluralModelLabel = 'حواله‌های خروج';
 
     protected static ?string $navigationGroup = 'بارکد انبار';
 
@@ -67,6 +72,13 @@ class WarehouseOutboundReceiptResource extends Resource
                 ->createOptionUsing(fn (array $data): ?string => OutboundDestinationOptions::normalize($data['destination'] ?? null))
                 ->createOptionModalHeading('مقصد جدید')
                 ->helperText('با چند حرف، مقاصد قبلی نمایش داده می‌شود. اگر مقصد تازه است، دکمه + را بزنید.'),
+            Forms\Components\TextInput::make('driver_name')
+                ->label('نام راننده')
+                ->maxLength(128)
+                ->helperText('قبل از صدور حواله لازم است. روی صفحه اسکن هم می‌توان وارد کرد.'),
+            Forms\Components\TextInput::make('vehicle_plate')
+                ->label('شماره ماشین')
+                ->maxLength(32),
             Forms\Components\Textarea::make('notes')->label('یادداشت'),
         ]);
     }
@@ -78,14 +90,24 @@ class WarehouseOutboundReceiptResource extends Resource
                 Tables\Columns\TextColumn::make('receipt_number')->label('شماره')->searchable(),
                 Tables\Columns\TextColumn::make('warehouse.name')->label('انبار'),
                 Tables\Columns\TextColumn::make('destination')->label('مقصد')->placeholder('—'),
-                Tables\Columns\TextColumn::make('status')->label('وضعیت'),
-                Tables\Columns\TextColumn::make('shipped_at')->label('تکمیل')->shamsiDateTime(),
+                Tables\Columns\TextColumn::make('driver_name')->label('راننده')->placeholder('—')->toggleable(),
+                Tables\Columns\TextColumn::make('status')
+                    ->label('وضعیت')
+                    ->formatStateUsing(fn ($state) => $state->labelFa()),
+                Tables\Columns\TextColumn::make('shipped_at')->label('صدور')->shamsiDateTime(),
             ])
             ->actions([
                 Tables\Actions\ViewAction::make(),
                 Tables\Actions\Action::make('scan')
                     ->label('اسکن خروج')
+                    ->visible(fn ($record) => $record->isOpen())
                     ->url(fn ($record) => static::getUrl('scan', ['record' => $record])),
+                Tables\Actions\Action::make('print')
+                    ->label('چاپ حواله')
+                    ->icon('heroicon-o-printer')
+                    ->visible(fn ($record) => $record->status === WarehouseReceiptStatus::Completed)
+                    ->url(fn ($record) => route('warehouse.outbound.pdf', $record))
+                    ->openUrlInNewTab(),
             ]);
     }
 

@@ -12,6 +12,7 @@ enum CartonEventType: string
     case Relabeled = 'relabeled';
     case MarkedIncomplete = 'marked_incomplete';
     case LabelPrinted = 'label_printed';
+    case OutboundReserved = 'outbound_reserved';
 
     public function labelFa(): string
     {
@@ -24,6 +25,7 @@ enum CartonEventType: string
             self::Relabeled => 'جایگزینی برچسب',
             self::MarkedIncomplete => 'ثبت ناقصی و انتقال به انبار ناقصی',
             self::LabelPrinted => 'چاپ برچسب',
+            self::OutboundReserved => 'رزرو برای خروج',
         };
     }
 }

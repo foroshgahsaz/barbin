@@ -17,6 +17,9 @@ class WarehouseOutboundReceipt extends Model
         'shipped_at',
         'notes',
         'destination',
+        'driver_name',
+        'vehicle_plate',
+        'lines_planned',
         'incomplete_outbound_approved_at',
         'incomplete_outbound_approved_by',
     ];
@@ -26,8 +29,19 @@ class WarehouseOutboundReceipt extends Model
         return [
             'status' => WarehouseReceiptStatus::class,
             'shipped_at' => 'datetime',
+            'lines_planned' => 'boolean',
             'incomplete_outbound_approved_at' => 'datetime',
         ];
+    }
+
+    public function isOpen(): bool
+    {
+        return $this->status?->isOpen() ?? false;
+    }
+
+    public function linesAreLocked(): bool
+    {
+        return ! $this->isOpen() || $this->cartonUnits()->exists();
     }
 
     public function allowsIncompleteOutbound(): bool
