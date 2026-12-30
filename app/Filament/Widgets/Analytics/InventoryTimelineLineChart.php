@@ -9,6 +9,17 @@ class InventoryTimelineLineChart extends AbstractBarbinAnalyticsChart
 {
     use BarbinChartStyle;
 
+    public static function canView(): bool
+    {
+        $user = auth()->user();
+
+        return $user && (
+            $user->can('reports.analytics')
+            || $user->can('reports.warehouse_ops')
+            || $user->can('reports.readonly_exec')
+        );
+    }
+
     protected static ?string $heading = 'روند Snapshot — خطی';
 
     protected static ?string $maxHeight = '320px';

@@ -5,7 +5,7 @@ namespace App\Support\Filament;
 use Filament\Facades\Filament;
 use Filament\Navigation\NavigationGroup;
 use Filament\Navigation\NavigationItem;
-use Filament\Pages\Dashboard;
+use App\Filament\Pages\BarbinDashboard;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Request;
 
@@ -40,7 +40,7 @@ final class OutlookShell
             'key' => self::DASHBOARD_KEY,
             'label' => 'داشبورد',
             'icon' => 'heroicon-o-home',
-            'url' => Dashboard::getUrl(),
+            'url' => BarbinDashboard::getUrl(),
         ]];
 
         foreach (self::MODULE_ORDER as $group) {
@@ -74,8 +74,8 @@ final class OutlookShell
                 'key' => self::DASHBOARD_KEY,
                 'label' => 'داشبورد',
                 'icon' => 'heroicon-o-home',
-                'url' => Dashboard::getUrl(),
-                'active' => Request::routeIs('filament.admin.pages.dashboard'),
+                'url' => BarbinDashboard::getUrl(),
+                'active' => Request::routeIs('filament.admin.pages.barbin-dashboard'),
             ]];
 
             foreach (self::railModules() as $module) {
@@ -100,7 +100,7 @@ final class OutlookShell
 
     public static function activeModuleKey(): string
     {
-        if (Request::routeIs('filament.admin.pages.dashboard')) {
+        if (Request::routeIs('filament.admin.pages.barbin-dashboard')) {
             return self::DASHBOARD_KEY;
         }
 
