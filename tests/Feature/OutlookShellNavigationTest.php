@@ -25,6 +25,8 @@ class OutlookShellNavigationTest extends TestCase
             ->assertSee('بارکد انبار')
             ->assertSee('فروش')
             ->assertSee('داشبورد')
+            ->assertSee('گزارش‌ها')
+            ->assertSee('تنظیمات')
             ->assertSee('barbin-outlook-search-icon', false)
             ->assertSee('barbin-outlook-top-icon', false)
             ->assertSee('barbin-outlook-user', false);
