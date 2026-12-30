@@ -150,8 +150,8 @@ html.barbin-outlook .barbin-outlook-search-wrap {
 html.barbin-outlook .barbin-outlook-search {
     display: flex;
     align-items: center;
-    width: 278px;
-    height: 28px;
+    width: 300px;
+    height: 32px;
     background: #fff;
     border-radius: 2px;
     padding: 0 10px;
@@ -253,6 +253,9 @@ html.barbin-outlook .fi-sidebar-close-overlay {
 html.barbin-outlook .fi-sidebar-nav,
 html.barbin-outlook .fi-sidebar .overflow-y-auto {
     scrollbar-width: none;
+    padding: 0 !important;
+    gap: 0 !important;
+    scrollbar-gutter: auto !important;
 }
 
 html.barbin-outlook .fi-sidebar-nav::-webkit-scrollbar,
@@ -264,21 +267,22 @@ html.barbin-outlook .barbin-folder-nav {
     display: flex;
     flex-direction: column;
     min-height: 100%;
-    padding: 6px 0 12px;
+    padding: 8px 0 12px;
 }
 
 html.barbin-outlook .barbin-folder-nav__heading {
-    padding: 8px 16px 10px;
+    padding: 10px 16px 8px;
     font-weight: 700;
-    font-size: 12px;
+    font-size: 13px;
     color: var(--barbin-outlook-text);
 }
 
 html.barbin-outlook .barbin-folder-item {
     display: flex;
     align-items: center;
-    padding: 7px 16px;
-    font-size: 12.5px;
+    width: 100%;
+    padding: 8px 16px;
+    font-size: 13px;
     color: var(--barbin-outlook-text);
     text-decoration: none;
 }
@@ -290,7 +294,7 @@ html.barbin-outlook .barbin-folder-item:hover {
 html.barbin-outlook .barbin-folder-item.is-active {
     background: var(--barbin-outlook-gray-200);
     font-weight: 700;
-    box-shadow: inset -3px 0 0 var(--barbin-outlook-blue);
+    box-shadow: inset 3px 0 0 var(--barbin-outlook-blue);
 }
 
 html.barbin-outlook .barbin-folder-item__label {
@@ -347,10 +351,25 @@ html.barbin-outlook .barbin-outlook-tab.is-active {
 html.barbin-outlook .barbin-outlook-toolbar {
     display: flex;
     align-items: center;
-    justify-content: flex-start;
-    min-height: 40px;
+    justify-content: space-between;
+    min-height: 44px;
     padding: 6px 16px;
     direction: rtl;
+    gap: 12px;
+}
+
+html.barbin-outlook .barbin-outlook-toolbar__create {
+    display: inline-flex;
+    align-items: center;
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 2px;
+    background: var(--barbin-outlook-blue);
+    color: #fff !important;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
 }
 
 html.barbin-outlook .barbin-outlook-toolbar__actions {
@@ -372,7 +391,19 @@ html.barbin-outlook .barbin-outlook-toolbar__link:hover {
 /* ----- محتوا، جدول، فرم ----- */
 html.barbin-outlook .fi-main {
     background: #fff;
-    padding-top: 0.75rem;
+    padding: 0 !important;
+}
+
+html.barbin-outlook .fi-dashboard-page,
+html.barbin-outlook .fi-resource-create-record-page,
+html.barbin-outlook .fi-resource-edit-record-page,
+html.barbin-outlook .fi-resource-view-record-page,
+html.barbin-outlook .fi-page:not(.fi-resource-list-records-page) {
+    padding: 12px 16px 24px;
+}
+
+html.barbin-outlook .fi-resource-list-records-page .fi-header {
+    padding: 8px 16px;
 }
 
 html.barbin-outlook .fi-wi-stats-overview-stats-ctn {
@@ -434,11 +465,18 @@ html.barbin-outlook .fi-btn-color-primary {
     background-color: var(--barbin-outlook-blue);
 }
 
-html.barbin-outlook .fi-ta {
-    border-radius: 0;
+html.barbin-outlook .fi-ta,
+html.barbin-outlook .fi-ta-ctn {
+    border-radius: 0 !important;
     box-shadow: none !important;
     --tw-ring-shadow: 0 0 #0000 !important;
     --tw-ring-offset-shadow: 0 0 #0000 !important;
+    background: #fff;
+}
+
+html.barbin-outlook .fi-resource-list-records-page .fi-ta-ctn {
+    border: 0 !important;
+    border-top: 1px solid var(--barbin-outlook-gray-200) !important;
 }
 
 html.barbin-outlook .fi-ta-header-toolbar,
@@ -457,12 +495,39 @@ html.barbin-outlook .fi-ta-table thead th {
     border-bottom: 1px solid var(--barbin-outlook-gray-200);
 }
 
+html.barbin-outlook .fi-ta-table thead th,
 html.barbin-outlook .fi-ta-table tbody td {
-    font-size: 12px;
+    padding-top: 6px !important;
+    padding-bottom: 6px !important;
+    padding-inline: 12px !important;
+}
+
+html.barbin-outlook .fi-ta-table tbody td {
+    font-size: 13px;
     color: var(--barbin-outlook-text);
-    border-bottom: 1px solid var(--barbin-outlook-gray-100);
-    padding-top: 8px;
-    padding-bottom: 8px;
+    border-bottom: 1px solid var(--barbin-outlook-gray-200);
+    height: 36px;
+}
+
+html.barbin-outlook .fi-resource-list-records-page .fi-header > .fi-ac,
+html.barbin-outlook .fi-resource-list-records-page .fi-header > div:last-child:has(.fi-ac) {
+    display: none;
+}
+
+html.barbin-outlook .fi-resource-list-records-page .fi-header {
+    min-height: 0;
+    padding-top: 6px;
+    padding-bottom: 6px;
+}
+
+html.barbin-outlook .fi-ta-actions,
+html.barbin-outlook .fi-ta-cell .fi-link {
+    font-size: 12px;
+}
+
+html.barbin-outlook .fi-pagination {
+    padding: 8px 16px;
+    border-top: 1px solid var(--barbin-outlook-gray-200);
 }
 
 html.barbin-outlook .fi-ta-table tbody tr:hover {
