@@ -29,12 +29,26 @@
         });
     }
 
+    function ensureShellAssets() {
+        document.documentElement.classList.add('barbin-outlook');
+
+        if (!document.querySelector('link[href*="barbin-filament-admin.css"]')) {
+            var link = document.createElement('link');
+            link.rel = 'stylesheet';
+            link.href = '/css/barbin-filament-admin.css?v=20261230-outlook2';
+            link.setAttribute('data-navigate-track', '');
+            document.head.appendChild(link);
+        }
+    }
+
     function boot() {
+        ensureShellAssets();
         syncChromeHeight();
         bindSearch();
     }
 
     document.addEventListener('DOMContentLoaded', boot);
+    document.addEventListener('livewire:navigating', ensureShellAssets);
     document.addEventListener('livewire:navigated', boot);
     window.addEventListener('resize', syncChromeHeight);
 })();

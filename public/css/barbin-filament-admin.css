@@ -36,6 +36,15 @@ html.barbin-outlook .sr-only {
 }
 
 /* ----- نوار آبی بالا ----- */
+html.barbin-outlook .fi-topbar {
+    position: fixed !important;
+    top: 0;
+    right: 0;
+    left: 0;
+    z-index: 50;
+    width: 100%;
+}
+
 html.barbin-outlook .fi-topbar,
 html.barbin-outlook .fi-topbar nav {
     background-color: var(--barbin-outlook-blue) !important;
@@ -43,6 +52,25 @@ html.barbin-outlook .fi-topbar nav {
     height: var(--barbin-outlook-topbar-height);
     box-shadow: none !important;
     border: none !important;
+}
+
+html.barbin-outlook .fi-topbar nav {
+    height: var(--barbin-outlook-topbar-height) !important;
+}
+
+html.barbin-outlook .barbin-outlook-brand {
+    order: -2;
+    color: #fff !important;
+    font-weight: 700;
+    font-size: 18px;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+html.barbin-outlook .fi-topbar nav > div.ms-auto {
+    order: -1;
+    margin-inline-start: 0 !important;
+    margin-inline-end: 0 !important;
 }
 
 html.barbin-outlook .fi-topbar .fi-logo,
@@ -65,6 +93,7 @@ html.barbin-outlook .barbin-outlook-search {
     align-items: center;
     width: min(300px, 42vw);
     margin-inline-start: auto;
+    margin-inline-end: 0;
     background: #fff;
     border-radius: 4px;
     padding: 4px 10px;
@@ -85,7 +114,7 @@ html.barbin-outlook .barbin-outlook-search input {
 html.barbin-outlook .barbin-app-rail {
     position: fixed;
     z-index: 40;
-    top: calc(var(--barbin-outlook-topbar-height) + var(--barbin-outlook-chrome-height));
+    top: var(--barbin-outlook-topbar-height);
     bottom: 0;
     right: 0;
     left: auto;
@@ -124,21 +153,28 @@ html.barbin-outlook .barbin-app-rail__icon {
     height: 20px;
 }
 
+html.barbin-outlook .fi-layout {
+    width: 100%;
+}
+
+html.barbin-outlook .fi-main-ctn {
+    width: auto !important;
+    min-width: 0;
+    flex: 1 1 auto;
+    padding-top: var(--barbin-outlook-topbar-height);
+}
+
 html.barbin-outlook .fi-main-sidebar.fi-sidebar,
 html.barbin-outlook .fi-sidebar.fi-main-sidebar,
 html.barbin-outlook aside.fi-sidebar {
+    top: var(--barbin-outlook-topbar-height) !important;
+    height: calc(100vh - var(--barbin-outlook-topbar-height)) !important;
     margin-right: var(--barbin-app-rail-width) !important;
     width: var(--barbin-folder-width) !important;
     max-width: var(--barbin-folder-width) !important;
     background: #fff !important;
     border-left: 1px solid var(--barbin-outlook-gray-200) !important;
     box-shadow: none !important;
-}
-
-@media (min-width: 1024px) {
-    html.barbin-outlook .fi-main-ctn {
-        padding-inline-start: calc(var(--barbin-folder-width) + var(--barbin-app-rail-width)) !important;
-    }
 }
 
 html.barbin-outlook .fi-sidebar-header,
@@ -213,10 +249,12 @@ html.barbin-outlook .barbin-folder-item--empty {
 html.barbin-outlook .barbin-outlook-chrome {
     background: #fff;
     border-bottom: 1px solid var(--barbin-outlook-gray-200);
+    direction: rtl;
 }
 
 html.barbin-outlook .barbin-outlook-tabs {
     display: flex;
+    justify-content: flex-start;
     gap: 22px;
     padding: 8px 20px 0;
     border-bottom: 1px solid var(--barbin-outlook-gray-200);
@@ -238,8 +276,10 @@ html.barbin-outlook .barbin-outlook-tab.is-active {
 html.barbin-outlook .barbin-outlook-toolbar {
     display: flex;
     align-items: center;
+    justify-content: flex-start;
     min-height: 40px;
     padding: 6px 16px;
+    direction: rtl;
 }
 
 html.barbin-outlook .barbin-outlook-toolbar__actions {
