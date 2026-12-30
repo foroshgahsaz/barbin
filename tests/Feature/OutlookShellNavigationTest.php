@@ -45,4 +45,18 @@ class OutlookShellNavigationTest extends TestCase
             ->assertSee('حواله خروج')
             ->assertSee('انبارها');
     }
+
+    public function test_warehouse_list_shows_outlook_create_action(): void
+    {
+        $this->seed(RolesAndPermissionsSeeder::class);
+
+        $admin = User::query()->where('email', 'admin@barbin.local')->firstOrFail();
+
+        $this->actingAs($admin)
+            ->get('/admin/warehouses')
+            ->assertOk()
+            ->assertSee('barbin-outlook-toolbar__create', false)
+            ->assertSee('ایجاد انبار')
+            ->assertSee('barbin-folder-nav', false);
+    }
 }

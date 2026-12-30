@@ -3,6 +3,7 @@
 
     $tabs = OutlookShell::menuTabs();
     $quickActions = OutlookShell::ribbonQuickActions();
+    $createAction = OutlookShell::primaryCreateAction();
 @endphp
 
 @if (filament()->auth()->check())
@@ -25,6 +26,12 @@
                     </a>
                 @endforeach
             </div>
+
+            @if ($createAction)
+                <a href="{{ $createAction['url'] }}" class="barbin-outlook-toolbar__create" wire:navigate>
+                    {{ $createAction['label'] }}
+                </a>
+            @endif
         </div>
     </div>
 @endif

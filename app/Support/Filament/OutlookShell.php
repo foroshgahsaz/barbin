@@ -178,6 +178,38 @@ final class OutlookShell
         return $tabs;
     }
 
+    /**
+     * @return array{label: string, url: string}|null
+     */
+    public static function primaryCreateAction(): ?array
+    {
+        $panel = Filament::getCurrentPanel() ?? Filament::getPanel('admin');
+        if ($panel === null) {
+            return null;
+        }
+
+        foreach ($panel->getResources() as $resource) {
+            if (! is_string($resource) || ! is_subclass_of($resource, \Filament\Resources\Resource::class)) {
+                continue;
+            }
+
+            if (! request()->routeIs($resource::getRouteBaseName().'.index')) {
+                continue;
+            }
+
+            if (! $resource::hasPage('create') || ! $resource::canCreate()) {
+                return null;
+            }
+
+            return [
+                'label' => 'ایجاد '.$resource::getModelLabel(),
+                'url' => $resource::getUrl('create'),
+            ];
+        }
+
+        return null;
+    }
+
     public static function moduleHeading(?string $moduleKey = null): string
     {
         $moduleKey ??= self::activeModuleKey();
