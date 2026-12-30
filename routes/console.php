@@ -409,3 +409,51 @@ Artisan::command('barbin:verify-media {path?}', function (?string $path = null) 
 
     return 0;
 })->purpose('بررسی symlink، APP_URL و یک نمونه تصویر کاتالوگ');
+
+Artisan::command('barbin:reset-operational-data {--dry-run : فقط شمارش} {--keep-files : عدم حذف PDF/اکسل/لیبل از storage} {--force : بدون تأیید (روی production الزامی)}', function () {
+    $service = app(\App\Services\Maintenance\OperationalDataResetService::class);
+
+    $counts = $service->dryRunCounts();
+    $catalogKeptPreview = \App\Models\CatalogProduct::query()->whereNotNull('product_image_id')->count();
+    $catalogDrop = $counts['catalog_products_without_image'] ?? 0;
+
+    $this->warn('این عملیات غیرقابل بازگشت است (به‌جز تصاویر و محصولات کاتالوگ دارای تصویر).');
+    $this->line('محصولات کاتالوگ نگه‌داشته می‌شوند (با تصویر): '.$catalogKeptPreview);
+    $this->line('ردیف کاتالوگ بدون تصویر حذف می‌شود: '.$catalogDrop);
+    $this->newLine();
+    $this->info('نگه می‌شود: users، roles، تنظیمات برچسب، system_settings، product_images، product_image_codes، انبارها (ساختار)');
+    $this->line('حذف می‌شود: موجودی، فروش، مشتری، حواله‌ها، کارتن‌ها، مغایرت مالی، لاگ‌ها، ...');
+    $this->newLine();
+
+    foreach ($counts as $label => $n) {
+        if ($n > 0) {
+            $this->line(sprintf('  %s: %d', $label, $n));
+        }
+    }
+
+    if ($this->option('dry-run')) {
+        $this->info('حالت dry-run — تغییری اعمال نشد.');
+
+        return 0;
+    }
+
+    $onProduction = app()->environment('production');
+    if ($onProduction && ! $this->option('force')) {
+        $this->error('روی production باید --force بدهید (پیشنهاد: ابتدا backup دیتابیس و storage).');
+
+        return 1;
+    }
+
+    if (! $this->option('force') && ! $this->confirm('ادامه و حذف داده‌های عملیاتی؟', false)) {
+        return 1;
+    }
+
+    $result = $service->execute(deleteGeneratedFiles: ! $this->option('keep-files'));
+
+    $this->info('انجام شد. کاتالوگ با تصویر: '.$result['catalog_kept'].' — حذف بدون تصویر: '.$result['catalog_removed']);
+    if (! $this->option('keep-files')) {
+        $this->line('پوشه‌های sales-pdfs، inventory-uploads، warehouse-labels و ... از دیسک barbin/local پاک شدند (product-images دست‌نخورده).');
+    }
+
+    return 0;
+})->purpose('حذف داده عملیاتی سامانه؛ نگه داشتن تصاویر و محصولات کاتالوگ دارای تصویر');
