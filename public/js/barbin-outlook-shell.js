@@ -35,7 +35,7 @@
         if (!document.querySelector('link[href*="barbin-filament-admin.css"]')) {
             var link = document.createElement('link');
             link.rel = 'stylesheet';
-            link.href = '/css/barbin-filament-admin.css?v=20261230-outlook16';
+            link.href = '/css/barbin-filament-admin.css?v=20261230-outlook17';
             link.setAttribute('data-navigate-track', '');
             document.head.appendChild(link);
         }
