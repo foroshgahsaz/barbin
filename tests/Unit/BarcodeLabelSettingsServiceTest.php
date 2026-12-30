@@ -35,7 +35,7 @@ class BarcodeLabelSettingsServiceTest extends TestCase
             4,
             [
                 'width_mm' => 100,
-                'height_mm' => 60,
+                'height_mm' => 50,
                 'dpi' => 203,
                 'qr_mag' => 8,
                 'persian_raster_font' => 'peyda',

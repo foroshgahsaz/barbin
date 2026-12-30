@@ -31,6 +31,10 @@ class BarcodeLabelSettingsService
      */
     public function zplOptions(): array
     {
+        if (app()->bound('barbin.label_zpl_config_defaults')) {
+            return $this->zplDefaults();
+        }
+
         $row = BarcodeLabelSetting::query()->first();
         $stored = is_array($row?->zpl) ? $row->zpl : [];
 
@@ -90,7 +94,7 @@ class BarcodeLabelSettingsService
     {
         return [
             'width_mm' => (float) config('barbin.zpl.width_mm', 100),
-            'height_mm' => (float) config('barbin.zpl.height_mm', 60),
+            'height_mm' => (float) config('barbin.zpl.height_mm', 50),
             'dpi' => (int) config('barbin.zpl.dpi', 203),
             'quality_line' => (string) config('barbin.zpl.quality_line', 'H.T - GRADE A'),
             'warranty_line_fa' => (string) config('barbin.zpl.warranty_line_fa', 'برای فعال سازی خدمات پس از فروش رمزینه را اسکن کنید'),
@@ -113,7 +117,7 @@ class BarcodeLabelSettingsService
     private function normalizeZpl(array $zpl): array
     {
         $zpl['width_mm'] = max(20.0, (float) ($zpl['width_mm'] ?? 100));
-        $zpl['height_mm'] = max(15.0, (float) ($zpl['height_mm'] ?? 60));
+        $zpl['height_mm'] = max(15.0, (float) ($zpl['height_mm'] ?? 50));
         $zpl['dpi'] = max(150, (int) ($zpl['dpi'] ?? 203));
         $zpl['darkness'] = max(0, min(30, (int) ($zpl['darkness'] ?? 0)));
         $zpl['barcode_module'] = max(1, min(10, (int) ($zpl['barcode_module'] ?? 3)));

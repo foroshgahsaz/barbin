@@ -24,7 +24,11 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-Artisan::command('barbin:label-zpl-sample {--output= : مسیر ذخیره فایل .zpl}', function () {
+Artisan::command('barbin:label-zpl-sample {--output= : مسیر ذخیره فایل .zpl} {--config-defaults : فقط از config/barbin.php (بدون ذخیره ادمین)}', function () {
+    if ($this->option('config-defaults')) {
+        app()->instance('barbin.label_zpl_config_defaults', true);
+    }
+
     $generator = app(\App\Services\Warehouse\CartonLabelZplGenerator::class);
     $zpl = $generator->renderSample();
     $dim = $generator->dimensions();

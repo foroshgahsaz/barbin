@@ -34,12 +34,23 @@ class CartonLabelZplGeneratorTest extends TestCase
 
     public function test_dimensions_match_config_mm_at_203_dpi(): void
     {
-        config(['barbin.zpl.dpi' => 203, 'barbin.zpl.width_mm' => 100, 'barbin.zpl.height_mm' => 60]);
+        config(['barbin.zpl.dpi' => 203, 'barbin.zpl.width_mm' => 100, 'barbin.zpl.height_mm' => 50]);
 
         $dim = app(CartonLabelZplGenerator::class)->dimensions();
 
         $this->assertSame(799, $dim['width_dots']);
-        $this->assertSame(480, $dim['height_dots']);
+        $this->assertSame(400, $dim['height_dots']);
+    }
+
+    public function test_fifty_mm_label_scales_vertical_layout(): void
+    {
+        config(['barbin.zpl.dpi' => 203, 'barbin.zpl.width_mm' => 100, 'barbin.zpl.height_mm' => 50]);
+
+        $zpl = app(CartonLabelZplGenerator::class)->renderSample();
+
+        $this->assertStringContainsString('^LL400', $zpl);
+        $this->assertStringContainsString('^FO0,144^A0N', $zpl);
+        $this->assertStringContainsString('^FO20,177^GFA', $zpl);
     }
 
     public function test_two_carton_label_raster_differs_for_large_and_small(): void
@@ -100,7 +111,7 @@ class CartonLabelZplGeneratorTest extends TestCase
 
     private function descriptionRaster(string $zpl): string
     {
-        preg_match('/\^FO20,212\^GFA,[0-9]+,[0-9]+,[0-9]+,([0-9A-F]+)\^FS/', $zpl, $match);
+        preg_match('/\^FO20,\d+\^GFA,[0-9]+,[0-9]+,[0-9]+,([0-9A-F]+)\^FS/', $zpl, $match);
 
         return $match[1] ?? '';
     }
