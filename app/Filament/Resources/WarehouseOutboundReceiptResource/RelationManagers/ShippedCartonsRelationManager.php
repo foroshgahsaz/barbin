@@ -14,7 +14,7 @@ class ShippedCartonsRelationManager extends RelationManager
 {
     protected static string $relationship = 'cartonUnits';
 
-    protected static ?string $title = 'کارتن‌های خارج‌شده (بارکد)';
+    protected static ?string $title = 'کارتن‌های این حواله';
 
     protected static ?string $modelLabel = 'کارتن';
 
@@ -33,7 +33,10 @@ class ShippedCartonsRelationManager extends RelationManager
                 Tables\Columns\TextColumn::make('half_role')
                     ->label('نوع')
                     ->formatStateUsing(fn ($state) => $state->labelFa(null)),
-                Tables\Columns\TextColumn::make('shipped_at')->label('زمان خروج')->shamsiDateTime(),
+                Tables\Columns\TextColumn::make('status')
+                    ->label('وضعیت')
+                    ->formatStateUsing(fn ($state) => $state->labelFa()),
+                Tables\Columns\TextColumn::make('shipped_at')->label('زمان خروج')->shamsiDateTime()->placeholder('هنوز صادر نشده'),
             ])
             ->actions([
                 Tables\Actions\Action::make('barcode_timeline')

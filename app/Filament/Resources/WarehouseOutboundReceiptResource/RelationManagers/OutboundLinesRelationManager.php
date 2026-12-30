@@ -6,9 +6,9 @@ use App\Models\CartonUnit;
 use App\Models\CatalogProduct;
 use App\Services\Warehouse\CartonScanLookupService;
 use Filament\Forms;
-use Filament\Support\Enums\MaxWidth;
 use Filament\Forms\Form;
 use Filament\Resources\RelationManagers\RelationManager;
+use Filament\Support\Enums\MaxWidth;
 use Filament\Tables;
 use Filament\Tables\Table;
 
@@ -49,7 +49,13 @@ class OutboundLinesRelationManager extends RelationManager
                 Tables\Columns\TextColumn::make('quantity_expected')->label('باید'),
                 Tables\Columns\TextColumn::make('quantity_scanned')->label('اسکن‌شده'),
             ])
-            ->headerActions([Tables\Actions\CreateAction::make()])
+            ->headerActions([
+                Tables\Actions\CreateAction::make()
+                    ->visible(fn (): bool => ! $this->getOwnerRecord()->linesAreLocked())
+                    ->after(function (): void {
+                        $this->getOwnerRecord()->update(['lines_planned' => true]);
+                    }),
+            ])
             ->actions([
                 Tables\Actions\Action::make('shipped_cartons')
                     ->label('بارکد و تایم‌لاین')
@@ -74,8 +80,16 @@ class OutboundLinesRelationManager extends RelationManager
                     })
                     ->modalSubmitAction(false)
                     ->modalCancelActionLabel('بستن'),
-                Tables\Actions\EditAction::make(),
-                Tables\Actions\DeleteAction::make(),
+                Tables\Actions\EditAction::make()
+                    ->visible(fn (): bool => ! $this->getOwnerRecord()->linesAreLocked()),
+                Tables\Actions\DeleteAction::make()
+                    ->visible(fn (): bool => ! $this->getOwnerRecord()->linesAreLocked())
+                    ->after(function (): void {
+                        $receipt = $this->getOwnerRecord();
+                        if ($receipt->lines()->count() === 0) {
+                            $receipt->update(['lines_planned' => false]);
+                        }
+                    }),
             ]);
     }
 }

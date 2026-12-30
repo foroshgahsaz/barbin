@@ -86,6 +86,12 @@ class CartonUnit extends Model
         return $this->belongsTo(WarehouseOutboundReceipt::class, 'warehouse_outbound_receipt_id');
     }
 
+    public function isReservedForOutbound(): bool
+    {
+        return $this->status === CartonUnitStatus::InStock
+            && $this->warehouse_outbound_receipt_id !== null;
+    }
+
     public function supersededBy(): BelongsTo
     {
         return $this->belongsTo(self::class, 'superseded_by_carton_unit_id');

@@ -44,6 +44,10 @@ class TransferScanService
                 throw new \InvalidArgumentException('این کارتن در انبار مبدأ این حواله نیست.');
             }
 
+            if ($unit->warehouse_outbound_receipt_id !== null) {
+                throw new \InvalidArgumentException('این کارتن روی حواله خروج رزرو شده و قابل انتقال نیست.');
+            }
+
             $line = $receipt->lines->firstWhere('product_code', $unit->product_code);
             if ($line === null) {
                 throw new \InvalidArgumentException('کد کالا در خطوط حواله انتقال نیست.');
