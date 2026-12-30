@@ -123,7 +123,7 @@ class CartonLabelZplGenerator
             $rawDescription = $rawDescription === '' ? $cartonMark : $cartonMark.' — '.$rawDescription;
         }
         if ($rawDescription !== '') {
-            $descRaster = $this->persianRaster->raster($rawDescription, 760, $descriptionFont, 'C', 2, 95);
+            $descRaster = $this->persianRaster->raster($rawDescription, 760, $descriptionFont, 'C', 2, 95, true);
             if ($descRaster !== null) {
                 $zpl .= $this->persianRaster->fieldCommand(20, $yDescription, $descRaster);
             }
@@ -133,7 +133,7 @@ class CartonLabelZplGenerator
         $zpl .= "^FO27,{$yQr}^BQN,2,{$qrMag}^FDMA,{$serial}^FS\n";
         $zpl .= "^FO220,{$yQuality}^A0N,45,45^FD{$qualityLine}^FS\n";
 
-        $warrantyRaster = $this->persianRaster->raster($rawWarranty, 560, $warrantyFont, 'R', 2, 70);
+        $warrantyRaster = $this->persianRaster->raster($rawWarranty, 560, $warrantyFont, 'R', 2, 70, true);
         if ($warrantyRaster !== null) {
             $zpl .= $this->persianRaster->fieldCommand(216, $yWarranty, $warrantyRaster);
         }

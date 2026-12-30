@@ -23,4 +23,20 @@ class ZplPersianTextRasterTest extends TestCase
         $this->assertGreaterThan(0, $raster['total_bytes']);
         $this->assertMatchesRegularExpression('/^[0-9A-F]+$/', $raster['hex']);
     }
+
+    public function test_bold_raster_differs_from_regular(): void
+    {
+        $font = \App\Support\Warehouse\PeydaRasterFont::resolveTtfPath();
+        if ($font === null) {
+            $this->markTestSkipped('Peyda/DejaVu TTF for ZPL not available');
+        }
+
+        $raster = app(ZplPersianTextRaster::class);
+        $regular = $raster->raster('گارانتی تست', 400, 24, 'C', 1);
+        $bold = $raster->raster('گارانتی تست', 400, 24, 'C', 1, null, true);
+
+        $this->assertIsArray($regular);
+        $this->assertIsArray($bold);
+        $this->assertNotSame($regular['hex'], $bold['hex']);
+    }
 }
