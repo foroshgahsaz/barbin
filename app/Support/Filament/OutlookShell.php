@@ -136,21 +136,33 @@ final class OutlookShell
     {
         $moduleKey ??= self::activeModuleKey();
 
+        $presets = match ($moduleKey) {
+            self::DASHBOARD_KEY => ['فروش', 'انبار', 'بارکد انبار', 'گزارش‌ها', 'تنظیمات'],
+            'بارکد انبار' => ['انبارها', 'موجودی انبار', 'حواله ورود', 'حواله خروج', 'اسکن کارتن / تایم‌لاین'],
+            'فروش' => ['فایل‌های فروش', 'محصولات', 'مشتریان', 'تاریخچه ارسال'],
+            'انبار' => ['بارگذاری موجودی', 'تاریخچه موجودی', 'تحلیل انبار'],
+            'گزارش‌ها' => ['گزارش مدیریتی'],
+            'تنظیمات' => ['کاربران', 'نقش‌ها', 'تنظیمات SMS.ir', 'برندینگ و PDF'],
+            default => [],
+        };
+
         if ($moduleKey === self::DASHBOARD_KEY) {
-            return array_map(
-                fn (array $module): array => ['label' => $module['label'], 'url' => $module['url']],
-                array_values(array_filter(
-                    self::railModules(),
-                    fn (array $module): bool => $module['key'] !== self::DASHBOARD_KEY,
-                )),
-            );
+            $byLabel = collect(self::railModules())->keyBy('label');
+        } else {
+            $byLabel = self::itemsInGroup($moduleKey)->keyBy('label');
         }
 
-        return self::itemsInGroup($moduleKey)
-            ->take(8)
-            ->map(fn (array $item): array => ['label' => $item['label'], 'url' => $item['url']])
-            ->values()
-            ->all();
+        $actions = [];
+        foreach ($presets as $label) {
+            $item = $byLabel->get($label);
+            if (! is_array($item) || empty($item['url'])) {
+                continue;
+            }
+
+            $actions[] = ['label' => $label, 'url' => $item['url']];
+        }
+
+        return $actions;
     }
 
     /**
@@ -159,23 +171,15 @@ final class OutlookShell
     public static function menuTabs(): array
     {
         $moduleKey = self::activeModuleKey();
-        $onDashboard = $moduleKey === self::DASHBOARD_KEY;
 
-        $tabs = [[
-            'label' => 'داشبورد',
-            'url' => Dashboard::getUrl(),
-            'active' => $onDashboard,
-        ]];
-
-        if (! $onDashboard) {
-            $tabs[] = [
-                'label' => $moduleKey,
-                'url' => self::itemsInGroup($moduleKey)->first()['url'] ?? Dashboard::getUrl(),
-                'active' => true,
-            ];
-        }
-
-        return $tabs;
+        return array_map(
+            fn (array $module): array => [
+                'label' => $module['label'],
+                'url' => $module['url'],
+                'active' => $module['key'] === $moduleKey,
+            ],
+            self::railModules(),
+        );
     }
 
     /**
