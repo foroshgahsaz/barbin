@@ -1,129 +1,198 @@
 <x-filament-panels::page>
-    <div class="mb-4 rounded-xl bg-white p-4 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 space-y-1 text-sm">
-        <p>حواله: <strong class="font-mono">{{ $record->receipt_number }}</strong></p>
-        <p>انبار: <strong>{{ $record->warehouse->name }}</strong></p>
-        @if (filled($record->destination))
-            <p>مقصد: <strong>{{ $record->destination }}</strong></p>
+    @php
+        $lines = $record->lines;
+        $expectedTotal = (int) $lines->sum('quantity_expected');
+        $scannedTotal = (int) $lines->sum('quantity_scanned');
+        $cartonCount = $record->cartonUnits->count();
+    @endphp
+
+    <div class="barbin-outbound-scan space-y-5">
+        <section class="barbin-outbound-scan__summary">
+            <div class="barbin-outbound-scan__summary-main">
+                <p class="barbin-outbound-scan__eyebrow">حواله خروج</p>
+                <h2 class="barbin-outbound-scan__title">
+                    <span class="font-mono">{{ $record->receipt_number }}</span>
+                    <span class="barbin-outbound-scan__title-sep">·</span>
+                    {{ $record->warehouse->name }}
+                </h2>
+                @if (filled($record->destination))
+                    <p class="barbin-outbound-scan__meta">مقصد: <strong>{{ $record->destination }}</strong></p>
+                @endif
+                <p class="barbin-outbound-scan__hint">
+                    @if ($record->lines_planned)
+                        این حواله برنامه دارد؛ فقط کالاهای تعریف‌شده تا سقف تعداد اسکن می‌شوند. پایان با کسری هم مجاز است.
+                    @else
+                        برنامه از قبل لازم نیست؛ هر کارتن اسکن‌شده خودش ردیف حواله را می‌سازد.
+                    @endif
+                </p>
+            </div>
+            <dl class="barbin-outbound-scan__stats">
+                <div>
+                    <dt>کارتن اسکن‌شده</dt>
+                    <dd>{{ $cartonCount }}</dd>
+                </div>
+                <div>
+                    <dt>جمع اسکن خطوط</dt>
+                    <dd>{{ $scannedTotal }}@if ($expectedTotal > 0)<span class="barbin-outbound-scan__stats-muted"> / {{ $expectedTotal }}</span>@endif</dd>
+                </div>
+                <div>
+                    <dt>وضعیت</dt>
+                    <dd>{{ $record->status?->labelFa() ?? '—' }}</dd>
+                </div>
+            </dl>
+        </section>
+
+        <div class="barbin-outbound-scan__workspace">
+            <section class="barbin-outbound-scan__panel">
+                <h3 class="barbin-outbound-scan__panel-title">اسکن بارکد کارتن</h3>
+                <div class="barbin-outbound-scan__scanner">
+                    @include('filament.components.barcode-camera-scanner', [
+                        'wireModel' => 'serial',
+                        'afterScan' => 'submitScan',
+                        'label' => 'اسکن خروج با دوربین',
+                    ])
+                </div>
+                <form wire:submit="submitScan" class="barbin-outbound-scan__scan-form">
+                    <input
+                        type="text"
+                        wire:model="serial"
+                        autofocus
+                        class="barbin-outbound-scan__serial-input"
+                        placeholder="اسکن یا تایپ سریال کارتن..."
+                        autocomplete="off"
+                    />
+                    <x-filament::button type="submit" icon="heroicon-o-plus-circle">ثبت روی حواله</x-filament::button>
+                </form>
+
+                @if ($lastMessage)
+                    <div @class([
+                        'barbin-outbound-scan__flash',
+                        'is-ok' => $lastOk,
+                        'is-error' => ! $lastOk,
+                    ])>
+                        {{ $lastMessage }}
+                    </div>
+                @endif
+            </section>
+
+            <section class="barbin-outbound-scan__panel barbin-outbound-scan__finish">
+                <h3 class="barbin-outbound-scan__panel-title">پایان و صدور حواله</h3>
+                <p class="barbin-outbound-scan__hint">
+                    با پایان، کارتن‌های اسکن‌شده از موجودی کم می‌شوند و حواله برای چاپ به راننده آماده است.
+                </p>
+                <label class="barbin-outbound-scan__field">
+                    <span>نام راننده</span>
+                    <input type="text" wire:model="driverName" class="barbin-outbound-scan__input" />
+                </label>
+                <label class="barbin-outbound-scan__field">
+                    <span>شماره ماشین</span>
+                    <input type="text" wire:model="vehiclePlate" class="barbin-outbound-scan__input" dir="ltr" />
+                </label>
+                <x-filament::button
+                    type="button"
+                    color="success"
+                    icon="heroicon-o-check-badge"
+                    class="w-full"
+                    wire:click="finishReceipt"
+                    wire:confirm="حواله صادر شود و موجودی کم شود؟"
+                >
+                    پایان و صدور حواله
+                </x-filament::button>
+            </section>
+        </div>
+
+        @if ($lastScan)
+            <section class="barbin-outbound-scan__last">
+                <div class="barbin-outbound-scan__last-grid">
+                    <div class="barbin-outbound-scan__product">
+                        <p class="barbin-outbound-scan__eyebrow">آخرین اسکن</p>
+                        <p class="barbin-outbound-scan__product-title">{{ $lastScan['description'] ?? '—' }}</p>
+                        <dl class="barbin-outbound-scan__product-meta">
+                            <div><dt>کد</dt><dd class="font-mono">{{ $lastScan['product_code'] }}</dd></div>
+                            <div><dt>سریال</dt><dd class="font-mono">{{ $lastScan['serial'] }}</dd></div>
+                            <div><dt>کارتن</dt><dd>{{ $lastScan['half_role'] }}</dd></div>
+                            <div><dt>انبار</dt><dd>{{ $lastScan['warehouse'] }}</dd></div>
+                            <div><dt>وضعیت</dt><dd>{{ $lastScan['status_fa'] ?? $lastScan['status'] }}</dd></div>
+                        </dl>
+                    </div>
+                    <div class="barbin-outbound-scan__timeline">
+                        @include('filament.warehouse.carton-timeline', ['events' => array_slice($lastScan['events'] ?? [], 0, 4)])
+                    </div>
+                </div>
+            </section>
         @endif
-        <p class="text-gray-600 dark:text-gray-300">
-            @if ($record->lines_planned)
-                این حواله برنامه دارد. فقط کالاهای نوشته‌شده و تا سقف تعداد اسکن می‌شوند. پایان با کسری مجاز است.
-            @else
-                برنامه از قبل لازم نیست. هر کارتن اسکن‌شده خودش ردیف حواله را می‌سازد.
-            @endif
-        </p>
-    </div>
 
-    @include('filament.components.barcode-camera-scanner', [
-        'wireModel' => 'serial',
-        'afterScan' => 'submitScan',
-        'label' => 'اسکن خروج با دوربین',
-    ])
+        <div class="barbin-outbound-scan__tables">
+            <section class="barbin-outbound-scan__table-block">
+                <h3 class="barbin-outbound-scan__panel-title">پیشرفت خطوط</h3>
+                <table class="barbin-data-table barbin-data-table--flush">
+                    <thead>
+                        <tr>
+                            <th>کد</th>
+                            <th>شرح</th>
+                            <th class="barbin-data-table__num">باید</th>
+                            <th class="barbin-data-table__num">اسکن</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($lines as $line)
+                            @php
+                                $done = $line->quantity_expected > 0 && $line->quantity_scanned >= $line->quantity_expected;
+                                $over = $line->quantity_expected > 0 && $line->quantity_scanned > $line->quantity_expected;
+                            @endphp
+                            <tr @class(['is-complete' => $done, 'is-over' => $over])>
+                                <td class="font-mono">{{ $line->product_code }}</td>
+                                <td>{{ $line->description ?: '—' }}</td>
+                                <td class="barbin-data-table__num">{{ $line->quantity_expected }}</td>
+                                <td class="barbin-data-table__num">
+                                    <span @class(['barbin-outbound-scan__qty', 'is-done' => $done])>{{ $line->quantity_scanned }}</span>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="4" class="barbin-data-table__empty">هنوز کارتنی اسکن نشده است.</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </section>
 
-    <form wire:submit="submitScan" class="space-y-4 max-w-xl mt-4">
-        <input
-            type="text"
-            wire:model="serial"
-            autofocus
-            class="fi-input block w-full rounded-lg border-gray-300 font-mono text-lg"
-            placeholder="اسکن بارکد کارتن..."
-        />
-        <x-filament::button type="submit">ثبت روی حواله</x-filament::button>
-    </form>
-
-    @if ($lastMessage)
-        <div class="mt-4 rounded-lg p-3 text-sm {{ $lastOk ? 'bg-green-50 text-green-900' : 'bg-red-50 text-red-900' }}">
-            {{ $lastMessage }}
+            <section class="barbin-outbound-scan__table-block">
+                <h3 class="barbin-outbound-scan__panel-title">کارتن‌های اسکن‌شده</h3>
+                <table class="barbin-data-table barbin-data-table--flush">
+                    <thead>
+                        <tr>
+                            <th>سریال</th>
+                            <th>کد</th>
+                            <th>نوع</th>
+                            <th class="barbin-data-table__actions"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($record->cartonUnits as $unit)
+                            <tr>
+                                <td class="font-mono">{{ $unit->serial }}</td>
+                                <td class="font-mono">{{ $unit->product_code }}</td>
+                                <td>{{ $unit->half_role?->labelFa() }}</td>
+                                <td class="barbin-data-table__actions">
+                                    <button
+                                        type="button"
+                                        class="barbin-outbound-scan__remove"
+                                        wire:click="removeScan('{{ $unit->serial }}')"
+                                        wire:confirm="این کارتن از حواله برداشته شود؟"
+                                    >
+                                        برداشتن
+                                    </button>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="4" class="barbin-data-table__empty">کارتنی اسکن نشده است.</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </section>
         </div>
-    @endif
-
-    @if ($lastScan)
-        <div class="mt-4 grid gap-4 lg:grid-cols-2 rounded-xl bg-white p-4 ring-1 ring-green-200 dark:bg-gray-900">
-            <div class="text-sm space-y-1">
-                <p class="font-bold text-lg">{{ $lastScan['description'] ?? '—' }}</p>
-                <p><span class="text-gray-500">کد:</span> <span class="font-mono">{{ $lastScan['product_code'] }}</span></p>
-                <p><span class="text-gray-500">سریال:</span> <span class="font-mono">{{ $lastScan['serial'] }}</span></p>
-                <p><span class="text-gray-500">کارتن:</span> {{ $lastScan['half_role'] }}</p>
-                <p><span class="text-gray-500">انبار:</span> {{ $lastScan['warehouse'] }}</p>
-                <p><span class="text-gray-500">وضعیت:</span> {{ $lastScan['status_fa'] ?? $lastScan['status'] }}</p>
-            </div>
-            <div>
-                @include('filament.warehouse.carton-timeline', ['events' => array_slice($lastScan['events'] ?? [], 0, 4)])
-            </div>
-        </div>
-    @endif
-
-    <div class="mt-6">
-        <h3 class="font-semibold mb-2">پیشرفت خطوط</h3>
-        <table class="min-w-full text-sm">
-            <thead>
-                <tr class="border-b">
-                    <th class="text-right p-2">کد</th>
-                    <th class="text-right p-2">شرح</th>
-                    <th class="text-right p-2">باید</th>
-                    <th class="text-right p-2">اسکن</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse ($record->lines as $line)
-                    <tr class="border-b">
-                        <td class="p-2 font-mono">{{ $line->product_code }}</td>
-                        <td class="p-2">{{ $line->description ?: '—' }}</td>
-                        <td class="p-2">{{ $line->quantity_expected }}</td>
-                        <td class="p-2">{{ $line->quantity_scanned }}</td>
-                    </tr>
-                @empty
-                    <tr>
-                        <td class="p-2 text-gray-500" colspan="4">هنوز کارتنی اسکن نشده است.</td>
-                    </tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
-
-    <div class="mt-6">
-        <h3 class="font-semibold mb-2">کارتن‌های اسکن‌شده</h3>
-        <table class="min-w-full text-sm">
-            <thead>
-                <tr class="border-b">
-                    <th class="text-right p-2">سریال</th>
-                    <th class="text-right p-2">کد</th>
-                    <th class="text-right p-2">نوع</th>
-                    <th class="text-right p-2"></th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse ($record->cartonUnits as $unit)
-                    <tr class="border-b">
-                        <td class="p-2 font-mono">{{ $unit->serial }}</td>
-                        <td class="p-2 font-mono">{{ $unit->product_code }}</td>
-                        <td class="p-2">{{ $unit->half_role?->labelFa() }}</td>
-                        <td class="p-2">
-                            <button type="button" class="text-danger-600 text-xs" wire:click="removeScan('{{ $unit->serial }}')" wire:confirm="این کارتن از حواله برداشته شود؟">
-                                برداشتن
-                            </button>
-                        </td>
-                    </tr>
-                @empty
-                    <tr>
-                        <td class="p-2 text-gray-500" colspan="4">کارتنی اسکن نشده است.</td>
-                    </tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
-
-    <div class="mt-6 max-w-xl space-y-3 rounded-xl bg-white p-4 ring-1 ring-gray-950/5 dark:bg-gray-900">
-        <h3 class="font-semibold">پایان و صدور حواله</h3>
-        <p class="text-sm text-gray-600 dark:text-gray-300">با پایان، کارتن‌های اسکن‌شده از موجودی کم می‌شوند و حواله برای راننده قابل چاپ است.</p>
-        <label class="block text-sm">نام راننده
-            <input type="text" wire:model="driverName" class="fi-input mt-1 block w-full rounded-lg border-gray-300" />
-        </label>
-        <label class="block text-sm">شماره ماشین
-            <input type="text" wire:model="vehiclePlate" class="fi-input mt-1 block w-full rounded-lg border-gray-300" />
-        </label>
-        <x-filament::button type="button" color="success" wire:click="finishReceipt" wire:confirm="حواله صادر شود و موجودی کم شود؟">
-            پایان و صدور حواله
-        </x-filament::button>
     </div>
 </x-filament-panels::page>
