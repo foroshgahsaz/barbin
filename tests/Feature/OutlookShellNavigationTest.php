@@ -24,7 +24,10 @@ class OutlookShellNavigationTest extends TestCase
             ->assertSee('barbin-folder-nav', false)
             ->assertSee('بارکد انبار')
             ->assertSee('فروش')
-            ->assertSee('داشبورد');
+            ->assertSee('داشبورد')
+            ->assertSee('barbin-outlook-search-icon', false)
+            ->assertSee('barbin-outlook-top-icon', false)
+            ->assertSee('barbin-outlook-user', false);
     }
 
     public function test_warehouse_stock_page_lists_barcode_module_folders(): void

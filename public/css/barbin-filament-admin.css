@@ -55,22 +55,71 @@ html.barbin-outlook .fi-topbar nav {
 }
 
 html.barbin-outlook .fi-topbar nav {
+    display: flex !important;
+    width: 100% !important;
     height: var(--barbin-outlook-topbar-height) !important;
+    direction: rtl;
 }
 
 html.barbin-outlook .barbin-outlook-brand {
-    order: -2;
+    order: -4;
     color: #fff !important;
-    font-weight: 700;
-    font-size: 18px;
+    font-weight: 600;
+    font-size: 15px;
     text-decoration: none;
     white-space: nowrap;
+    letter-spacing: 0;
 }
 
 html.barbin-outlook .fi-topbar nav > div.ms-auto {
-    order: -1;
+    order: -3;
     margin-inline-start: 0 !important;
     margin-inline-end: 0 !important;
+}
+
+html.barbin-outlook .barbin-outlook-user {
+    order: -2;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 400;
+    white-space: nowrap;
+    max-width: 12rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+html.barbin-outlook .barbin-outlook-top-icon {
+    order: -1;
+    width: 32px;
+    height: 32px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    border-radius: 4px;
+    text-decoration: none;
+}
+
+html.barbin-outlook .barbin-outlook-top-icon:hover {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+html.barbin-outlook .barbin-outlook-top-icon svg,
+html.barbin-outlook .barbin-outlook-search-icon svg {
+    width: 18px;
+    height: 18px;
+    display: block;
+}
+
+html.barbin-outlook .fi-topbar .fi-user-menu-trigger,
+html.barbin-outlook .fi-topbar .fi-avatar {
+    width: 28px;
+    height: 28px;
+}
+
+html.barbin-outlook .fi-topbar .fi-topbar-open-sidebar-btn,
+html.barbin-outlook .fi-topbar .fi-topbar-close-sidebar-btn {
+    color: #fff !important;
 }
 
 html.barbin-outlook .fi-topbar .fi-logo,
@@ -88,15 +137,24 @@ html.barbin-outlook .fi-topbar .fi-logo {
     font-size: 18px;
 }
 
+html.barbin-outlook .barbin-outlook-search-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-inline-start: auto !important;
+    margin-right: auto !important;
+    margin-left: 0 !important;
+    direction: ltr;
+}
+
 html.barbin-outlook .barbin-outlook-search {
     display: flex;
     align-items: center;
-    width: min(300px, 42vw);
-    margin-inline-start: auto;
-    margin-inline-end: 0;
+    width: 278px;
+    height: 28px;
     background: #fff;
-    border-radius: 4px;
-    padding: 4px 10px;
+    border-radius: 2px;
+    padding: 0 10px;
 }
 
 html.barbin-outlook .barbin-outlook-search input {
@@ -108,6 +166,15 @@ html.barbin-outlook .barbin-outlook-search input {
     font-size: 13px;
     direction: rtl;
     text-align: right;
+}
+
+html.barbin-outlook .barbin-outlook-search-icon {
+    color: #fff;
+    width: 20px;
+    height: 20px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
 }
 
 /* ----- ریل ماژول، راست‌ترین ستون ----- */
@@ -236,8 +303,12 @@ html.barbin-outlook .barbin-folder-item__label {
 html.barbin-outlook .barbin-folder-item__icon {
     width: 16px;
     height: 16px;
-    color: var(--barbin-outlook-blue);
+    color: var(--barbin-outlook-text-muted);
     flex-shrink: 0;
+}
+
+html.barbin-outlook .barbin-folder-item.is-active .barbin-folder-item__icon {
+    color: var(--barbin-outlook-blue);
 }
 
 html.barbin-outlook .barbin-folder-item--empty {
@@ -301,6 +372,37 @@ html.barbin-outlook .barbin-outlook-toolbar__link:hover {
 /* ----- محتوا، جدول، فرم ----- */
 html.barbin-outlook .fi-main {
     background: #fff;
+    padding-top: 0.75rem;
+}
+
+html.barbin-outlook .fi-wi-stats-overview-stats-ctn {
+    gap: 8px !important;
+}
+
+@media (min-width: 1024px) {
+    html.barbin-outlook .fi-wi-stats-overview-stats-ctn {
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    }
+}
+
+html.barbin-outlook .fi-dashboard-page .fi-header {
+    display: none;
+}
+
+html.barbin-outlook .fi-wi-stats-overview-stat {
+    padding: 0.7rem 0.9rem !important;
+    border-radius: 4px !important;
+    box-shadow: none !important;
+}
+
+html.barbin-outlook .fi-wi-stats-overview-stat-value {
+    font-size: 1.15rem !important;
+    line-height: 1.3;
+}
+
+html.barbin-outlook .fi-wi-stats-overview-stat-label {
+    font-size: 12px !important;
+    color: var(--barbin-outlook-text-muted) !important;
 }
 
 html.barbin-outlook .fi-page {

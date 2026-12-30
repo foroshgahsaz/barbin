@@ -11,6 +11,8 @@ use Filament\Widgets\StatsOverviewWidget\Stat;
 
 class BarbinStatsWidget extends BaseWidget
 {
+    protected int | string | array $columns = 4;
+
     protected function getStats(): array
     {
         $service = app(WarehouseAnalyticsService::class);
