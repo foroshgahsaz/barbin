@@ -2,6 +2,10 @@ namespace Modiresho.Web.Workspace;
 
 public sealed class WorkspaceListRow
 {
+    public int? EntityId { get; init; }
+
+    public string? EntityKind { get; init; }
+
     public required string Avatar { get; init; }
 
     public required string AvatarColor { get; init; }

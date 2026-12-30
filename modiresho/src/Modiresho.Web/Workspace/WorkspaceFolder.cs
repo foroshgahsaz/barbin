@@ -1,6 +1,6 @@
 namespace Modiresho.Web.Workspace;
 
-public sealed class WorkspaceFolder
+public sealed record WorkspaceFolder
 {
     public required string Key { get; init; }
 

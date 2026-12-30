@@ -23,7 +23,8 @@ dotnet run
 | `design/outlook-shell.original.html` | مرجع ظاهر تأییدشده |
 | `src/Modiresho.Web/wwwroot/css/outlook-shell.css` | استایل Outlook |
 | `src/Modiresho.Web/Components/Outlook/OutlookApp.razor` | پوسته اصلی + **Fluent Icons** |
-| `src/Modiresho.Web/Workspace/` | داده نمونه کارتابل (جایگزین DB در فاز بعد) |
+| `src/Modiresho.Web/Workspace/` | سرویس کارتابل + گردش کار مرخصی |
+| `src/Modiresho.Web/Data/` | EF Core SQLite (`modiresho.db` در توسعه) |
 
 ## آیکون‌ها
 
