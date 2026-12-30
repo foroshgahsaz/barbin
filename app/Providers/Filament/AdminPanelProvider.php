@@ -84,7 +84,7 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->renderHook(
                 PanelsRenderHook::STYLES_AFTER,
-                fn (): string => '<link rel="stylesheet" href="'.asset('css/barbin-filament-admin.css?v=20261230-outlook13').'" data-navigate-track />',
+                fn (): string => '<link rel="stylesheet" href="'.asset('css/barbin-filament-admin.css?v=20261230-outlook15').'" data-navigate-track />',
             )
             ->renderHook(
                 PanelsRenderHook::HEAD_END,

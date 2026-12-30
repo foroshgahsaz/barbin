@@ -29,25 +29,23 @@ class EditCatalogProduct extends EditRecord
 
     protected function afterSave(): void
     {
-        $upload = $this->form->getState()['new_upload'] ?? $this->data['new_upload'] ?? null;
-        $path = is_array($upload) ? ($upload[0] ?? null) : $upload;
-
-        if (! filled($path)) {
-            return;
-        }
-
         /** @var \App\Models\CatalogProduct $record */
         $record = $this->record->fresh();
 
         try {
-            app(CatalogProductImageService::class)->attachFromStoredPath(
+            $image = app(CatalogProductImageService::class)->attachFromUploadState(
                 $record,
-                (string) $path,
+                $this->data['new_upload'] ?? null,
                 (int) auth()->id(),
             );
-            Notification::make()->title('تصویر ذخیره شد')->success()->send();
         } catch (\Throwable $e) {
             Notification::make()->title('خطا در ذخیره تصویر: '.$e->getMessage())->danger()->send();
+
+            return;
+        }
+
+        if ($image !== null) {
+            Notification::make()->title('تصویر ذخیره شد')->success()->send();
         }
     }
 

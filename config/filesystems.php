@@ -33,7 +33,7 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => env('BARBIN_PRIVATE_ROOT', storage_path('app/private')),
-            'serve' => true,
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],
