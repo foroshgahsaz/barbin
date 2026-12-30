@@ -99,11 +99,13 @@ class DeployProbe
                     && array_key_exists('warehouse.scan_camera', \App\Support\BarbinPermissions::labels()),
             ],
             [
-                'key' => 'classic_filament_admin',
-                'label' => 'تم کلاسیک Filament (بدون Outlook)',
-                'ok' => is_file(public_path('css/barbin-filament-admin.css'))
-                    && ! str_contains((string) file_get_contents(public_path('css/barbin-filament-admin.css')), 'barbin-outlook')
-                    && ! is_file(public_path('js/barbin-outlook-shell.js')),
+                'key' => 'outlook_admin_theme',
+                'label' => 'تم Outlook ادمین (ریل، ستون منو، جدول و فرم)',
+                'ok' => is_file(app_path('Support/Filament/OutlookShell.php'))
+                    && is_file(public_path('js/barbin-outlook-shell.js'))
+                    && is_file(public_path('css/barbin-filament-admin.css'))
+                    && str_contains((string) file_get_contents(public_path('css/barbin-filament-admin.css')), 'barbin-outlook')
+                    && str_contains((string) file_get_contents(app_path('Providers/Filament/AdminPanelProvider.php')), 'barbin-outlook-shell.js'),
             ],
             [
                 'key' => 'zebra_zpl_sample',
@@ -165,7 +167,8 @@ class DeployProbe
             'urls' => [
                 'peyda_css' => url('/css/peyda-font.css'),
                 'peyda_font' => url('/fonts/PeydaWebVF.woff2'),
-                'admin_css' => asset('css/barbin-filament-admin.css?v=20261228-classic'),
+                'admin_css' => asset('css/barbin-filament-admin.css?v=20261230-outlook'),
+                'outlook_shell_js' => asset('js/barbin-outlook-shell.js?v=20261230-outlook'),
                 'deploy_status' => url('/deploy-status'),
             ],
         ];
