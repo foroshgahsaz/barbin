@@ -10,6 +10,17 @@ class StockStatusDoughnutChart extends AbstractBarbinAnalyticsChart
 {
     use BarbinChartStyle;
 
+    public static function canView(): bool
+    {
+        $user = auth()->user();
+
+        return $user && (
+            $user->can('reports.analytics')
+            || $user->can('reports.warehouse_ops')
+            || $user->can('reports.readonly_exec')
+        );
+    }
+
     protected static ?string $heading = 'ترکیب موجودی (دایره‌ای)';
 
     protected static ?string $description = 'موجود / صفر — آخرین Snapshot';

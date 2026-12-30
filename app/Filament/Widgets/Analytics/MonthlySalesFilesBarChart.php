@@ -9,6 +9,13 @@ class MonthlySalesFilesBarChart extends AbstractBarbinAnalyticsChart
 {
     use BarbinChartStyle;
 
+    public static function canView(): bool
+    {
+        $user = auth()->user();
+
+        return $user && ($user->can('reports.readonly_exec') || $user->can('settings.manage'));
+    }
+
     protected static ?string $heading = 'فایل فروش — ماهانه';
 
     protected static ?string $maxHeight = '300px';

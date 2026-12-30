@@ -492,6 +492,17 @@ html.barbin-outlook .fi-dashboard-page .fi-header {
     display: none;
 }
 
+html.barbin-outlook .fi-dashboard-page .fi-wi-chart {
+    background: #fff;
+    border: 1px solid var(--barbin-outlook-gray-200);
+    border-radius: 4px;
+    padding: 12px 14px;
+}
+
+html.barbin-outlook .fi-dashboard-page .fi-wi-chart canvas {
+    max-height: 320px;
+}
+
 html.barbin-outlook .fi-wi-stats-overview-stat {
     padding: 0.7rem 0.9rem !important;
     border-radius: 4px !important;

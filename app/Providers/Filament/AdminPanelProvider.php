@@ -35,9 +35,8 @@ use App\Filament\Resources\WarehouseInboundReceiptResource;
 use App\Filament\Resources\WarehouseOutboundReceiptResource;
 use App\Filament\Resources\WarehouseResource;
 use App\Filament\Resources\WarehouseTransferReceiptResource;
+use App\Filament\Pages\BarbinDashboard;
 use App\Filament\Widgets\BarbinStatsWidget;
-use App\Filament\Widgets\ExecutiveSummaryWidget;
-use App\Filament\Widgets\RecentSalesFilesWidget;
 use Filament\FontProviders\LocalFontProvider;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -84,7 +83,7 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->renderHook(
                 PanelsRenderHook::STYLES_AFTER,
-                fn (): string => '<link rel="stylesheet" href="'.asset('css/barbin-filament-admin.css?v=20261230-outlook15').'" data-navigate-track />',
+                fn (): string => '<link rel="stylesheet" href="'.asset('css/barbin-filament-admin.css?v=20261230-outlook16').'" data-navigate-track />',
             )
             ->renderHook(
                 PanelsRenderHook::HEAD_END,
@@ -144,7 +143,7 @@ class AdminPanelProvider extends PanelProvider
                 WarehouseOutboundReceiptResource::class,
             ])
             ->pages([
-                Pages\Dashboard::class,
+                BarbinDashboard::class,
                 InventorySettingsPage::class,
                 SmsSettingsPage::class,
                 BrandingSettingsPage::class,
@@ -160,9 +159,6 @@ class AdminPanelProvider extends PanelProvider
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\\Filament\\Widgets')
             ->widgets([
                 BarbinStatsWidget::class,
-                RecentSalesFilesWidget::class,
-                ExecutiveSummaryWidget::class,
-                Widgets\AccountWidget::class,
             ])
             ->middleware([
                 EncryptCookies::class,

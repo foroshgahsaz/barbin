@@ -10,6 +10,13 @@ class DeliveryStatusPieChart extends AbstractBarbinAnalyticsChart
 {
     use BarbinChartStyle;
 
+    public static function canView(): bool
+    {
+        $user = auth()->user();
+
+        return $user && ($user->can('reports.readonly_exec') || $user->can('settings.manage'));
+    }
+
     protected static ?string $heading = 'وضعیت ارسال پیام';
 
     protected static ?string $maxHeight = '280px';
