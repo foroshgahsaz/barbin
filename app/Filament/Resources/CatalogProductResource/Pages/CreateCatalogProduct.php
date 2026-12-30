@@ -20,9 +20,6 @@ class CreateCatalogProduct extends CreateRecord
             throw new \InvalidArgumentException('کد کالا نامعتبر است.');
         }
 
-        $upload = $this->form->getState()['new_upload'] ?? $data['new_upload'] ?? null;
-        $path = is_array($upload) ? ($upload[0] ?? null) : $upload;
-
         $record = static::getModel()::query()->create([
             'product_code' => $code,
             'description' => $data['description'] ?? null,
@@ -30,17 +27,18 @@ class CreateCatalogProduct extends CreateRecord
             'product_image_id' => null,
         ]);
 
-        if (filled($path)) {
-            try {
-                app(CatalogProductImageService::class)->attachFromStoredPath(
-                    $record,
-                    (string) $path,
-                    (int) auth()->id(),
-                );
-            } catch (\Throwable $e) {
-                Notification::make()->title('خطا در ذخیره تصویر: '.$e->getMessage())->danger()->send();
-            }
-        } else {
+        try {
+            $image = app(CatalogProductImageService::class)->attachFromUploadState(
+                $record,
+                $this->data['new_upload'] ?? null,
+                (int) auth()->id(),
+            );
+        } catch (\Throwable $e) {
+            Notification::make()->title('خطا در ذخیره تصویر: '.$e->getMessage())->danger()->send();
+            $image = null;
+        }
+
+        if ($image === null) {
             Notification::make()
                 ->title('بدون تصویر ذخیره شد — در صف «تصاویر محصولات» است')
                 ->info()

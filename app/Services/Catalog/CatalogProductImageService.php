@@ -10,6 +10,7 @@ use App\Support\MediaPath;
 use App\Support\ProductCode;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 class CatalogProductImageService
 {
@@ -48,6 +49,30 @@ class CatalogProductImageService
         }
 
         return $image;
+    }
+
+    public function attachFromUploadState(CatalogProduct $product, mixed $upload, int $ownerUserId): ?ProductImage
+    {
+        if (is_array($upload)) {
+            foreach ($upload as $item) {
+                $image = $this->attachFromUploadState($product, $item, $ownerUserId);
+                if ($image !== null) {
+                    return $image;
+                }
+            }
+
+            return null;
+        }
+
+        if ($upload instanceof TemporaryUploadedFile || $upload instanceof UploadedFile) {
+            return $this->attachUpload($product, $upload, $ownerUserId);
+        }
+
+        if (! is_string($upload) || blank($upload)) {
+            return null;
+        }
+
+        return $this->attachFromStoredPath($product, $upload, $ownerUserId);
     }
 
     public function attachFromStoredPath(CatalogProduct $product, string $relativePath, int $ownerUserId): ProductImage
