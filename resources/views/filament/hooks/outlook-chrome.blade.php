@@ -19,6 +19,12 @@
         </div>
 
         <div class="barbin-outlook-toolbar">
+            @if ($createAction)
+                <a href="{{ $createAction['url'] }}" class="barbin-outlook-toolbar__create" wire:navigate>
+                    {{ $createAction['label'] }}
+                </a>
+            @endif
+
             <div class="barbin-outlook-toolbar__actions">
                 @foreach ($quickActions as $action)
                     <a href="{{ $action['url'] }}" class="barbin-outlook-toolbar__link" wire:navigate>
@@ -26,12 +32,6 @@
                     </a>
                 @endforeach
             </div>
-
-            @if ($createAction)
-                <a href="{{ $createAction['url'] }}" class="barbin-outlook-toolbar__create" wire:navigate>
-                    {{ $createAction['label'] }}
-                </a>
-            @endif
         </div>
     </div>
 @endif

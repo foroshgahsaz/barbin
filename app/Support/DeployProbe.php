@@ -167,8 +167,8 @@ class DeployProbe
             'urls' => [
                 'peyda_css' => url('/css/peyda-font.css'),
                 'peyda_font' => url('/fonts/PeydaWebVF.woff2'),
-                'admin_css' => asset('css/barbin-filament-admin.css?v=20261230-outlook12'),
-                'outlook_shell_js' => asset('js/barbin-outlook-shell.js?v=20261230-outlook2'),
+                'admin_css' => asset('css/barbin-filament-admin.css?v=20261230-outlook13'),
+                'outlook_shell_js' => asset('js/barbin-outlook-shell.js?v=20261230-outlook3'),
                 'deploy_status' => url('/deploy-status'),
             ],
         ];
