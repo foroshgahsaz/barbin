@@ -255,7 +255,7 @@ class LinesRelationManager extends RelationManager
                                 );
                                 $this->dispatchBarbinZebraPrintJob($result, 'چاپ مجدد دسته‌ای');
                             } catch (\Throwable $e) {
-                                Notification::make()->title('خطا')->body($e->getMessage())->danger()->send();
+                                $this->notifyZebraJobFailure($e);
                             }
                         })
                         ->deselectRecordsAfterCompletion(),

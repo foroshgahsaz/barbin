@@ -137,6 +137,12 @@ class DeployProbe
                 'label' => 'ستون label_printed_at (ثبت چاپ Zebra)',
                 'ok' => \Illuminate\Support\Facades\Schema::hasColumn('carton_units', 'label_printed_at'),
             ],
+            [
+                'key' => 'fullscreen_alert_js',
+                'label' => 'پاپ‌آپ تمام‌صفحه خطا (barbin-fullscreen-alert.js)',
+                'ok' => is_file(public_path('js/barbin-fullscreen-alert.js'))
+                    && str_contains((string) file_get_contents(public_path('js/barbin-fullscreen-alert.js')), 'openBarbinFullscreenAlert'),
+            ],
         ];
     }
 
