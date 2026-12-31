@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources;
 
+use App\Filament\Support\BarbinBulkActions;
 use App\Filament\Resources\RoleResource\Pages;
 use App\Support\BarbinPermissions;
 use Filament\Forms;
@@ -70,9 +71,14 @@ class RoleResource extends Resource
                         'permissions' => $record->permissions->pluck('name')->all(),
                     ])),
                 Tables\Actions\DeleteAction::make()
-                    ->visible(fn (Role $record) => $record->name !== 'super_admin'),
+                    ->visible(fn (Role $record) => static::canDelete($record)),
             ])
-            ->bulkActions([]);
+            ->bulkActions(BarbinBulkActions::deleteSelected());
+    }
+
+    public static function canDelete($record): bool
+    {
+        return $record->name !== 'super_admin';
     }
 
     public static function getPages(): array

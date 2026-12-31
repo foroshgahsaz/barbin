@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources;
 
+use App\Filament\Support\BarbinBulkActions;
 use App\Filament\Resources\PdfAccessTokenResource\Pages;
 use App\Models\PdfAccessToken;
 use Filament\Resources\Resource;
@@ -46,7 +47,9 @@ class PdfAccessTokenResource extends Resource
                     ->visible(fn (PdfAccessToken $record) => $record->revoked_at === null)
                     ->requiresConfirmation()
                     ->action(fn (PdfAccessToken $record) => $record->update(['revoked_at' => now()])),
-            ]);
+                Tables\Actions\DeleteAction::make()->label('حذف'),
+            ])
+            ->bulkActions(BarbinBulkActions::deleteSelected());
     }
 
     public static function getPages(): array

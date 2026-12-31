@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\WarehouseInboundReceiptResource\RelationManagers;
 
+use App\Filament\Support\BarbinBulkActions;
 use App\Enums\CartonHalfRole;
 use App\Enums\WarehousePackingType;
 use App\Models\CatalogProduct;
@@ -139,7 +140,8 @@ class LinesRelationManager extends RelationManager
                     }),
                 Tables\Actions\EditAction::make(),
                 Tables\Actions\DeleteAction::make(),
-            ]);
+            ])
+            ->bulkActions(BarbinBulkActions::deleteSelected());
     }
 
     public function produceLineHalfLabels(int $lineId, string $roleValue): void

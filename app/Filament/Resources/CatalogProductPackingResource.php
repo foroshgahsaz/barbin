@@ -3,6 +3,7 @@
 namespace App\Filament\Resources;
 
 use App\Enums\WarehousePackingType;
+use App\Filament\Support\BarbinBulkActions;
 use App\Filament\Resources\CatalogProductPackingResource\Pages;
 use App\Models\CatalogProductPacking;
 use App\Services\Warehouse\ProductPackingResolver;
@@ -74,7 +75,9 @@ class CatalogProductPackingResource extends Resource
             ])
             ->actions([
                 Tables\Actions\EditAction::make(),
-            ]);
+                Tables\Actions\DeleteAction::make()->label('حذف'),
+            ])
+            ->bulkActions(BarbinBulkActions::deleteSelected());
     }
 
     public static function getPages(): array

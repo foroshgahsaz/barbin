@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources;
 
+use App\Filament\Support\BarbinBulkActions;
 use App\Filament\Resources\MessengerResource\Pages;
 use App\Models\Messenger;
 use App\Services\Logs\AdminErrorLogger;
@@ -122,11 +123,7 @@ class MessengerResource extends Resource
                     }),
                 Tables\Actions\DeleteAction::make()->label('حذف'),
             ])
-            ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make()->label('حذف انتخاب‌شده‌ها'),
-                ]),
-            ]);
+            ->bulkActions(BarbinBulkActions::deleteSelected());
     }
 
     public static function getPages(): array
