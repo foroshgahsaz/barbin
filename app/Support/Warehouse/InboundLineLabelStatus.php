@@ -68,6 +68,13 @@ final class InboundLineLabelStatus
         return compact('expected', 'actual', 'printed');
     }
 
+    public static function hasUnprintedLabels(WarehouseInboundLine $line): bool
+    {
+        $totals = self::totals($line);
+
+        return $totals['expected'] > 0 && $totals['printed'] < $totals['expected'];
+    }
+
     public static function summaryFa(WarehouseInboundLine $line): string
     {
         $halves = self::halvesFor($line);

@@ -31,26 +31,10 @@
 
             <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
                 @if ($status['complete'])
-                    <x-filament::button
-                        type="button"
-                        color="primary"
-                        size="sm"
-                        icon="heroicon-o-printer"
-                        class="barbin-inbound-label-btn shrink-0 shadow-sm"
-                        wire:click="zebraPrintLineHalfLabels({{ $record->id }}, '{{ $status['role'] }}')"
-                        wire:loading.attr="disabled"
-                        wire:target="zebraPrintLineHalfLabels"
-                    >
-                        @if (($status['printed'] ?? 0) > 0 && ! ($status['print_complete'] ?? false))
-                            ادامه چاپ
-                        @else
-                            چاپ Zebra
-                        @endif
-                    </x-filament::button>
-                    @if (($status['printed'] ?? 0) > 0)
+                    @if ($status['print_complete'] ?? false)
                         <x-filament::button
                             type="button"
-                            color="gray"
+                            color="primary"
                             size="sm"
                             icon="heroicon-o-arrow-path"
                             class="barbin-inbound-label-btn shrink-0 shadow-sm"
@@ -60,6 +44,37 @@
                         >
                             چاپ مجدد
                         </x-filament::button>
+                    @else
+                        <x-filament::button
+                            type="button"
+                            color="primary"
+                            size="sm"
+                            icon="heroicon-o-printer"
+                            class="barbin-inbound-label-btn shrink-0 shadow-sm"
+                            wire:click="zebraPrintLineHalfLabels({{ $record->id }}, '{{ $status['role'] }}')"
+                            wire:loading.attr="disabled"
+                            wire:target="zebraPrintLineHalfLabels"
+                        >
+                            @if (($status['printed'] ?? 0) > 0)
+                                ادامه چاپ
+                            @else
+                                چاپ Zebra
+                            @endif
+                        </x-filament::button>
+                        @if (($status['printed'] ?? 0) > 0)
+                            <x-filament::button
+                                type="button"
+                                color="gray"
+                                size="sm"
+                                icon="heroicon-o-arrow-path"
+                                class="barbin-inbound-label-btn shrink-0 shadow-sm"
+                                wire:click="zebraPrintLineHalfLabels({{ $record->id }}, '{{ $status['role'] }}', true)"
+                                wire:loading.attr="disabled"
+                                wire:target="zebraPrintLineHalfLabels"
+                            >
+                                چاپ مجدد
+                            </x-filament::button>
+                        @endif
                     @endif
                     <x-filament::button
                         type="button"
