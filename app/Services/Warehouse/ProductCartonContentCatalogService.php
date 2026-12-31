@@ -10,6 +10,7 @@ use App\Models\CatalogProductPacking;
 use App\Models\FinanceInventoryImport;
 use App\Models\InventorySnapshot;
 use App\Support\Warehouse\MotherCartonFilter;
+use App\Support\Warehouse\PackingHalfRoles;
 use Illuminate\Support\Collection;
 
 class ProductCartonContentCatalogService
@@ -101,10 +102,8 @@ class ProductCartonContentCatalogService
     public function halfRolesForCode(string $productCode): array
     {
         $packing = CatalogProductPacking::query()->where('product_code', $productCode)->first();
-        if ($packing?->packing_type === WarehousePackingType::TwoCarton) {
-            return [CartonHalfRole::Small, CartonHalfRole::Large];
-        }
+        $type = $packing?->packing_type ?? WarehousePackingType::Single;
 
-        return [CartonHalfRole::Single];
+        return PackingHalfRoles::forPackingType($type);
     }
 }

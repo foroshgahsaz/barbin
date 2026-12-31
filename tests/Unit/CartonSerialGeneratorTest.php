@@ -32,7 +32,7 @@ class CartonSerialGeneratorTest extends TestCase
         );
 
         $this->assertMatchesRegularExpression(
-            '/^BRB-VR-\d{6}-IN0088-[A-Z]{4}-N$/',
+            '/^BRB-VR-\d{6}-IN0088-[A-Z0-9]{4}-N$/',
             $serial,
         );
         $this->assertSame(

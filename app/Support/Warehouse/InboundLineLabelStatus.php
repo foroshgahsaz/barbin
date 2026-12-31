@@ -5,6 +5,7 @@ namespace App\Support\Warehouse;
 use App\Enums\CartonHalfRole;
 use App\Enums\WarehousePackingType;
 use App\Models\WarehouseInboundLine;
+use App\Support\Warehouse\PackingHalfRoles;
 use App\Services\Warehouse\ProductPackingResolver;
 
 final class InboundLineLabelStatus
@@ -50,11 +51,9 @@ final class InboundLineLabelStatus
     public static function halvesFor(WarehouseInboundLine $line): array
     {
         $halves = [];
-        foreach ([CartonHalfRole::Small, CartonHalfRole::Large, CartonHalfRole::Single] as $role) {
-            $status = self::for($line, $role);
-            if ($status['applicable']) {
-                $halves[] = $status;
-            }
+        $packing = app(ProductPackingResolver::class)->forProductCode($line->product_code);
+        foreach (PackingHalfRoles::forPackingType($packing->packing_type) as $role) {
+            $halves[] = self::for($line, $role);
         }
 
         return $halves;
@@ -62,13 +61,10 @@ final class InboundLineLabelStatus
 
     private static function expectedForRole(WarehousePackingType $packingType, CartonHalfRole $role, int $quantity): int
     {
-        if ($packingType === WarehousePackingType::Single) {
-            return $role === CartonHalfRole::Single ? $quantity : 0;
+        if (! in_array($role, PackingHalfRoles::forPackingType($packingType), true)) {
+            return 0;
         }
 
-        return match ($role) {
-            CartonHalfRole::Small, CartonHalfRole::Large => $quantity,
-            CartonHalfRole::Single => 0,
-        };
+        return $quantity;
     }
 }

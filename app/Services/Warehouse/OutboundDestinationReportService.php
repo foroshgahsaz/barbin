@@ -171,12 +171,26 @@ class OutboundDestinationReportService
                 'single' => $productUnits->where('half_role', CartonHalfRole::Single)->count(),
                 'small' => $productUnits->where('half_role', CartonHalfRole::Small)->count(),
                 'large' => $productUnits->where('half_role', CartonHalfRole::Large)->count(),
+                'part1' => $productUnits->where('half_role', CartonHalfRole::Part1)->count(),
+                'part2' => $productUnits->where('half_role', CartonHalfRole::Part2)->count(),
+                'part3' => $productUnits->where('half_role', CartonHalfRole::Part3)->count(),
             ];
             $type = $packing[$code] ?? null;
-            $isTwo = $type === WarehousePackingType::TwoCarton
-                || ($type === null && ($roles['small'] + $roles['large']) > 0 && $roles['single'] === 0);
+            $isThree = $type === WarehousePackingType::ThreeCarton
+                || ($type === null && ($roles['part1'] + $roles['part2'] + $roles['part3']) > 0);
+            $isTwo = ! $isThree && (
+                $type === WarehousePackingType::TwoCarton
+                || ($type === null && ($roles['small'] + $roles['large']) > 0 && $roles['single'] === 0)
+            );
 
-            if ($isTwo) {
+            if ($isThree) {
+                $productSets = min($roles['part1'], $roles['part2'], $roles['part3']);
+                $pairGap = max(
+                    abs($roles['part1'] - $roles['part2']),
+                    abs($roles['part2'] - $roles['part3']),
+                    abs($roles['part1'] - $roles['part3']),
+                );
+            } elseif ($isTwo) {
                 $productSets = min($roles['small'], $roles['large']);
                 $pairGap = abs($roles['small'] - $roles['large']);
             } else {
