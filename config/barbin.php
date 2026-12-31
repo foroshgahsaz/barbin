@@ -86,5 +86,9 @@ return [
         'barcode_height_dots' => (int) env('BARBIN_ZPL_BARCODE_HEIGHT', 150),
         'qr_mag' => (int) env('BARBIN_ZPL_QR_MAG', 7),
         'print_quantity_one' => filter_var(env('BARBIN_ZPL_PQ1', '1'), FILTER_VALIDATE_BOOL),
+        'margin_top_mm' => (float) env('BARBIN_ZPL_MARGIN_TOP_MM', 0),
+        'margin_bottom_mm' => (float) env('BARBIN_ZPL_MARGIN_BOTTOM_MM', 0),
+        'margin_left_mm' => (float) env('BARBIN_ZPL_MARGIN_LEFT_MM', 0),
+        'margin_right_mm' => (float) env('BARBIN_ZPL_MARGIN_RIGHT_MM', 0),
     ],
 ];

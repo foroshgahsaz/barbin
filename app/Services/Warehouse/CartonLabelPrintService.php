@@ -39,6 +39,7 @@ class CartonLabelPrintService
         FinanceInventoryImport $import,
         User $user,
         CartonHalfRole $halfRole,
+        bool $unprintedOnly = true,
     ): array {
         $warehouse = Warehouse::central() ?? throw new \RuntimeException('انبار مرکزی تعریف نشده است.');
 
@@ -73,12 +74,12 @@ class CartonLabelPrintService
             );
 
             $inboundLine = $inboundLine->fresh();
-            $labels = array_merge($labels, $this->labelsForInboundLineRole($inboundLine, $user, $halfRole, $import));
-            $unitIds = array_merge($unitIds, $this->unitsForLineRole($inboundLine, $halfRole)->pluck('id')->all());
+            $labels = array_merge($labels, $this->labelsForInboundLineRole($inboundLine, $user, $halfRole, $import, $unprintedOnly));
+            $unitIds = array_merge($unitIds, $this->unitsForLineRole($inboundLine, $halfRole, $unprintedOnly)->pluck('id')->all());
         }
 
         if ($labels === []) {
-            throw new \InvalidArgumentException('برچسبی برای چاپ نیست (نوع نیمه یا تعداد را بررسی کنید).');
+            throw new \InvalidArgumentException($this->emptyZplJobMessage($unprintedOnly));
         }
 
         return $this->issueZplJob($labels, $unitIds, $user);
@@ -92,6 +93,7 @@ class CartonLabelPrintService
         User $user,
         CartonHalfRole $halfRole,
         bool $ensureSerials = true,
+        bool $unprintedOnly = true,
     ): array {
         $line->load('receipt');
         $packing = $this->packingResolver->forProductCode($line->product_code);
@@ -112,8 +114,12 @@ class CartonLabelPrintService
             );
         }
 
-        $labels = $this->labelsFromExistingUnits($line, $halfRole);
-        $unitIds = $this->unitsForLineRole($line, $halfRole)->pluck('id')->all();
+        $labels = $this->labelsFromExistingUnits($line, $halfRole, $unprintedOnly);
+        $unitIds = $this->unitsForLineRole($line, $halfRole, $unprintedOnly)->pluck('id')->all();
+
+        if ($labels === []) {
+            throw new \InvalidArgumentException($this->emptyZplJobMessage($unprintedOnly));
+        }
 
         return $this->issueZplJob($labels, $unitIds, $user);
     }
@@ -121,7 +127,11 @@ class CartonLabelPrintService
     /**
      * @return array{token: string, count: int}
      */
-    public function prepareZplJobForInboundLineCombined(WarehouseInboundLine $line, User $user): array
+    public function prepareZplJobForInboundLineCombined(
+        WarehouseInboundLine $line,
+        User $user,
+        bool $unprintedOnly = true,
+    ): array
     {
         $line->load('receipt');
         $labels = [];
@@ -134,15 +144,22 @@ class CartonLabelPrintService
                 );
             }
             $role = CartonHalfRole::from($half['role']);
-            $labels = array_merge($labels, $this->labelsFromExistingUnits($line, $role));
-            $unitIds = array_merge($unitIds, $this->unitsForLineRole($line, $role)->pluck('id')->all());
+            $labels = array_merge($labels, $this->labelsFromExistingUnits($line, $role, $unprintedOnly));
+            $unitIds = array_merge($unitIds, $this->unitsForLineRole($line, $role, $unprintedOnly)->pluck('id')->all());
         }
 
         if ($labels === []) {
-            throw new \InvalidArgumentException('برچسبی برای این ردیف تعریف نشده است.');
+            throw new \InvalidArgumentException($this->emptyZplJobMessage($unprintedOnly));
         }
 
         return $this->issueZplJob($labels, $unitIds, $user);
+    }
+
+    private function emptyZplJobMessage(bool $unprintedOnly): string
+    {
+        return $unprintedOnly
+            ? 'برچسب چاپ‌نشده‌ای نیست (همه ثبت شده‌اند). برای تکرار چاپ از «چاپ مجدد همه» استفاده کنید.'
+            : 'برچسبی برای چاپ نیست.';
     }
 
     /**
@@ -399,6 +416,7 @@ class CartonLabelPrintService
         User $user,
         CartonHalfRole $halfRole,
         ?FinanceInventoryImport $import = null,
+        bool $unprintedOnly = true,
     ): array {
         if ($this->countForRole($this->packingResolver->forProductCode($line->product_code), $halfRole, (int) $line->quantity) === 0) {
             return [];
@@ -411,19 +429,23 @@ class CartonLabelPrintService
         $packing = $this->packingResolver->forProductCode($line->product_code);
         $receivedAtLabel = JalaliDate::format($line->receipt->received_at ?? now(), 'Y/m/d H:i');
 
-        return $this->labelsFromExistingUnits($line, $halfRole);
+        return $this->labelsFromExistingUnits($line, $halfRole, $unprintedOnly);
     }
 
     /**
      * @return list<array{serial: string, product_code: string, description: ?string, half_role: CartonHalfRole, small_pieces: ?int, large_pieces: ?int, warehouse_name: string, receipt_number: ?string, received_at: string}>
      */
-    private function labelsFromExistingUnits(WarehouseInboundLine $line, CartonHalfRole $halfRole): array
+    private function labelsFromExistingUnits(
+        WarehouseInboundLine $line,
+        CartonHalfRole $halfRole,
+        bool $unprintedOnly = true,
+    ): array
     {
         $line->load('receipt.warehouse');
         $packing = $this->packingResolver->forProductCode($line->product_code);
         $receivedAtLabel = JalaliDate::format($line->receipt->received_at ?? now(), 'Y/m/d H:i');
 
-        return $this->unitsForLineRole($line, $halfRole)
+        return $this->unitsForLineRole($line, $halfRole, $unprintedOnly)
             ->map(fn (CartonUnit $unit) => $this->labelPayload($unit, $packing, $line->receipt->receipt_number, $receivedAtLabel))
             ->all();
     }
@@ -527,11 +549,15 @@ class CartonLabelPrintService
     /**
      * @return Collection<int, CartonUnit>
      */
-    private function unitsForLineRole(WarehouseInboundLine $line, CartonHalfRole $halfRole): Collection
-    {
+    private function unitsForLineRole(
+        WarehouseInboundLine $line,
+        CartonHalfRole $halfRole,
+        bool $unprintedOnly = false,
+    ): Collection {
         return CartonUnit::query()
             ->where('warehouse_inbound_line_id', $line->id)
             ->where('half_role', $halfRole)
+            ->when($unprintedOnly, fn ($query) => $query->whereNull('label_printed_at'))
             ->orderBy('id')
             ->get();
     }
@@ -565,7 +591,12 @@ class CartonLabelPrintService
 
         $this->contentDefinitions->requireDefined($productCode, $halfRole);
 
-        $serial = $this->serialGenerator->generate($warehouse, $halfRole);
+        $serial = $this->serialGenerator->generate(
+            $warehouse,
+            $halfRole,
+            $receipt->receipt_number,
+            $receipt->received_at ?? now(),
+        );
         $unit = CartonUnit::query()->create([
             'serial' => $serial,
             'product_code' => $productCode,
