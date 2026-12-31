@@ -76,6 +76,35 @@ class BarcodeLabelSettingsPage extends Page implements HasForms
                         ->required(),
                 ])
                 ->columns(3),
+            Forms\Components\Section::make('حاشیه لیبل (mm)')
+                ->description('فاصله محتوا از لبه برچسب روی Zebra — روی موقعیت بارکد، متن و QR اعمال می‌شود.')
+                ->schema([
+                    Forms\Components\TextInput::make('zpl.margin_top_mm')
+                        ->label('از بالا')
+                        ->numeric()
+                        ->minValue(0)
+                        ->maxValue(25)
+                        ->required(),
+                    Forms\Components\TextInput::make('zpl.margin_bottom_mm')
+                        ->label('از پایین')
+                        ->numeric()
+                        ->minValue(0)
+                        ->maxValue(25)
+                        ->required(),
+                    Forms\Components\TextInput::make('zpl.margin_left_mm')
+                        ->label('از چپ')
+                        ->numeric()
+                        ->minValue(0)
+                        ->maxValue(25)
+                        ->required(),
+                    Forms\Components\TextInput::make('zpl.margin_right_mm')
+                        ->label('از راست')
+                        ->numeric()
+                        ->minValue(0)
+                        ->maxValue(25)
+                        ->required(),
+                ])
+                ->columns(4),
             Forms\Components\Section::make('متن ثابت روی لیبل')
                 ->schema([
                     Forms\Components\TextInput::make('zpl.quality_line')

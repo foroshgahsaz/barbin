@@ -107,6 +107,10 @@ class BarcodeLabelSettingsService
             'persian_font_path' => (string) config('barbin.zpl.persian_font_path', ''),
             'description_font_size' => (int) config('barbin.zpl.description_font_size', 32),
             'warranty_font_size' => (int) config('barbin.zpl.warranty_font_size', 28),
+            'margin_top_mm' => (float) config('barbin.zpl.margin_top_mm', 0),
+            'margin_bottom_mm' => (float) config('barbin.zpl.margin_bottom_mm', 0),
+            'margin_left_mm' => (float) config('barbin.zpl.margin_left_mm', 0),
+            'margin_right_mm' => (float) config('barbin.zpl.margin_right_mm', 0),
         ];
     }
 
@@ -132,6 +136,9 @@ class BarcodeLabelSettingsService
         $zpl['persian_font_path'] = mb_substr(trim((string) ($zpl['persian_font_path'] ?? '')), 0, 512);
         $zpl['description_font_size'] = max(18, min(48, (int) ($zpl['description_font_size'] ?? 32)));
         $zpl['warranty_font_size'] = max(16, min(40, (int) ($zpl['warranty_font_size'] ?? 28)));
+        foreach (['margin_top_mm', 'margin_bottom_mm', 'margin_left_mm', 'margin_right_mm'] as $marginKey) {
+            $zpl[$marginKey] = max(0, min(25, (float) ($zpl[$marginKey] ?? 0)));
+        }
 
         return $zpl;
     }

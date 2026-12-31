@@ -222,7 +222,13 @@ class CartonContentInspectionService
             'occurred_at' => now(),
         ]);
 
-        $serial = $this->serialGenerator->generate($targetWarehouse, $unit->half_role);
+        $unit->loadMissing('inboundReceipt');
+        $serial = $this->serialGenerator->generate(
+            $targetWarehouse,
+            $unit->half_role,
+            $unit->inboundReceipt?->receipt_number ?? ('OPEN-'.$unit->warehouse_inbound_receipt_id),
+            $unit->received_at ?? now(),
+        );
 
         $replacement = CartonUnit::query()->create([
             'serial' => $serial,

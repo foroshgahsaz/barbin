@@ -39,7 +39,7 @@ class CartonLabelZplGenerator
     public function samplePayload(): array
     {
         return [
-            'serial' => 'N5-PCS-261212-VR-BRB',
+            'serial' => 'BRB-VR-041028-IN0088-JLIL-N',
             'product_code' => '080302606526',
             'description' => 'پارس اوپال 28 پارچه 6 نفره طرح پرهام کد 526',
             'half_role' => CartonHalfRole::Single,
@@ -81,13 +81,21 @@ class CartonLabelZplGenerator
         $dim = $this->dimensions();
         $w = $dim['width_dots'];
         $h = $dim['height_dots'];
+        $dpi = $dim['dpi'];
+
+        $ml = $this->mmToDots(max(0, LabelPrintConfig::float('margin_left_mm', 0)), $dpi);
+        $mr = $this->mmToDots(max(0, LabelPrintConfig::float('margin_right_mm', 0)), $dpi);
+        $mt = $this->mmToDots(max(0, LabelPrintConfig::float('margin_top_mm', 0)), $dpi);
+        $mb = $this->mmToDots(max(0, LabelPrintConfig::float('margin_bottom_mm', 0)), $dpi);
+        $innerW = max(40, $w - $ml - $mr);
+        $innerH = max(40, $h - $mt - $mb);
 
         $serial = $this->zplField((string) $label['serial']);
         $qualityLine = $this->zplField(LabelPrintConfig::string('quality_line', 'H.T - GRADE A'));
         $rawWarranty = LabelPrintConfig::string('warranty_line_fa', 'برای فعال سازی خدمات پس از فروش رمزینه را اسکن کنید');
 
         $darkness = LabelPrintConfig::int('darkness', 0);
-        $heightScale = max(0.75, min(1.25, $h / self::DESIGN_HEIGHT_DOTS));
+        $heightScale = max(0.75, min(1.25, $innerH / self::DESIGN_HEIGHT_DOTS));
         $barcodeHeight = max(50, (int) round(max(60, LabelPrintConfig::int('barcode_height_dots', 150)) * $heightScale));
         $barModule = max(1, min(10, LabelPrintConfig::int('barcode_module', 3)));
         $qrMag = max(1, min(10, LabelPrintConfig::int('qr_mag', 7)));
@@ -95,12 +103,12 @@ class CartonLabelZplGenerator
         $descriptionFont = max(18, min(48, LabelPrintConfig::int('description_font_size', 32)));
         $warrantyFont = max(16, min(40, LabelPrintConfig::int('warranty_font_size', 28)));
 
-        $yBarcode = $this->scaleY(15, $h);
-        $ySerial = $this->scaleY(173, $h);
-        $yDescription = $this->scaleY(212, $h);
-        $yQr = $this->scaleY(270, $h);
-        $yQuality = $this->scaleY(295, $h);
-        $yWarranty = $this->scaleY(370, $h);
+        $yBarcode = $mt + $this->scaleY(15, $innerH);
+        $ySerial = $mt + $this->scaleY(173, $innerH);
+        $yDescription = $mt + $this->scaleY(212, $innerH);
+        $yQr = $mt + $this->scaleY(270, $innerH);
+        $yQuality = $mt + $this->scaleY(295, $innerH);
+        $yWarranty = $mt + $this->scaleY(370, $innerH);
 
         $zpl = "^XA\n";
         $zpl .= "^PW{$w}\n";
@@ -111,8 +119,9 @@ class CartonLabelZplGenerator
             $zpl .= '^MD'.max(0, min(30, $darkness))."\n";
         }
 
-        $zpl .= "^FO33,{$yBarcode}^BY{$barModule},2,{$barcodeHeight}^BCN,{$barcodeHeight},N,N,N,A^FD{$serial}^FS\n";
-        $zpl .= "^FO0,{$ySerial}^A0N,34,34^FB{$w},1,0,C^FD{$serial}\\&^FS\n";
+        $xBarcode = $ml + 33;
+        $zpl .= "^FO{$xBarcode},{$yBarcode}^BY{$barModule},2,{$barcodeHeight}^BCN,{$barcodeHeight},N,N,N,A^FD{$serial}^FS\n";
+        $zpl .= "^FO{$ml},{$ySerial}^A0N,34,34^FB{$innerW},1,0,C^FD{$serial}\\&^FS\n";
 
         $cartonMark = $this->cartonMark($label, $fields);
         $rawDescription = '';
@@ -125,17 +134,17 @@ class CartonLabelZplGenerator
         if ($rawDescription !== '') {
             $descRaster = $this->persianRaster->raster($rawDescription, 760, $descriptionFont, 'C', 2, 95, true);
             if ($descRaster !== null) {
-                $zpl .= $this->persianRaster->fieldCommand(20, $yDescription, $descRaster);
+                $zpl .= $this->persianRaster->fieldCommand($ml + 20, $yDescription, $descRaster);
             }
         }
 
         $zpl .= "^BY2,2,10\n";
-        $zpl .= "^FO27,{$yQr}^BQN,2,{$qrMag}^FDMA,{$serial}^FS\n";
-        $zpl .= "^FO220,{$yQuality}^A0N,45,45^FD{$qualityLine}^FS\n";
+        $zpl .= "^FO".($ml + 27).",{$yQr}^BQN,2,{$qrMag}^FDMA,{$serial}^FS\n";
+        $zpl .= "^FO".($ml + 220).",{$yQuality}^A0N,45,45^FD{$qualityLine}^FS\n";
 
         $warrantyRaster = $this->persianRaster->raster($rawWarranty, 560, $warrantyFont, 'R', 2, 70, true);
         if ($warrantyRaster !== null) {
-            $zpl .= $this->persianRaster->fieldCommand(216, $yWarranty, $warrantyRaster);
+            $zpl .= $this->persianRaster->fieldCommand($ml + 216, $yWarranty, $warrantyRaster);
         }
 
         if ($usePq) {

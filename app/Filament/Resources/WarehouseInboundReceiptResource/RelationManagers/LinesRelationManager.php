@@ -107,11 +107,20 @@ class LinesRelationManager extends RelationManager
                     ->visible(fn (WarehouseInboundLine $record): bool => InboundLineLabelStatus::allSerialsComplete($record))
                     ->action(fn (WarehouseInboundLine $record) => $this->downloadAllLineLabels($record->id)),
                 Tables\Actions\Action::make('zebra_print_all_barcode')
-                    ->label('چاپ Zebra (همه)')
+                    ->label('ادامه چاپ Zebra')
                     ->icon('heroicon-o-printer')
                     ->color('primary')
                     ->visible(fn (WarehouseInboundLine $record): bool => InboundLineLabelStatus::allSerialsComplete($record))
                     ->action(fn (WarehouseInboundLine $record) => $this->zebraPrintAllLineLabels($record->id)),
+                Tables\Actions\Action::make('zebra_reprint_all_barcode')
+                    ->label('چاپ مجدد همه')
+                    ->icon('heroicon-o-arrow-path')
+                    ->color('gray')
+                    ->requiresConfirmation()
+                    ->modalHeading('چاپ مجدد همه برچسب‌ها')
+                    ->modalDescription('همه سریال‌های این ردیف دوباره به پرینتر ارسال می‌شوند (حتی اگر قبلاً چاپ شده باشند).')
+                    ->visible(fn (WarehouseInboundLine $record): bool => InboundLineLabelStatus::allSerialsComplete($record))
+                    ->action(fn (WarehouseInboundLine $record) => $this->zebraPrintAllLineLabels($record->id, reprintAll: true)),
                 Tables\Actions\Action::make('generate_serials')
                     ->label('فقط سریال (بدون PDF)')
                     ->icon('heroicon-o-cube')
@@ -210,7 +219,7 @@ class LinesRelationManager extends RelationManager
         }
     }
 
-    public function zebraPrintLineHalfLabels(int $lineId, string $roleValue): void
+    public function zebraPrintLineHalfLabels(int $lineId, string $roleValue, bool $reprintAll = false): void
     {
         $line = $this->resolveOwnerLine($lineId);
         $role = CartonHalfRole::from($roleValue);
@@ -225,14 +234,16 @@ class LinesRelationManager extends RelationManager
                 auth()->user(),
                 $role,
                 ensureSerials: ! $complete,
+                unprintedOnly: ! $reprintAll,
             );
-            $this->dispatchZebraPrintJob($result, 'ارسال به Zebra');
+            $title = $reprintAll ? 'چاپ مجدد Zebra' : 'ادامه چاپ Zebra';
+            $this->dispatchZebraPrintJob($result, $title);
         } catch (\Throwable $e) {
             Notification::make()->title('خطا')->body($e->getMessage())->danger()->send();
         }
     }
 
-    public function zebraPrintAllLineLabels(int $lineId): void
+    public function zebraPrintAllLineLabels(int $lineId, bool $reprintAll = false): void
     {
         $line = $this->resolveOwnerLine($lineId);
 
@@ -240,8 +251,10 @@ class LinesRelationManager extends RelationManager
             $result = app(CartonLabelPrintService::class)->prepareZplJobForInboundLineCombined(
                 $line,
                 auth()->user(),
+                unprintedOnly: ! $reprintAll,
             );
-            $this->dispatchZebraPrintJob($result, 'چاپ همه روی Zebra');
+            $title = $reprintAll ? 'چاپ مجدد همه' : 'ادامه چاپ Zebra';
+            $this->dispatchZebraPrintJob($result, $title);
         } catch (\Throwable $e) {
             Notification::make()->title('خطا')->body($e->getMessage())->danger()->send();
         }
