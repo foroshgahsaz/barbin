@@ -6,7 +6,7 @@ use App\Models\Warehouse;
 use App\Services\Warehouse\OutboundDestinationReportService;
 use App\Support\JalaliDate;
 use Filament\Actions\Action;
-use Filament\Forms\Components\DatePicker;
+use App\Filament\Forms\Components\ShamsiDatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Concerns\InteractsWithForms;
@@ -72,15 +72,13 @@ class WarehouseOutboundDestinationsPage extends Page implements HasForms
     {
         return $form
             ->schema([
-                DatePicker::make('from')
+                ShamsiDatePicker::make('from')
                     ->label('از تاریخ')
-                    ->native(false)
                     ->required()
                     ->live()
                     ->afterStateUpdated(fn () => $this->runReport()),
-                DatePicker::make('to')
+                ShamsiDatePicker::make('to')
                     ->label('تا تاریخ')
-                    ->native(false)
                     ->required()
                     ->live()
                     ->afterStateUpdated(fn () => $this->runReport()),
@@ -171,7 +169,7 @@ class WarehouseOutboundDestinationsPage extends Page implements HasForms
                 fputcsv($out, ['مقصد', $this->detail['destination']]);
                 fputcsv($out, ['بازه', $this->rangeLabel()]);
                 fputcsv($out, []);
-                fputcsv($out, ['شماره حواله', 'انبار', 'وضعیت', 'کارتن', 'ست', 'ارزش خرید']);
+                fputcsv($out, ['شماره حواله', 'انبار', 'وضعیت', 'کارتن', 'ست', 'ارزش خرید', 'آخرین خروج']);
                 foreach ($this->detail['receipts'] as $receipt) {
                     fputcsv($out, [
                         $receipt['receipt_number'],
@@ -180,6 +178,7 @@ class WarehouseOutboundDestinationsPage extends Page implements HasForms
                         $receipt['cartons'],
                         $receipt['sets'],
                         $receipt['purchase_value'],
+                        JalaliDate::format($receipt['shipped_at'] ?? null, 'Y/m/d H:i'),
                     ]);
                 }
                 fputcsv($out, []);
@@ -205,7 +204,7 @@ class WarehouseOutboundDestinationsPage extends Page implements HasForms
                         $row['sets'],
                         $row['purchase_value'],
                         $row['unpriced_sets'],
-                        $row['last_shipped_at'],
+                        JalaliDate::format($row['last_shipped_at'] ?? null, 'Y/m/d H:i'),
                     ]);
                 }
             }

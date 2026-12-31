@@ -39,7 +39,7 @@
                         <div class="flex flex-wrap gap-2 items-center mb-2 text-xs text-gray-500">
                             <x-filament::badge color="danger">{{ strtoupper($row->level) }}</x-filament::badge>
                             <span>{{ $row->source }}</span>
-                            <span>{{ $row->created_at?->format('Y-m-d H:i:s') }}</span>
+                            <span>{{ \App\Support\JalaliDate::format($row->created_at, 'Y/m/d H:i:s') }}</span>
                             @if($row->user)
                                 <span>{{ $row->user->name ?? $row->user->email }}</span>
                             @endif

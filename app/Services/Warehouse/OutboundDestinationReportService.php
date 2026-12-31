@@ -9,6 +9,7 @@ use App\Models\CartonUnit;
 use App\Models\CatalogProduct;
 use App\Models\CatalogProductPacking;
 use App\Models\InventorySnapshot;
+use App\Support\JalaliDate;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -62,7 +63,9 @@ class OutboundDestinationReportService
         return [
             'from' => Carbon::parse($from)->toDateString(),
             'to' => Carbon::parse($to)->toDateString(),
-            'snapshot_label' => $snapshot?->recorded_at?->toDateTimeString(),
+            'snapshot_label' => $snapshot?->recorded_at !== null
+                ? JalaliDate::format($snapshot->recorded_at, 'Y/m/d H:i')
+                : null,
             'totals' => [
                 'destinations' => count($destinations),
                 'receipts' => (int) collect($destinations)->sum('receipts'),
@@ -111,7 +114,7 @@ class OutboundDestinationReportService
                 'id' => $receipt?->id,
                 'receipt_number' => $receipt?->receipt_number ?? '—',
                 'warehouse' => $receipt?->warehouse?->name ?? '—',
-                'status' => $receipt?->status?->value ?? '—',
+                'status' => $receipt?->status?->labelFa() ?? '—',
                 'shipped_at' => $receiptUnits->max('shipped_at'),
                 'cartons' => $agg['cartons'],
                 'sets' => $agg['sets'],

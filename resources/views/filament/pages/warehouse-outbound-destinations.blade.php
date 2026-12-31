@@ -15,6 +15,11 @@
                 ارزش ریالی = قیمت خرید آخرین موجودی تأییدشده × تعداد ست.
                 برای کالای دوکارتنه، ست کامل یعنی یک نیمه کوچک و یک نیمه بزرگ.
             </p>
+            @if (! empty($report['snapshot_label'] ?? null))
+                <p class="mt-2 text-xs text-gray-500">
+                    منبع قیمت خرید: آخرین snapshot تأییدشده — {{ $report['snapshot_label'] }}
+                </p>
+            @endif
         </div>
 
         @php
@@ -96,7 +101,7 @@
                                 <td class="p-3 tabular-nums">{{ number_format($receipt['cartons']) }}</td>
                                 <td class="p-3 tabular-nums">{{ number_format($receipt['sets']) }}</td>
                                 <td class="p-3 tabular-nums">{{ number_format($receipt['purchase_value']) }}</td>
-                                <td class="p-3">{{ \App\Support\JalaliDate::format($receipt['shipped_at']) }}</td>
+                                <td class="p-3">{{ \App\Support\JalaliDate::format($receipt['shipped_at'], 'Y/m/d H:i') }}</td>
                             </tr>
                         @empty
                             <tr><td class="p-4 text-gray-500" colspan="7">در این بازه خروجی برای این مقصد نیست.</td></tr>
@@ -155,7 +160,7 @@
                                 <td class="p-3 tabular-nums">{{ number_format($row['cartons']) }}</td>
                                 <td class="p-3 tabular-nums">{{ number_format($row['sets']) }}</td>
                                 <td class="p-3 tabular-nums">{{ number_format($row['purchase_value']) }}</td>
-                                <td class="p-3">{{ \App\Support\JalaliDate::format($row['last_shipped_at']) }}</td>
+                                <td class="p-3">{{ \App\Support\JalaliDate::format($row['last_shipped_at'], 'Y/m/d H:i') }}</td>
                                 <td class="p-3">
                                     <x-filament::button type="button" size="sm" wire:click="openDestination({{ \Illuminate\Support\Js::from($row['key']) }})">
                                         جزئیات
