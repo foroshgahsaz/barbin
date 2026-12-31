@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources;
 
+use App\Filament\Support\BarbinBulkActions;
 use App\Filament\Resources\AuditLogResource\Pages;
 use App\Models\AuditLog;
 use Filament\Resources\Resource;
@@ -28,6 +29,11 @@ class AuditLogResource extends Resource
         return false;
     }
 
+    public static function canDelete($record): bool
+    {
+        return auth()->user()?->can('settings.manage') ?? false;
+    }
+
     public static function table(Table $table): Table
     {
         return $table
@@ -37,7 +43,8 @@ class AuditLogResource extends Resource
                 Tables\Columns\TextColumn::make('auditable_type')->label('نوع'),
                 Tables\Columns\TextColumn::make('created_at')->shamsiDateTime()->label('زمان'),
             ])
-            ->defaultSort('created_at', 'desc');
+            ->defaultSort('created_at', 'desc')
+            ->bulkActions(BarbinBulkActions::deleteSelected());
     }
 
     public static function getPages(): array

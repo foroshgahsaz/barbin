@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources;
 
+use App\Filament\Support\BarbinBulkActions;
 use App\Filament\Resources\SalesFileResource\Pages;
 use App\Jobs\SendCustomerSmsJob;
 use App\Models\Customer;
@@ -257,17 +258,12 @@ class SalesFileResource extends Resource
                     ->action(fn (SalesFile $record) => app(SalesFileDeletionService::class)->delete($record))
                     ->successNotificationTitle('فایل فروش حذف شد'),
             ])
-            ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make()
-                        ->action(function (\Illuminate\Database\Eloquent\Collection $records): void {
-                            $service = app(SalesFileDeletionService::class);
-                            foreach ($records as $record) {
-                                $service->delete($record);
-                            }
-                        }),
-                ]),
-            ]);
+            ->bulkActions(BarbinBulkActions::deleteSelected(function (\Illuminate\Database\Eloquent\Collection $records): void {
+                $service = app(SalesFileDeletionService::class);
+                foreach ($records as $record) {
+                    $service->delete($record);
+                }
+            }));
     }
 
     public static function getPages(): array

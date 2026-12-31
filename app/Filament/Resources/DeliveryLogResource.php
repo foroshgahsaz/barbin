@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources;
 
+use App\Filament\Support\BarbinBulkActions;
 use App\Filament\Resources\DeliveryLogResource\Pages;
 use App\Models\DeliveryLog;
 use Filament\Resources\Resource;
@@ -31,6 +32,13 @@ class DeliveryLogResource extends Resource
         return false;
     }
 
+    public static function canDelete($record): bool
+    {
+        $user = auth()->user();
+
+        return $user !== null && ($user->can('settings.manage') || $user->can('sales.notify'));
+    }
+
     public static function getEloquentQuery(): Builder
     {
         $query = parent::getEloquentQuery();
@@ -54,7 +62,8 @@ class DeliveryLogResource extends Resource
                 Tables\Columns\TextColumn::make('attempts')->label('تلاش'),
                 Tables\Columns\TextColumn::make('created_at')->label('زمان')->shamsiDateTime(),
             ])
-            ->defaultSort('created_at', 'desc');
+            ->defaultSort('created_at', 'desc')
+            ->bulkActions(BarbinBulkActions::deleteSelected());
     }
 
     public static function getPages(): array

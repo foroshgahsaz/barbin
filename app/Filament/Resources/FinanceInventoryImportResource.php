@@ -4,8 +4,10 @@ namespace App\Filament\Resources;
 
 use App\Enums\CartonHalfRole;
 use App\Enums\FinanceImportPurpose;
+use App\Filament\Support\BarbinBulkActions;
 use App\Filament\Resources\FinanceInventoryImportResource\Pages;
 use App\Models\FinanceInventoryImport;
+use App\Services\Warehouse\FinanceInventoryImportDeletionService;
 use App\Services\Warehouse\CartonLabelPrintService;
 use Filament\Forms;
 use Filament\Forms\Form;
@@ -34,6 +36,11 @@ class FinanceInventoryImportResource extends Resource
     }
 
     public static function canViewAny(): bool
+    {
+        return auth()->user()?->can('warehouse.finance_import') ?? false;
+    }
+
+    public static function canDelete($record): bool
     {
         return auth()->user()?->can('warehouse.finance_import') ?? false;
     }
@@ -75,7 +82,17 @@ class FinanceInventoryImportResource extends Resource
             ->defaultSort('imported_at', 'desc')
             ->actions([
                 Tables\Actions\ViewAction::make(),
-            ]);
+                Tables\Actions\DeleteAction::make()
+                    ->label('حذف')
+                    ->action(fn (FinanceInventoryImport $record) => app(FinanceInventoryImportDeletionService::class)->delete($record)),
+            ])
+            ->bulkActions(BarbinBulkActions::deleteSelected(function (\Illuminate\Database\Eloquent\Collection $records): void {
+                $service = app(FinanceInventoryImportDeletionService::class);
+                foreach ($records as $record) {
+                    /** @var FinanceInventoryImport $record */
+                    $service->delete($record);
+                }
+            }));
     }
 
     public static function getPages(): array

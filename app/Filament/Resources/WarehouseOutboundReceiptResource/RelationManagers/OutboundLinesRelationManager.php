@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\WarehouseOutboundReceiptResource\RelationManagers;
 
+use App\Filament\Support\BarbinBulkActions;
 use App\Models\CartonUnit;
 use App\Models\CatalogProduct;
 use App\Services\Warehouse\CartonScanLookupService;
@@ -90,6 +91,7 @@ class OutboundLinesRelationManager extends RelationManager
                             $receipt->update(['lines_planned' => false]);
                         }
                     }),
-            ]);
+            ])
+            ->bulkActions(BarbinBulkActions::deleteSelected());
     }
 }

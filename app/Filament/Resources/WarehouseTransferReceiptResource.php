@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources;
 
+use App\Filament\Support\BarbinBulkActions;
 use App\Filament\Resources\WarehouseTransferReceiptResource\Pages;
 use App\Filament\Resources\WarehouseTransferReceiptResource\RelationManagers\TransferLinesRelationManager;
 use App\Models\Warehouse;
@@ -76,7 +77,14 @@ class WarehouseTransferReceiptResource extends Resource
                 Tables\Actions\Action::make('scan')
                     ->label('اسکن انتقال')
                     ->url(fn ($record) => static::getUrl('scan', ['record' => $record])),
-            ]);
+                Tables\Actions\DeleteAction::make()->label('حذف'),
+            ])
+            ->bulkActions(BarbinBulkActions::deleteSelected());
+    }
+
+    public static function canDelete($record): bool
+    {
+        return auth()->user()?->can('warehouse.manage') ?? false;
     }
 
     public static function getRelations(): array

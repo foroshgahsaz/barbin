@@ -5,6 +5,7 @@ namespace App\Filament\Resources;
 use App\Enums\CartonContentStatus;
 use App\Enums\CartonHalfRole;
 use App\Enums\CartonUnitStatus;
+use App\Filament\Support\BarbinBulkActions;
 use App\Filament\Pages\WarehouseCartonScanPage;
 use App\Filament\Resources\CartonUnitResource\Pages;
 use App\Models\CartonUnit;
@@ -55,7 +56,7 @@ class CartonUnitResource extends Resource
 
     public static function canDelete($record): bool
     {
-        return false;
+        return auth()->user()?->can('warehouse.manage') ?? false;
     }
 
     public static function getEloquentQuery(): Builder
@@ -153,7 +154,8 @@ class CartonUnitResource extends Resource
             ])
             ->paginated([25, 50, 100])
             ->emptyStateHeading('کارتنی با این فیلتر نیست')
-            ->emptyStateDescription('انبار، وضعیت یا کد کالا را عوض کنید. پیش‌فرض فقط کارتن‌های موجود را نشان می‌دهد.');
+            ->emptyStateDescription('انبار، وضعیت یا کد کالا را عوض کنید. پیش‌فرض فقط کارتن‌های موجود را نشان می‌دهد.')
+            ->bulkActions(BarbinBulkActions::deleteSelected());
     }
 
     public static function getPages(): array

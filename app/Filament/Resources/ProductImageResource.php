@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources;
 
+use App\Filament\Support\BarbinBulkActions;
 use App\Filament\Resources\ProductImageResource\Pages;
 use App\Models\ProductImage;
 use App\Services\ProductImages\ProductImageService;
@@ -69,7 +70,8 @@ class ProductImageResource extends Resource
             ->filters([
                 Tables\Filters\TernaryFilter::make('is_active')->label('فعال'),
             ])
-            ->defaultSort('created_at', 'desc');
+            ->defaultSort('created_at', 'desc')
+            ->bulkActions(BarbinBulkActions::deleteSelected());
     }
 
     public static function getPages(): array
