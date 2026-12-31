@@ -6,6 +6,17 @@ return [
     */
     'release' => '2026-12-30-dashboard-warehouse-charts',
 
+    'backup' => [
+        'enabled' => (bool) env('BARBIN_BACKUP_ENABLED', true),
+        'retention_days' => (int) env('BARBIN_BACKUP_RETENTION_DAYS', 7),
+        'storage_disk' => env('BARBIN_BACKUP_DISK', 'local'),
+        'storage_directory' => 'system-backups',
+        'file_directories' => [
+            'product-images',
+            'product-images-uploads',
+        ],
+    ],
+
     'files_disk' => env('BARBIN_FILES_DISK', 'barbin'),
     'inventory' => [
         'code_headers' => ['کد کالا', 'کد', 'product_code', 'code'],

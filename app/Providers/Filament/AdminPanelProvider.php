@@ -30,6 +30,7 @@ use App\Filament\Resources\PdfAccessTokenResource;
 use App\Filament\Resources\ProductImageQueueResource;
 use App\Filament\Resources\RoleResource;
 use App\Filament\Resources\SalesFileResource;
+use App\Filament\Resources\SystemBackupResource;
 use App\Filament\Resources\UserResource;
 use App\Filament\Resources\WarehouseInboundReceiptResource;
 use App\Filament\Resources\WarehouseOutboundReceiptResource;
@@ -133,6 +134,7 @@ class AdminPanelProvider extends PanelProvider
                 ApplicationErrorLogResource::class,
                 MessengerResource::class,
                 AuditLogResource::class,
+                SystemBackupResource::class,
                 PdfAccessTokenResource::class,
                 WarehouseResource::class,
                 CartonUnitResource::class,
