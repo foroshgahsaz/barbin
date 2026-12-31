@@ -36,6 +36,34 @@ final class PeydaRasterFont
         return null;
     }
 
+    /** فونت بولد برای عنوان فارسی و شعار — در صورت نبود، رندر با شبیه‌سازی بولد انجام می‌شود. */
+    public static function resolveBoldTtfPath(): ?string
+    {
+        $override = LabelPrintConfig::string('persian_font_path', '');
+        if ($override !== '') {
+            $siblings = [
+                preg_replace('/Regular/i', 'Bold', $override),
+                preg_replace('/-Regular/i', '-Bold', $override),
+                preg_replace('/\.ttf$/i', '-Bold.ttf', $override),
+            ];
+            foreach (array_filter(array_unique($siblings)) as $candidate) {
+                if (is_string($candidate) && $candidate !== $override && is_file($candidate) && self::isUsableFont($candidate)) {
+                    return $candidate;
+                }
+            }
+        }
+
+        $preference = LabelPrintConfig::string('persian_raster_font', 'dejavu');
+        if ($preference === 'dejavu' || $preference === '') {
+            $dejaVuBold = base_path('vendor/mpdf/mpdf/ttfonts/DejaVuSans-Bold.ttf');
+            if (is_file($dejaVuBold) && self::isUsableFont($dejaVuBold)) {
+                return $dejaVuBold;
+            }
+        }
+
+        return null;
+    }
+
     private static function isUsableFont(string $path): bool
     {
         if (! function_exists('imagettfbbox')) {

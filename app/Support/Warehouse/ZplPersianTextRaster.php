@@ -25,9 +25,11 @@ final class ZplPersianTextRaster
         string $align = 'C',
         int $maxLines = 2,
         ?int $fixedBytesPerRow = null,
+        bool $bold = false,
     ): ?array
     {
-        $font = $this->fontPath();
+        $font = $this->fontPath($bold);
+        $simulateBold = $bold && PeydaRasterFont::resolveBoldTtfPath() === null;
         if ($font === null || ! is_file($font) || $text === '') {
             return null;
         }
@@ -82,6 +84,9 @@ final class ZplPersianTextRaster
             };
             $y = 4 + ($i + 1) * $lineHeight - (int) round($fontSizePx * 0.25);
             imagettftext($image, $fontSizePx, 0, $x, $y, $black, $font, $visual);
+            if ($simulateBold) {
+                imagettftext($image, $fontSizePx, 0, $x + 1, $y, $black, $font, $visual);
+            }
         }
 
         $bytesPerRow = $fixedBytesPerRow !== null && $fixedBytesPerRow > 0
@@ -114,8 +119,15 @@ final class ZplPersianTextRaster
         return "^FO{$x},{$y}^GFA,{$tb},{$tb},{$br},{$hex}^FS\n";
     }
 
-    private function fontPath(): ?string
+    private function fontPath(bool $bold = false): ?string
     {
+        if ($bold) {
+            $boldFont = PeydaRasterFont::resolveBoldTtfPath();
+            if ($boldFont !== null) {
+                return $boldFont;
+            }
+        }
+
         return PeydaRasterFont::resolveTtfPath();
     }
 
