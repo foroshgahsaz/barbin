@@ -6,7 +6,9 @@ use App\Enums\CartonContentStatus;
 use App\Enums\CartonEventType;
 use App\Enums\CartonUnitStatus;
 use App\Enums\WarehouseReceiptStatus;
+use App\Enums\SystemBackupTrigger;
 use App\Models\CartonUnit;
+use App\Services\Maintenance\SystemBackupService;
 use App\Models\CartonUnitEvent;
 use App\Models\CatalogProduct;
 use App\Models\User;
@@ -194,7 +196,17 @@ class OutboundScanService
                 'shipped_at' => $shippedAt,
             ]);
 
-            return $receipt->fresh(['lines', 'warehouse']);
+            $fresh = $receipt->fresh(['lines', 'warehouse']);
+
+            DB::afterCommit(function () use ($fresh, $user): void {
+                app(SystemBackupService::class)->queue(
+                    $user,
+                    SystemBackupTrigger::OutboundReceipt,
+                    $fresh,
+                );
+            });
+
+            return $fresh;
         });
     }
 

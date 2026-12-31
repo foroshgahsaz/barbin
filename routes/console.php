@@ -15,6 +15,7 @@ use App\Support\StorageDiagnostics;
 use App\Support\StoragePaths;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\Facades\Storage;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
@@ -409,3 +410,12 @@ Artisan::command('barbin:verify-media {path?}', function (?string $path = null) 
 
     return 0;
 })->purpose('بررسی symlink، APP_URL و یک نمونه تصویر کاتالوگ');
+
+Artisan::command('barbin:prune-system-backups', function () {
+    $removed = app(\App\Services\Maintenance\SystemBackupService::class)->pruneExpired();
+    $this->info("پشتیبان منقضی‌شده حذف شد: {$removed}");
+
+    return 0;
+})->purpose('حذف فایل‌های پشتیبان قدیمی‌تر از مدت نگه‌داری');
+
+Schedule::command('barbin:prune-system-backups')->dailyAt('03:30');
