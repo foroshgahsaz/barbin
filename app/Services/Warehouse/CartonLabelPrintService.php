@@ -252,6 +252,22 @@ class CartonLabelPrintService
     /**
      * @param  list<int>  $cartonUnitIds
      */
+    /**
+     * @param  iterable<WarehouseInboundLine>  $lines
+     */
+    public function clearLabelPrintedForInboundLines(iterable $lines): int
+    {
+        $cleared = 0;
+        foreach ($lines as $line) {
+            $cleared += CartonUnit::query()
+                ->where('warehouse_inbound_line_id', $line->id)
+                ->whereNotNull('label_printed_at')
+                ->update(['label_printed_at' => null]);
+        }
+
+        return $cleared;
+    }
+
     public function markCartonUnitsLabelPrinted(array $cartonUnitIds, User $user): int
     {
         $marked = 0;

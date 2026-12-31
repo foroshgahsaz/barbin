@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\WarehouseInboundReceiptResource\RelationManagers;
 
 use App\Filament\Concerns\DispatchesBarbinZebraPrint;
+use App\Filament\Concerns\ShowsBarbinFullscreenAlert;
 use App\Filament\Support\BarbinBulkActions;
 use App\Enums\CartonHalfRole;
 use App\Enums\WarehousePackingType;
@@ -24,6 +25,7 @@ use Livewire\Attributes\On;
 class LinesRelationManager extends RelationManager
 {
     use DispatchesBarbinZebraPrint;
+    use ShowsBarbinFullscreenAlert;
 
     protected static string $relationship = 'lines';
 
@@ -141,16 +143,20 @@ class LinesRelationManager extends RelationManager
                     ->label('ادامه چاپ Zebra')
                     ->icon('heroicon-o-printer')
                     ->color('primary')
-                    ->visible(fn (WarehouseInboundLine $record): bool => InboundLineLabelStatus::allSerialsComplete($record))
+                    ->visible(fn (WarehouseInboundLine $record): bool => InboundLineLabelStatus::allSerialsComplete($record)
+                        && InboundLineLabelStatus::hasUnprintedLabels($record))
                     ->action(fn (WarehouseInboundLine $record) => $this->zebraPrintAllLineLabels($record->id)),
                 Tables\Actions\Action::make('zebra_reprint_all_barcode')
-                    ->label('چاپ مجدد همه')
+                    ->label(fn (WarehouseInboundLine $record): string => InboundLineLabelStatus::hasUnprintedLabels($record)
+                        ? 'چاپ مجدد همه'
+                        : 'چاپ Zebra (مجدد)')
                     ->icon('heroicon-o-arrow-path')
-                    ->color('gray')
+                    ->color(fn (WarehouseInboundLine $record): string => InboundLineLabelStatus::hasUnprintedLabels($record) ? 'gray' : 'primary')
                     ->requiresConfirmation()
                     ->modalHeading('چاپ مجدد همه برچسب‌ها')
                     ->modalDescription('همه سریال‌های این ردیف دوباره به پرینتر ارسال می‌شوند (حتی اگر قبلاً چاپ شده باشند).')
-                    ->visible(fn (WarehouseInboundLine $record): bool => InboundLineLabelStatus::allSerialsComplete($record))
+                    ->visible(fn (WarehouseInboundLine $record): bool => InboundLineLabelStatus::allSerialsComplete($record)
+                        && InboundLineLabelStatus::totals($record)['printed'] > 0)
                     ->action(fn (WarehouseInboundLine $record) => $this->zebraPrintAllLineLabels($record->id, reprintAll: true)),
                 Tables\Actions\Action::make('generate_serials')
                     ->label('فقط سریال (بدون PDF)')
@@ -227,7 +233,7 @@ class LinesRelationManager extends RelationManager
                                 );
                                 $this->dispatchBarbinZebraPrintJob($result, 'چاپ Zebra دسته‌ای');
                             } catch (\Throwable $e) {
-                                Notification::make()->title('خطا')->body($e->getMessage())->danger()->send();
+                                $this->notifyZebraJobFailure($e);
                             }
                         })
                         ->deselectRecordsAfterCompletion(),
@@ -251,6 +257,24 @@ class LinesRelationManager extends RelationManager
                             } catch (\Throwable $e) {
                                 Notification::make()->title('خطا')->body($e->getMessage())->danger()->send();
                             }
+                        })
+                        ->deselectRecordsAfterCompletion(),
+                    Tables\Actions\BulkAction::make('bulk_clear_print_status')
+                        ->label('پاک کردن وضعیت چاپ (انتخاب‌شده)')
+                        ->icon('heroicon-o-backspace')
+                        ->color('warning')
+                        ->requiresConfirmation()
+                        ->modalHeading('پاک کردن «چاپ شده» در سیستم')
+                        ->modalDescription('فقط پرچم سیستم پاک می‌شود؛ سریال‌ها می‌مانند. بعد می‌توانید «ادامه چاپ» بزنید. وقتی قبلاً چاپ در QZ قطع شده ولی همه «چاپ شده» مانده‌اند.')
+                        ->visible(fn (): bool => auth()->user()?->can('warehouse.labels') ?? false)
+                        ->action(function (Collection $records): void {
+                            $lines = $this->filterLinesOnReceipt($records);
+                            $n = app(CartonLabelPrintService::class)->clearLabelPrintedForInboundLines($lines);
+                            Notification::make()
+                                ->title('وضعیت چاپ پاک شد')
+                                ->body("{$n} برچسب دوباره «چاپ‌نشده» شدند.")
+                                ->success()
+                                ->send();
                         })
                         ->deselectRecordsAfterCompletion(),
                 ]),
@@ -344,7 +368,7 @@ class LinesRelationManager extends RelationManager
             $title = $reprintAll ? 'چاپ مجدد Zebra' : 'ادامه چاپ Zebra';
             $this->dispatchBarbinZebraPrintJob($result, $title);
         } catch (\Throwable $e) {
-            Notification::make()->title('خطا')->body($e->getMessage())->danger()->send();
+            $this->notifyZebraJobFailure($e);
         }
     }
 
@@ -361,8 +385,25 @@ class LinesRelationManager extends RelationManager
             $title = $reprintAll ? 'چاپ مجدد همه' : 'ادامه چاپ Zebra';
             $this->dispatchBarbinZebraPrintJob($result, $title);
         } catch (\Throwable $e) {
-            Notification::make()->title('خطا')->body($e->getMessage())->danger()->send();
+            $this->notifyZebraJobFailure($e);
         }
+    }
+
+    private function notifyZebraJobFailure(\Throwable $e): void
+    {
+        if ($e instanceof \InvalidArgumentException
+            && str_contains($e->getMessage(), 'برچسب چاپ‌نشده‌ای نیست')) {
+            $this->showBarbinFullscreenAlert(
+                'خطا',
+                "برچسب چاپ‌نشده‌ای نیست (همه ثبت شده‌اند).\n\n"
+                ."برای چاپ دوباره از «چاپ مجدد» یا «چاپ مجدد Zebra — انتخاب‌شده‌ها» استفاده کنید.\n"
+                ."اگر واقعاً چاپ نشده، «پاک کردن وضعیت چاپ» را بزنید و بعد «ادامه چاپ».",
+            );
+
+            return;
+        }
+
+        $this->showBarbinFullscreenAlert('خطا', $e->getMessage());
     }
 
     /**

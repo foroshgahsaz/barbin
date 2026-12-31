@@ -1076,3 +1076,110 @@ html.barbin-outlook .barbin-outbound-scan__remove {
 html.barbin-outlook .barbin-outbound-scan__remove:hover {
     color: #991b1b;
 }
+
+/* Full-screen alert (Zebra / warehouse errors) */
+html.barbin-fs-alert-open {
+    overflow: hidden;
+}
+
+.barbin-fs-alert {
+    position: fixed;
+    inset: 0;
+    z-index: 120000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+}
+
+.barbin-fs-alert__backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgb(220 75 75 / 0.88);
+}
+
+.barbin-fs-alert__panel {
+    position: relative;
+    z-index: 1;
+    width: min(42rem, 100%);
+    max-height: min(85vh, 640px);
+    overflow: auto;
+    background: #fff;
+    border-radius: 14px;
+    box-shadow: 0 24px 64px rgb(0 0 0 / 0.25);
+}
+
+.barbin-fs-alert__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.25rem 1.5rem;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.barbin-fs-alert__title {
+    margin: 0;
+    font-size: 1.35rem;
+    font-weight: 800;
+    color: #111827;
+}
+
+.barbin-fs-alert__close {
+    border: none;
+    background: transparent;
+    font-size: 1.75rem;
+    line-height: 1;
+    color: #6b7280;
+    cursor: pointer;
+    padding: 0.15rem 0.45rem;
+}
+
+.barbin-fs-alert__body {
+    padding: 2rem 1.75rem 1.5rem;
+    text-align: center;
+}
+
+.barbin-fs-alert__message {
+    margin: 0 0 1.25rem;
+    font-size: 1.125rem;
+    line-height: 1.75;
+    color: #1f2937;
+    white-space: pre-line;
+}
+
+.barbin-fs-alert__hint {
+    margin: 0;
+    font-size: 0.95rem;
+    color: #6b7280;
+}
+
+.barbin-fs-alert__hint kbd {
+    display: inline-block;
+    padding: 0.1rem 0.45rem;
+    border: 1px solid #d1d5db;
+    border-radius: 4px;
+    background: #f9fafb;
+    font-family: inherit;
+}
+
+.barbin-fs-alert__footer {
+    display: flex;
+    justify-content: flex-end;
+    padding: 0 1.5rem 1.5rem;
+}
+
+.barbin-fs-alert__btn {
+    border: none;
+    border-radius: 999px;
+    padding: 0.65rem 1.5rem;
+    background: #dc4b4b;
+    color: #fff;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.barbin-fs-alert__btn:hover {
+    background: #c73f3f;
+}
