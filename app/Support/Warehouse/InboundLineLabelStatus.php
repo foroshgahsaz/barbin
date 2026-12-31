@@ -45,6 +45,53 @@ final class InboundLineLabelStatus
         return self::halvesFor($line) !== [];
     }
 
+    public static function hasAnySerial(WarehouseInboundLine $line): bool
+    {
+        return $line->cartonUnits()->exists();
+    }
+
+    /**
+     * @return array{expected: int, actual: int, printed: int}
+     */
+    public static function totals(WarehouseInboundLine $line): array
+    {
+        $expected = 0;
+        $actual = 0;
+        $printed = 0;
+
+        foreach (self::halvesFor($line) as $status) {
+            $expected += $status['expected'];
+            $actual += $status['actual'];
+            $printed += $status['printed'];
+        }
+
+        return compact('expected', 'actual', 'printed');
+    }
+
+    public static function summaryFa(WarehouseInboundLine $line): string
+    {
+        $halves = self::halvesFor($line);
+        if ($halves === []) {
+            return '—';
+        }
+
+        if (! self::allSerialsComplete($line)) {
+            $totals = self::totals($line);
+
+            return 'سریال '.$totals['actual'].'/'.$totals['expected'];
+        }
+
+        $totals = self::totals($line);
+        if ($totals['printed'] >= $totals['expected']) {
+            return 'چاپ کامل';
+        }
+        if ($totals['printed'] > 0) {
+            return 'چاپ '.$totals['printed'].'/'.$totals['expected'];
+        }
+
+        return 'آماده چاپ Zebra';
+    }
+
     /**
      * @return list<array{role: string, applicable: bool, expected: int, actual: int, printed: int, complete: bool, print_complete: bool, label: string}>
      */

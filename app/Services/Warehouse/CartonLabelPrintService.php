@@ -156,6 +156,92 @@ class CartonLabelPrintService
         return $this->issueZplJob($labels, $unitIds, $user);
     }
 
+    /**
+     * @param  iterable<WarehouseInboundLine>  $lines
+     * @return array{created: int, errors: list<string>}
+     */
+    public function generateSerialsForInboundLines(iterable $lines, User $user): array
+    {
+        $created = 0;
+        $errors = [];
+
+        foreach ($lines as $line) {
+            try {
+                $this->reconcileInboundLineSerialCounts($line);
+                $created += $this->generateSerialsForInboundLine($line->fresh(), $user);
+            } catch (\Throwable $e) {
+                $errors[] = $line->product_code.': '.$e->getMessage();
+            }
+        }
+
+        return ['created' => $created, 'errors' => $errors];
+    }
+
+    /**
+     * @param  iterable<WarehouseInboundLine>  $lines
+     * @return array{token: string, count: int, delivery: string, inline_zpl?: ?string, warnings: list<string>}
+     */
+    public function prepareZplJobForInboundLines(
+        iterable $lines,
+        User $user,
+        bool $ensureSerials = true,
+        bool $unprintedOnly = true,
+    ): array {
+        $labels = [];
+        $unitIds = [];
+        $warnings = [];
+
+        foreach ($lines as $line) {
+            $line->load('receipt');
+
+            try {
+                $this->reconcileInboundLineSerialCounts($line);
+
+                if ($ensureSerials) {
+                    foreach (InboundLineLabelStatus::halvesFor($line) as $half) {
+                        if ($half['complete']) {
+                            continue;
+                        }
+                        $this->ensureInboundLineRoleSerials(
+                            $line->fresh(),
+                            $user,
+                            CartonHalfRole::from($half['role']),
+                        );
+                        $line = $line->fresh();
+                    }
+                }
+
+                foreach (InboundLineLabelStatus::halvesFor($line) as $half) {
+                    if (! $half['complete']) {
+                        throw new \InvalidArgumentException(
+                            "سریال کامل نیست ({$half['label']}: {$half['actual']}/{$half['expected']}).",
+                        );
+                    }
+                    $role = CartonHalfRole::from($half['role']);
+                    $labels = array_merge($labels, $this->labelsFromExistingUnits($line, $role, $unprintedOnly));
+                    $unitIds = array_merge(
+                        $unitIds,
+                        $this->unitsForLineRole($line, $role, $unprintedOnly)->pluck('id')->all(),
+                    );
+                }
+            } catch (\Throwable $e) {
+                $warnings[] = $line->product_code.': '.$e->getMessage();
+            }
+        }
+
+        if ($labels === []) {
+            $message = $warnings !== []
+                ? implode("\n", $warnings)
+                : $this->emptyZplJobMessage($unprintedOnly);
+            throw new \InvalidArgumentException($message);
+        }
+
+        $job = $this->issueZplJob($labels, $unitIds, $user);
+        $job['warnings'] = $warnings;
+
+        return $job;
+    }
+
     private function emptyZplJobMessage(bool $unprintedOnly): string
     {
         return $unprintedOnly

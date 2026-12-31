@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\WarehouseInboundReceiptResource\RelationManagers;
 
+use App\Filament\Concerns\DispatchesBarbinZebraPrint;
 use App\Filament\Support\BarbinBulkActions;
 use App\Enums\CartonHalfRole;
 use App\Enums\WarehousePackingType;
@@ -17,10 +18,13 @@ use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Collection;
 use Livewire\Attributes\On;
 
 class LinesRelationManager extends RelationManager
 {
+    use DispatchesBarbinZebraPrint;
+
     protected static string $relationship = 'lines';
 
     protected static ?string $title = 'ردیف‌های کالا';
@@ -62,8 +66,18 @@ class LinesRelationManager extends RelationManager
     {
         return $table
             ->columns([
-                Tables\Columns\TextColumn::make('product_code')->label('کد'),
-                Tables\Columns\TextColumn::make('description')->label('شرح')->wrap(),
+                Tables\Columns\TextColumn::make('product_code')->label('کد')->searchable(),
+                Tables\Columns\TextColumn::make('description')->label('شرح')->wrap()->searchable(),
+                Tables\Columns\TextColumn::make('label_summary')
+                    ->label('وضعیت لیبل')
+                    ->badge()
+                    ->getStateUsing(fn (WarehouseInboundLine $record): string => InboundLineLabelStatus::summaryFa($record))
+                    ->color(fn (WarehouseInboundLine $record): string => match (true) {
+                        InboundLineLabelStatus::summaryFa($record) === 'چاپ کامل' => 'success',
+                        str_starts_with(InboundLineLabelStatus::summaryFa($record), 'چاپ ') => 'warning',
+                        str_starts_with(InboundLineLabelStatus::summaryFa($record), 'سریال') => 'danger',
+                        default => 'info',
+                    }),
                 Tables\Columns\TextColumn::make('quantity')->label('تعداد ست'),
                 Tables\Columns\ViewColumn::make('labels_column')
                     ->label('تولید / دانلود بارکد')
@@ -84,6 +98,19 @@ class LinesRelationManager extends RelationManager
 
                         return $record->cartonUnits()->count().' / '.$total;
                     }),
+            ])
+            ->filters([
+                Tables\Filters\Filter::make('no_serial')
+                    ->label('بدون هیچ سریال')
+                    ->toggle()
+                    ->query(fn ($query) => $query->whereDoesntHave('cartonUnits')),
+                Tables\Filters\Filter::make('has_unprinted')
+                    ->label('دارای برچسب چاپ‌نشده')
+                    ->toggle()
+                    ->query(fn ($query) => $query->whereHas(
+                        'cartonUnits',
+                        fn ($units) => $units->whereNull('label_printed_at'),
+                    )),
             ])
             ->headerActions([
                 Tables\Actions\CreateAction::make(),
@@ -154,7 +181,81 @@ class LinesRelationManager extends RelationManager
                 Tables\Actions\EditAction::make(),
                 Tables\Actions\DeleteAction::make(),
             ])
-            ->bulkActions(BarbinBulkActions::deleteSelected());
+            ->bulkActions([
+                Tables\Actions\BulkActionGroup::make([
+                    Tables\Actions\BulkAction::make('bulk_generate_serials')
+                        ->label('تولید سریال برای انتخاب‌شده‌ها')
+                        ->icon('heroicon-o-qr-code')
+                        ->color('warning')
+                        ->requiresConfirmation()
+                        ->modalHeading('تولید سریال بارکد')
+                        ->modalDescription('برای هر ردیف انتخاب‌شده، به‌اندازه تعداد ست در حواله سریال (کارتن) ساخته می‌شود. تعریف بسته‌بندی و فهرست اقلام کارتن باید کامل باشد.')
+                        ->action(function (Collection $records): void {
+                            $lines = $this->filterLinesOnReceipt($records);
+                            $result = app(CartonLabelPrintService::class)->generateSerialsForInboundLines(
+                                $lines,
+                                auth()->user(),
+                            );
+
+                            $body = "سریال جدید: {$result['created']}";
+                            if ($result['errors'] !== []) {
+                                $body .= "\n".implode("\n", array_slice($result['errors'], 0, 8));
+                            }
+
+                            Notification::make()
+                                ->title('تولید سریال')
+                                ->body($body)
+                                ->{$result['errors'] === [] ? 'success' : 'warning'}()
+                                ->send();
+                        })
+                        ->deselectRecordsAfterCompletion(),
+                    Tables\Actions\BulkAction::make('bulk_zebra_print')
+                        ->label('چاپ Zebra — انتخاب‌شده‌ها')
+                        ->icon('heroicon-o-printer')
+                        ->color('primary')
+                        ->requiresConfirmation()
+                        ->modalHeading('چاپ دسته‌ای Zebra')
+                        ->modalDescription('اگر سریال نباشد، خودکار تولید می‌شود. فقط برچسب‌های چاپ‌نشده ارسال می‌شوند (ادامه چاپ).')
+                        ->action(function (Collection $records): void {
+                            $lines = $this->filterLinesOnReceipt($records);
+                            try {
+                                $result = app(CartonLabelPrintService::class)->prepareZplJobForInboundLines(
+                                    $lines,
+                                    auth()->user(),
+                                    ensureSerials: true,
+                                    unprintedOnly: true,
+                                );
+                                $this->dispatchBarbinZebraPrintJob($result, 'چاپ Zebra دسته‌ای');
+                            } catch (\Throwable $e) {
+                                Notification::make()->title('خطا')->body($e->getMessage())->danger()->send();
+                            }
+                        })
+                        ->deselectRecordsAfterCompletion(),
+                    Tables\Actions\BulkAction::make('bulk_zebra_reprint')
+                        ->label('چاپ مجدد Zebra — انتخاب‌شده‌ها')
+                        ->icon('heroicon-o-arrow-path')
+                        ->color('gray')
+                        ->requiresConfirmation()
+                        ->modalHeading('چاپ مجدد دسته‌ای')
+                        ->modalDescription('همه برچسب‌های ردیف‌های انتخاب‌شده (حتی قبلاً چاپ‌شده) دوباره ارسال می‌شوند.')
+                        ->action(function (Collection $records): void {
+                            $lines = $this->filterLinesOnReceipt($records);
+                            try {
+                                $result = app(CartonLabelPrintService::class)->prepareZplJobForInboundLines(
+                                    $lines,
+                                    auth()->user(),
+                                    ensureSerials: false,
+                                    unprintedOnly: false,
+                                );
+                                $this->dispatchBarbinZebraPrintJob($result, 'چاپ مجدد دسته‌ای');
+                            } catch (\Throwable $e) {
+                                Notification::make()->title('خطا')->body($e->getMessage())->danger()->send();
+                            }
+                        })
+                        ->deselectRecordsAfterCompletion(),
+                ]),
+                ...BarbinBulkActions::deleteSelected(),
+            ]);
     }
 
     public function produceLineHalfLabels(int $lineId, string $roleValue): void
@@ -241,7 +342,7 @@ class LinesRelationManager extends RelationManager
                 unprintedOnly: ! $reprintAll,
             );
             $title = $reprintAll ? 'چاپ مجدد Zebra' : 'ادامه چاپ Zebra';
-            $this->dispatchZebraPrintJob($result, $title);
+            $this->dispatchBarbinZebraPrintJob($result, $title);
         } catch (\Throwable $e) {
             Notification::make()->title('خطا')->body($e->getMessage())->danger()->send();
         }
@@ -258,10 +359,24 @@ class LinesRelationManager extends RelationManager
                 unprintedOnly: ! $reprintAll,
             );
             $title = $reprintAll ? 'چاپ مجدد همه' : 'ادامه چاپ Zebra';
-            $this->dispatchZebraPrintJob($result, $title);
+            $this->dispatchBarbinZebraPrintJob($result, $title);
         } catch (\Throwable $e) {
             Notification::make()->title('خطا')->body($e->getMessage())->danger()->send();
         }
+    }
+
+    /**
+     * @param  Collection<int, WarehouseInboundLine>  $records
+     * @return list<WarehouseInboundLine>
+     */
+    private function filterLinesOnReceipt(Collection $records): array
+    {
+        $receiptId = (int) $this->getOwnerRecord()->getKey();
+
+        return $records
+            ->filter(fn (WarehouseInboundLine $line): bool => (int) $line->warehouse_inbound_receipt_id === $receiptId)
+            ->values()
+            ->all();
     }
 
     /**
@@ -272,29 +387,6 @@ class LinesRelationManager extends RelationManager
         $url = route('warehouse.labels.pdf', ['token' => encrypt($result['relative'])]);
         $this->js("window.open('{$url}', '_blank')");
         Notification::make()->title($title)->body("تعداد برچسب: {$result['count']}")->success()->send();
-    }
-
-    /**
-     * @param  array{token: string, count: int, delivery?: string, inline_zpl?: ?string}  $result
-     */
-    private function dispatchZebraPrintJob(array $result, string $title): void
-    {
-        if (($result['delivery'] ?? '') === 'inline' && filled($result['inline_zpl'] ?? null)) {
-            $payload = json_encode([
-                'token' => $result['token'],
-                'zpl' => $result['inline_zpl'],
-            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
-            $this->js('window.barbinZebraPrintInline('.$payload.')');
-        } else {
-            $token = $result['token'];
-            $this->js("window.barbinZebraPrintFromToken('{$token}')");
-        }
-
-        Notification::make()
-            ->title($title)
-            ->body("تعداد برچسب: {$result['count']} — در حال ارسال به QZ Tray…")
-            ->success()
-            ->send();
     }
 
     private function resolveOwnerLine(int $lineId): WarehouseInboundLine
