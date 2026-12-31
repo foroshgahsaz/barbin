@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\WarehouseInboundReceiptResource\RelationManagers;
 
 use App\Filament\Concerns\DispatchesBarbinZebraPrint;
+use App\Filament\Concerns\ShowsBarbinFullscreenAlert;
 use App\Filament\Support\BarbinBulkActions;
 use App\Enums\CartonHalfRole;
 use App\Enums\WarehousePackingType;
@@ -24,6 +25,7 @@ use Livewire\Attributes\On;
 class LinesRelationManager extends RelationManager
 {
     use DispatchesBarbinZebraPrint;
+    use ShowsBarbinFullscreenAlert;
 
     protected static string $relationship = 'lines';
 
@@ -391,16 +393,17 @@ class LinesRelationManager extends RelationManager
     {
         if ($e instanceof \InvalidArgumentException
             && str_contains($e->getMessage(), 'برچسب چاپ‌نشده‌ای نیست')) {
-            Notification::make()
-                ->title('همه در سیستم «چاپ شده» هستند')
-                ->body('برای چاپ فیزیکی دوباره: «چاپ مجدد» یا عملیات گروهی «چاپ مجدد Zebra». اگر واقعاً چاپ نشده، «پاک کردن وضعیت چاپ» را بزنید و بعد «ادامه چاپ».')
-                ->warning()
-                ->send();
+            $this->showBarbinFullscreenAlert(
+                'خطا',
+                "برچسب چاپ‌نشده‌ای نیست (همه ثبت شده‌اند).\n\n"
+                ."برای چاپ دوباره از «چاپ مجدد» یا «چاپ مجدد Zebra — انتخاب‌شده‌ها» استفاده کنید.\n"
+                ."اگر واقعاً چاپ نشده، «پاک کردن وضعیت چاپ» را بزنید و بعد «ادامه چاپ».",
+            );
 
             return;
         }
 
-        Notification::make()->title('خطا')->body($e->getMessage())->danger()->send();
+        $this->showBarbinFullscreenAlert('خطا', $e->getMessage());
     }
 
     /**

@@ -167,7 +167,12 @@
 
     function alertZebraError(error) {
         const message = error && error.message ? error.message : String(error);
-        window.alert('چاپ Zebra:\n'+message);
+        window.dispatchEvent(new CustomEvent('barbin-fullscreen-alert', {
+            detail: {
+                title: 'چاپ Zebra',
+                body: message,
+            },
+        }));
     }
 
     window.barbinZebraListPrinters = async function () {

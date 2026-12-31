@@ -84,7 +84,7 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->renderHook(
                 PanelsRenderHook::STYLES_AFTER,
-                fn (): string => '<link rel="stylesheet" href="'.asset('css/barbin-filament-admin.css?v=20261230-outlook17').'" data-navigate-track />',
+                fn (): string => '<link rel="stylesheet" href="'.asset('css/barbin-filament-admin.css?v=20261231-fs-alert').'" data-navigate-track />',
             )
             ->renderHook(
                 PanelsRenderHook::HEAD_END,
@@ -109,7 +109,10 @@ class AdminPanelProvider extends PanelProvider
             )
             ->renderHook(
                 PanelsRenderHook::BODY_END,
-                fn (): string => view('filament.hooks.outlook-app-rail')->render(),
+                fn (): string => (auth()->check()
+                    ? view('filament.hooks.barbin-fullscreen-alert')->render()
+                    : '')
+                    .view('filament.hooks.outlook-app-rail')->render(),
             )
             ->renderHook(
                 PanelsRenderHook::SCRIPTS_AFTER,
@@ -117,7 +120,8 @@ class AdminPanelProvider extends PanelProvider
                     .'<script src="'.asset('js/barbin-outlook-shell.js?v=20261230-outlook3').'" defer></script>'
                     .(auth()->check()
                         ? '<script src="https://cdn.jsdelivr.net/npm/qz-tray@2.2.4/qz-tray.js" defer></script>'
-                        .'<script src="'.asset('js/barbin-zebra-print.js?v=20261228-zpl-printed-route').'" defer></script>'
+                        .'<script src="'.asset('js/barbin-zebra-print.js?v=20261231-fs-alert').'" defer></script>'
+                        .'<script src="'.asset('js/barbin-fullscreen-alert.js?v=20261231').'" defer></script>'
                         : ''),
             )
             ->resources([
