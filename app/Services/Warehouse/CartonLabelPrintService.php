@@ -710,6 +710,7 @@ class CartonLabelPrintService
             'product_code' => $unit->product_code,
             'description' => $this->pdfGenerator->descriptionForCode($unit->product_code, $unit->inboundReceipt?->lines()->where('product_code', $unit->product_code)->value('description')),
             'half_role' => $unit->half_role,
+            'packing_type' => $packing->packing_type,
             'small_pieces' => $packing->small_pieces,
             'large_pieces' => $packing->large_pieces,
             'warehouse_name' => $unit->warehouse->name,
