@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources;
 
+use App\Filament\Support\BarbinBulkActions;
 use App\Filament\Resources\ProductImageQueueResource\Pages;
 use App\Models\CatalogProduct;
 use App\Services\Catalog\CatalogProductImageService;
@@ -111,7 +112,8 @@ class ProductImageQueueResource extends Resource
 
                         return $data;
                     }),
-            ]);
+            ])
+            ->bulkActions(BarbinBulkActions::deleteSelected());
     }
 
     public static function getPages(): array

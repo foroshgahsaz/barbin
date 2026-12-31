@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\WarehouseOutboundReceiptResource\RelationManagers;
 
+use App\Filament\Support\BarbinBulkActions;
 use App\Filament\Pages\WarehouseCartonScanPage;
 use App\Models\CartonUnit;
 use App\Services\Warehouse\CartonScanLookupService;
@@ -20,7 +21,7 @@ class ShippedCartonsRelationManager extends RelationManager
 
     public function isReadOnly(): bool
     {
-        return true;
+        return ! (auth()->user()?->can('warehouse.manage') ?? false);
     }
 
     public function table(Table $table): Table
@@ -58,6 +59,7 @@ class ShippedCartonsRelationManager extends RelationManager
             ])
             ->emptyStateHeading('هنوز کارتنی اسکن نشده')
             ->emptyStateDescription('از «اسکن خروج» بارکد کارتن‌ها را ثبت کنید.')
-            ->emptyStateIcon('heroicon-o-qr-code');
+            ->emptyStateIcon('heroicon-o-qr-code')
+            ->bulkActions(BarbinBulkActions::deleteSelected());
     }
 }

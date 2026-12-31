@@ -4,6 +4,7 @@ namespace App\Filament\Resources;
 
 use App\Enums\FinanceImportPurpose;
 use App\Enums\ImportBatchStatus;
+use App\Filament\Support\BarbinBulkActions;
 use App\Filament\Resources\InventoryImportBatchResource\Pages;
 use App\Models\CatalogProduct;
 use App\Models\InventoryImportBatch;
@@ -136,17 +137,12 @@ class InventoryImportBatchResource extends Resource
                     })
                     ->successNotificationTitle('بارگذاری موجودی حذف شد'),
             ])
-            ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make()
-                        ->action(function (\Illuminate\Database\Eloquent\Collection $records): void {
-                            $service = app(InventoryImportBatchDeletionService::class);
-                            foreach ($records as $record) {
-                                $service->delete($record, false);
-                            }
-                        }),
-                ]),
-            ]);
+            ->bulkActions(BarbinBulkActions::deleteSelected(function (\Illuminate\Database\Eloquent\Collection $records): void {
+                $service = app(InventoryImportBatchDeletionService::class);
+                foreach ($records as $record) {
+                    $service->delete($record, false);
+                }
+            }));
     }
 
     public static function getEloquentQuery(): \Illuminate\Database\Eloquent\Builder

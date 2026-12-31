@@ -3,6 +3,7 @@
 namespace App\Filament\Resources;
 
 use App\Enums\WarehousePurpose;
+use App\Filament\Support\BarbinBulkActions;
 use App\Filament\Resources\WarehouseResource\Pages;
 use App\Models\Warehouse;
 use Filament\Forms;
@@ -68,7 +69,19 @@ class WarehouseResource extends Resource
                             throw new \RuntimeException('این انبار کارتن دارد.');
                         }
                     }),
-            ]);
+            ])
+            ->bulkActions(BarbinBulkActions::deleteSelected(function (\Illuminate\Database\Eloquent\Collection $records): void {
+                foreach ($records as $record) {
+                    /** @var Warehouse $record */
+                    if ($record->is_central) {
+                        throw new \RuntimeException('انبار مرکزی قابل حذف نیست.');
+                    }
+                    if ($record->cartonUnits()->exists()) {
+                        throw new \RuntimeException('انبار «'.$record->name.'» هنوز کارتن دارد.');
+                    }
+                    $record->delete();
+                }
+            }));
     }
 
     public static function getPages(): array

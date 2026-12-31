@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\WarehouseTransferReceiptResource\RelationManagers;
 
+use App\Filament\Support\BarbinBulkActions;
 use App\Models\CatalogProduct;
 use Filament\Forms;
 use Filament\Forms\Form;
@@ -50,6 +51,7 @@ class TransferLinesRelationManager extends RelationManager
             ->actions([
                 Tables\Actions\EditAction::make(),
                 Tables\Actions\DeleteAction::make(),
-            ]);
+            ])
+            ->bulkActions(BarbinBulkActions::deleteSelected());
     }
 }

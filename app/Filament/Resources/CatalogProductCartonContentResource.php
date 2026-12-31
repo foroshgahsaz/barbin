@@ -3,6 +3,7 @@
 namespace App\Filament\Resources;
 
 use App\Enums\CartonHalfRole;
+use App\Filament\Support\BarbinBulkActions;
 use App\Filament\Resources\CatalogProductCartonContentResource\Pages;
 use App\Models\CatalogProduct;
 use App\Models\CatalogProductCartonContent;
@@ -126,7 +127,9 @@ class CatalogProductCartonContentResource extends Resource
             ])
             ->actions([
                 Tables\Actions\EditAction::make()->label('تعریف اقلام'),
-            ]);
+                Tables\Actions\DeleteAction::make()->label('حذف'),
+            ])
+            ->bulkActions(BarbinBulkActions::deleteSelected());
     }
 
     public static function getPages(): array

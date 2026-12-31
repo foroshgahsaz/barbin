@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources;
 
+use App\Filament\Support\BarbinBulkActions;
 use App\Filament\Resources\ApplicationErrorLogResource\Pages;
 use App\Models\ApplicationErrorLog;
 use Filament\Resources\Resource;
@@ -34,6 +35,13 @@ class ApplicationErrorLogResource extends Resource
     public static function canCreate(): bool
     {
         return false;
+    }
+
+    public static function canDelete($record): bool
+    {
+        $user = auth()->user();
+
+        return $user !== null && ($user->can('settings.manage') || $user->can('errors.view'));
     }
 
     public static function table(Table $table): Table
@@ -89,7 +97,8 @@ class ApplicationErrorLogResource extends Resource
                     ->modalSubmitAction(false)
                     ->modalCancelActionLabel('بستن')
                     ->modalContent(fn (ApplicationErrorLog $record) => view('filament.modals.error-log-context', ['record' => $record])),
-            ]);
+            ])
+            ->bulkActions(BarbinBulkActions::deleteSelected());
     }
 
     public static function getPages(): array

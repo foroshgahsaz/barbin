@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources;
 
+use App\Filament\Support\BarbinBulkActions;
 use App\Filament\Resources\InventorySnapshotResource\Pages;
 use App\Filament\Resources\InventorySnapshotResource\RelationManagers\ItemsRelationManager;
 use App\Models\InventorySnapshot;
@@ -56,17 +57,12 @@ class InventorySnapshotResource extends Resource
                     ->action(fn (InventorySnapshot $record) => app(InventorySnapshotDeletionService::class)->delete($record))
                     ->successNotificationTitle('Snapshot حذف شد'),
             ])
-            ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make()
-                        ->action(function (\Illuminate\Database\Eloquent\Collection $records): void {
-                            $service = app(InventorySnapshotDeletionService::class);
-                            foreach ($records as $record) {
-                                $service->delete($record);
-                            }
-                        }),
-                ]),
-            ]);
+            ->bulkActions(BarbinBulkActions::deleteSelected(function (\Illuminate\Database\Eloquent\Collection $records): void {
+                $service = app(InventorySnapshotDeletionService::class);
+                foreach ($records as $record) {
+                    $service->delete($record);
+                }
+            }));
     }
 
     public static function infolist(Infolist $infolist): Infolist

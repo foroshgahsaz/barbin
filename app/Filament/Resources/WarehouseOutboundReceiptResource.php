@@ -6,6 +6,7 @@ use App\Enums\WarehouseReceiptStatus;
 use App\Filament\Resources\WarehouseOutboundReceiptResource\Pages;
 use App\Filament\Resources\WarehouseOutboundReceiptResource\RelationManagers\OutboundLinesRelationManager;
 use App\Filament\Resources\WarehouseOutboundReceiptResource\RelationManagers\ShippedCartonsRelationManager;
+use App\Filament\Support\BarbinBulkActions;
 use App\Models\Warehouse;
 use App\Models\WarehouseOutboundReceipt;
 use App\Support\Warehouse\OutboundDestinationOptions;
@@ -108,7 +109,14 @@ class WarehouseOutboundReceiptResource extends Resource
                     ->visible(fn ($record) => $record->status === WarehouseReceiptStatus::Completed)
                     ->url(fn ($record) => route('warehouse.outbound.pdf', $record))
                     ->openUrlInNewTab(),
-            ]);
+                Tables\Actions\DeleteAction::make()->label('حذف'),
+            ])
+            ->bulkActions(BarbinBulkActions::deleteSelected());
+    }
+
+    public static function canDelete($record): bool
+    {
+        return auth()->user()?->can('warehouse.manage') ?? false;
     }
 
     public static function getRelations(): array

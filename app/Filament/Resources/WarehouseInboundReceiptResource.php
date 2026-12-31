@@ -4,6 +4,7 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\WarehouseInboundReceiptResource\Pages;
 use App\Filament\Resources\WarehouseInboundReceiptResource\RelationManagers\LinesRelationManager;
+use App\Filament\Support\BarbinBulkActions;
 use App\Models\Warehouse;
 use App\Models\WarehouseInboundReceipt;
 use App\Support\Warehouse\ReceiptNumber;
@@ -28,6 +29,11 @@ class WarehouseInboundReceiptResource extends Resource
     public static function canViewAny(): bool
     {
         return auth()->user()?->can('warehouse.labels') ?? false;
+    }
+
+    public static function canDelete($record): bool
+    {
+        return auth()->user()?->can('warehouse.manage') ?? false;
     }
 
     public static function form(Form $form): Form
@@ -67,7 +73,9 @@ class WarehouseInboundReceiptResource extends Resource
             ->actions([
                 Tables\Actions\ViewAction::make(),
                 Tables\Actions\EditAction::make(),
-            ]);
+                Tables\Actions\DeleteAction::make()->label('حذف'),
+            ])
+            ->bulkActions(BarbinBulkActions::deleteSelected());
     }
 
     public static function getRelations(): array

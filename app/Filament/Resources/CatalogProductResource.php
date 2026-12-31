@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources;
 
+use App\Filament\Support\BarbinBulkActions;
 use App\Filament\Resources\CatalogProductResource\Pages;
 use App\Models\CatalogProduct;
 use App\Services\Catalog\CatalogProductImageService;
@@ -100,11 +101,7 @@ class CatalogProductResource extends Resource
                     }),
                 Tables\Actions\DeleteAction::make()->label('حذف از کاتالوگ'),
             ])
-            ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
-                ]),
-            ]);
+            ->bulkActions(BarbinBulkActions::deleteSelected());
     }
 
     public static function getPages(): array
