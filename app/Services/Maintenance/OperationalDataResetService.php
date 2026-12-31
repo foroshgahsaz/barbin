@@ -39,35 +39,37 @@ class OperationalDataResetService
     /**
      * @return array<string, int> table or area label => row count affected
      */
-    public function dryRunCounts(): array
+    public function dryRunCounts(bool $dropCatalogWithoutImage = false): array
     {
-        return $this->collectCounts(deleteCatalogWithoutImage: true);
+        return $this->collectCounts($dropCatalogWithoutImage);
     }
 
     /**
      * @return array{counts: array<string, int>, catalog_kept: int, catalog_removed: int}
      */
-    public function execute(bool $deleteGeneratedFiles = true): array
+    public function execute(bool $deleteGeneratedFiles = true, bool $dropCatalogWithoutImage = false): array
     {
-        return DB::transaction(function () use ($deleteGeneratedFiles): array {
-            $before = $this->collectCounts(deleteCatalogWithoutImage: true);
+        return DB::transaction(function () use ($deleteGeneratedFiles, $dropCatalogWithoutImage): array {
+            $before = $this->collectCounts($dropCatalogWithoutImage);
 
             $this->deleteWarehouseOperations();
             $this->deleteFinanceAndInventory();
             $this->deleteSalesAndCustomers();
             $this->deleteAuxiliaryLogs();
-            $removedCatalog = $this->pruneCatalogWithoutImages();
-            $this->pruneProductMetadataForRemovedCatalog();
+
+            $removedCatalog = 0;
+            if ($dropCatalogWithoutImage) {
+                $removedCatalog = $this->pruneCatalogWithoutImages();
+                $this->pruneProductMetadataForRemovedCatalog();
+            }
 
             if ($deleteGeneratedFiles) {
                 $this->deleteGeneratedStorage();
             }
 
-            $afterKept = CatalogProduct::query()->whereNotNull('product_image_id')->count();
-
             return [
                 'counts' => $before,
-                'catalog_kept' => $afterKept,
+                'catalog_kept' => CatalogProduct::query()->count(),
                 'catalog_removed' => $removedCatalog,
             ];
         });
@@ -76,7 +78,7 @@ class OperationalDataResetService
     /**
      * @return array<string, int>
      */
-    private function collectCounts(bool $deleteCatalogWithoutImage): array
+    private function collectCounts(bool $dropCatalogWithoutImage): array
     {
         $counts = [];
 
@@ -105,19 +107,21 @@ class OperationalDataResetService
         $counts['customers'] = $this->countIfExists('customers', Customer::class);
         $counts['customer_groups'] = $this->countIfExists('customer_groups', CustomerGroup::class);
 
-        if ($deleteCatalogWithoutImage) {
-            $counts['catalog_products_without_image'] = CatalogProduct::query()->whereNull('product_image_id')->count();
-        }
+        $counts['catalog_products_kept'] = CatalogProduct::query()->count();
 
-        $keptCodes = CatalogProduct::query()->whereNotNull('product_image_id')->pluck('product_code');
-        $counts['catalog_packings_extra'] = CatalogProductPacking::query()
-            ->when($keptCodes->isNotEmpty(), fn ($q) => $q->whereNotIn('product_code', $keptCodes))
-            ->when($keptCodes->isEmpty(), fn ($q) => $q)
-            ->count();
-        $counts['catalog_carton_content_extra'] = CatalogProductCartonContent::query()
-            ->when($keptCodes->isNotEmpty(), fn ($q) => $q->whereNotIn('product_code', $keptCodes))
-            ->when($keptCodes->isEmpty(), fn ($q) => $q)
-            ->count();
+        if ($dropCatalogWithoutImage) {
+            $counts['catalog_products_without_image'] = CatalogProduct::query()->whereNull('product_image_id')->count();
+
+            $keptCodes = CatalogProduct::query()->whereNotNull('product_image_id')->pluck('product_code');
+            $counts['catalog_packings_extra'] = CatalogProductPacking::query()
+                ->when($keptCodes->isNotEmpty(), fn ($q) => $q->whereNotIn('product_code', $keptCodes))
+                ->when($keptCodes->isEmpty(), fn ($q) => $q)
+                ->count();
+            $counts['catalog_carton_content_extra'] = CatalogProductCartonContent::query()
+                ->when($keptCodes->isNotEmpty(), fn ($q) => $q->whereNotIn('product_code', $keptCodes))
+                ->when($keptCodes->isEmpty(), fn ($q) => $q)
+                ->count();
+        }
 
         return $counts;
     }

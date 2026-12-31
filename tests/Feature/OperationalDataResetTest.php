@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Enums\CartonHalfRole;
+use App\Enums\CartonUnitStatus;
 use App\Models\CatalogProduct;
 use App\Models\CartonUnit;
 use App\Models\ProductImage;
@@ -17,7 +19,7 @@ class OperationalDataResetTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_reset_removes_operational_rows_but_keeps_catalog_with_image(): void
+    public function test_reset_keeps_all_catalog_products_by_default(): void
     {
         $user = User::factory()->create();
 
@@ -44,7 +46,7 @@ class OperationalDataResetTest extends TestCase
         ]);
 
         CatalogProduct::query()->create([
-            'product_code' => 'DROP-002',
+            'product_code' => 'QUEUE-002',
             'description' => 'بدون عکس',
             'product_image_id' => null,
         ]);
@@ -59,9 +61,9 @@ class OperationalDataResetTest extends TestCase
         CartonUnit::query()->create([
             'serial' => 'TEST-1',
             'product_code' => 'KEEP-001',
-            'half_role' => 'single',
+            'half_role' => CartonHalfRole::Single,
             'warehouse_id' => $warehouse->id,
-            'status' => 'in_stock',
+            'status' => CartonUnitStatus::InStock,
             'received_at' => now(),
         ]);
 
@@ -74,12 +76,29 @@ class OperationalDataResetTest extends TestCase
 
         $result = app(OperationalDataResetService::class)->execute(deleteGeneratedFiles: false);
 
-        $this->assertSame(1, $result['catalog_kept']);
-        $this->assertSame(1, $result['catalog_removed']);
+        $this->assertSame(2, $result['catalog_kept']);
+        $this->assertSame(0, $result['catalog_removed']);
         $this->assertSame(0, CartonUnit::query()->count());
         $this->assertSame(0, SalesFile::query()->count());
         $this->assertTrue(ProductImage::query()->whereKey($image->id)->exists());
         $this->assertTrue(CatalogProduct::query()->where('product_code', 'KEEP-001')->exists());
-        $this->assertFalse(CatalogProduct::query()->where('product_code', 'DROP-002')->exists());
+        $this->assertTrue(CatalogProduct::query()->where('product_code', 'QUEUE-002')->exists());
+    }
+
+    public function test_optional_flag_drops_catalog_without_image(): void
+    {
+        CatalogProduct::query()->create([
+            'product_code' => 'DROP-1',
+            'description' => 'بدون عکس',
+            'product_image_id' => null,
+        ]);
+
+        $result = app(OperationalDataResetService::class)->execute(
+            deleteGeneratedFiles: false,
+            dropCatalogWithoutImage: true,
+        );
+
+        $this->assertSame(0, $result['catalog_kept']);
+        $this->assertSame(1, $result['catalog_removed']);
     }
 }

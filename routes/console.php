@@ -410,18 +410,23 @@ Artisan::command('barbin:verify-media {path?}', function (?string $path = null) 
     return 0;
 })->purpose('بررسی symlink، APP_URL و یک نمونه تصویر کاتالوگ');
 
-Artisan::command('barbin:reset-operational-data {--dry-run : فقط شمارش} {--keep-files : عدم حذف PDF/اکسل/لیبل از storage} {--force : بدون تأیید (روی production الزامی)}', function () {
+Artisan::command('barbin:reset-operational-data {--dry-run : فقط شمارش} {--keep-files : عدم حذف PDF/اکسل/لیبل از storage} {--drop-catalog-without-image : حذف ردیف‌های کاتالوگ بدون تصویر (پیش‌فرض: نگه داشتن همه محصولات)} {--force : بدون تأیید (روی production الزامی)}', function () {
     $service = app(\App\Services\Maintenance\OperationalDataResetService::class);
+    $dropCatalog = (bool) $this->option('drop-catalog-without-image');
 
-    $counts = $service->dryRunCounts();
-    $catalogKeptPreview = \App\Models\CatalogProduct::query()->whereNotNull('product_image_id')->count();
-    $catalogDrop = $counts['catalog_products_without_image'] ?? 0;
+    $counts = $service->dryRunCounts($dropCatalog);
+    $catalogTotal = \App\Models\CatalogProduct::query()->count();
+    $catalogWithImage = \App\Models\CatalogProduct::query()->whereNotNull('product_image_id')->count();
 
-    $this->warn('این عملیات غیرقابل بازگشت است (به‌جز تصاویر و محصولات کاتالوگ دارای تصویر).');
-    $this->line('محصولات کاتالوگ نگه‌داشته می‌شوند (با تصویر): '.$catalogKeptPreview);
-    $this->line('ردیف کاتالوگ بدون تصویر حذف می‌شود: '.$catalogDrop);
+    $this->warn('این عملیات غیرقابل بازگشت است — داده عملیاتی پاک می‌شود؛ کاتالوگ و تصاویر به‌صورت پیش‌فرض می‌مانند.');
+    $this->line('محصولات کاتالوگ (همه ردیف‌ها، با/بدون تصویر): '.$catalogTotal.' — از این‌ها '.$catalogWithImage.' تا تصویر دارند.');
+    if ($dropCatalog) {
+        $this->line('با --drop-catalog-without-image ردیف بدون تصویر حذف می‌شود: '.($counts['catalog_products_without_image'] ?? 0));
+    } else {
+        $this->line('هیچ ردیف کاتالوگی حذف نمی‌شود (صف تصاویر و کدهای بدون عکس حفظ می‌شوند).');
+    }
     $this->newLine();
-    $this->info('نگه می‌شود: users، roles، تنظیمات برچسب، system_settings، product_images، product_image_codes، انبارها (ساختار)');
+    $this->info('نگه می‌شود: users، roles، catalog_products، product_images، product_image_codes، بسته‌بندی/BOM کاتالوگ، تنظیمات برچسب، system_settings، انبارها (ساختار)');
     $this->line('حذف می‌شود: موجودی، فروش، مشتری، حواله‌ها، کارتن‌ها، مغایرت مالی، لاگ‌ها، ...');
     $this->newLine();
 
@@ -448,12 +453,15 @@ Artisan::command('barbin:reset-operational-data {--dry-run : فقط شمارش} 
         return 1;
     }
 
-    $result = $service->execute(deleteGeneratedFiles: ! $this->option('keep-files'));
+    $result = $service->execute(
+        deleteGeneratedFiles: ! $this->option('keep-files'),
+        dropCatalogWithoutImage: $dropCatalog,
+    );
 
-    $this->info('انجام شد. کاتالوگ با تصویر: '.$result['catalog_kept'].' — حذف بدون تصویر: '.$result['catalog_removed']);
+    $this->info('انجام شد. ردیف کاتالوگ باقی‌مانده: '.$result['catalog_kept'].' — حذف‌شده: '.$result['catalog_removed']);
     if (! $this->option('keep-files')) {
         $this->line('پوشه‌های sales-pdfs، inventory-uploads، warehouse-labels و ... از دیسک barbin/local پاک شدند (product-images دست‌نخورده).');
     }
 
     return 0;
-})->purpose('حذف داده عملیاتی سامانه؛ نگه داشتن تصاویر و محصولات کاتالوگ دارای تصویر');
+})->purpose('حذف داده عملیاتی؛ نگه داشتن کل کاتالوگ محصولات و تصاویر (پیش‌فرض)');
