@@ -3,6 +3,7 @@
 namespace App\Services\Warehouse;
 
 use App\Enums\CartonHalfRole;
+use App\Enums\WarehousePackingType;
 use App\Support\Warehouse\LabelPrintConfig;
 use App\Support\Warehouse\ZplPersianTextRaster;
 
@@ -42,7 +43,8 @@ class CartonLabelZplGenerator
             'serial' => 'BRB-VR-041028-IN0088-JLIL-N',
             'product_code' => '080302606526',
             'description' => 'پارس اوپال 28 پارچه 6 نفره طرح پرهام کد 526',
-            'half_role' => CartonHalfRole::Single,
+            'half_role' => CartonHalfRole::Large,
+            'packing_type' => WarehousePackingType::TwoCarton,
             'small_pieces' => 31,
             'large_pieces' => 79,
             'warehouse_name' => 'انبار مرکزی',
@@ -91,7 +93,9 @@ class CartonLabelZplGenerator
         $innerH = max(40, $h - $mt - $mb);
 
         $serial = $this->zplField((string) $label['serial']);
-        $qualityLine = $this->zplField(LabelPrintConfig::string('quality_line', 'H.T - GRADE A'));
+        $qualityBase = LabelPrintConfig::string('quality_line', 'H.T - GRADE A');
+        $qualityLine = $this->zplField($qualityBase);
+        $cartonMark = $this->cartonMark($label, $fields);
         $rawWarranty = LabelPrintConfig::string('warranty_line_fa', 'برای فعال سازی خدمات پس از فروش رمزینه را اسکن کنید');
 
         $darkness = LabelPrintConfig::int('darkness', 0);
@@ -119,15 +123,6 @@ class CartonLabelZplGenerator
             $zpl .= '^MD'.max(0, min(30, $darkness))."\n";
         }
 
-        $cartonMark = $this->cartonMark($label, $fields);
-        if ($cartonMark !== null) {
-            $yMark = max($mt, $yBarcode - $this->scaleY(42, $innerH));
-            $markRaster = $this->persianRaster->raster($cartonMark, 280, 34, 'C', 2, 95, true);
-            if ($markRaster !== null) {
-                $zpl .= $this->persianRaster->fieldCommand($ml + (int) round($innerW / 2) - 60, $yMark, $markRaster);
-            }
-        }
-
         $xBarcode = $ml + 33;
         $zpl .= "^FO{$xBarcode},{$yBarcode}^BY{$barModule},2,{$barcodeHeight}^BCN,{$barcodeHeight},N,N,N,A^FD{$serial}^FS\n";
         $zpl .= "^FO{$ml},{$ySerial}^A0N,34,34^FB{$innerW},1,0,C^FD{$serial}\\&^FS\n";
@@ -135,9 +130,6 @@ class CartonLabelZplGenerator
         $rawDescription = '';
         if (! empty($fields['show_description']) && filled($label['description'])) {
             $rawDescription = mb_strimwidth((string) $label['description'], 0, 96, '…', 'UTF-8');
-        }
-        if ($cartonMark !== null) {
-            $rawDescription = $rawDescription === '' ? $cartonMark : $cartonMark.' — '.$rawDescription;
         }
         if ($rawDescription !== '') {
             $descRaster = $this->persianRaster->raster($rawDescription, 760, $descriptionFont, 'C', 2, 95, true);
@@ -148,7 +140,16 @@ class CartonLabelZplGenerator
 
         $zpl .= "^BY2,2,10\n";
         $zpl .= "^FO".($ml + 27).",{$yQr}^BQN,2,{$qrMag}^FDMA,{$serial}^FS\n";
-        $zpl .= "^FO".($ml + 220).",{$yQuality}^A0N,45,45^FD{$qualityLine}^FS\n";
+        $qualityX = $ml + 220;
+        $zpl .= "^FO{$qualityX},{$yQuality}^A0N,45,45^FD{$qualityLine}^FS\n";
+        if ($cartonMark !== null) {
+            $suffix = ' - '.$cartonMark;
+            $suffixRaster = $this->persianRaster->raster($suffix, 360, 34, 'L', 2, 95, true);
+            if ($suffixRaster !== null) {
+                $suffixX = $qualityX + (int) (mb_strlen($qualityBase) * 24);
+                $zpl .= $this->persianRaster->fieldCommand($suffixX, $yQuality + 6, $suffixRaster);
+            }
+        }
 
         $warrantyRaster = $this->persianRaster->raster($rawWarranty, 560, $warrantyFont, 'R', 2, 70, true);
         if ($warrantyRaster !== null) {
@@ -174,12 +175,33 @@ class CartonLabelZplGenerator
             return null;
         }
 
+        if ($this->packingType($label) === WarehousePackingType::Single) {
+            return null;
+        }
+
         $role = $label['half_role'] ?? null;
         if (! $role instanceof CartonHalfRole) {
             $role = is_string($role) ? CartonHalfRole::tryFrom($role) : null;
         }
 
-        return $role?->zplCartonMarkFa();
+        if ($role === null || $role === CartonHalfRole::Single) {
+            return null;
+        }
+
+        return $role->zplCartonMarkFa();
+    }
+
+    /**
+     * @param  array{packing_type?: WarehousePackingType|string|null}  $label
+     */
+    private function packingType(array $label): ?WarehousePackingType
+    {
+        $type = $label['packing_type'] ?? null;
+        if ($type instanceof WarehousePackingType) {
+            return $type;
+        }
+
+        return is_string($type) ? WarehousePackingType::tryFrom($type) : null;
     }
 
     private function mmToDots(float $mm, int $dpi): int

@@ -3,6 +3,7 @@
 namespace Tests\Unit;
 
 use App\Enums\CartonHalfRole;
+use App\Enums\WarehousePackingType;
 use App\Services\Warehouse\BarcodeLabelSettingsService;
 use App\Services\Warehouse\CartonLabelZplGenerator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -53,43 +54,62 @@ class CartonLabelZplGeneratorTest extends TestCase
         $this->assertStringContainsString('^FO20,177^GFA', $zpl);
     }
 
-    public function test_two_carton_label_raster_differs_for_large_and_small(): void
-    {
-        $generator = app(CartonLabelZplGenerator::class);
-        $base = $generator->samplePayload();
-        $base['half_role'] = CartonHalfRole::Single;
-
-        $single = $this->descriptionRaster($generator->render([$base]));
-
-        $base['half_role'] = CartonHalfRole::Large;
-        $large = $this->descriptionRaster($generator->render([$base]));
-
-        $base['half_role'] = CartonHalfRole::Small;
-        $small = $this->descriptionRaster($generator->render([$base]));
-
-        $this->assertNotSame('', $large);
-        $this->assertNotSame($single, $large);
-        $this->assertNotSame($large, $small);
-    }
-
-    public function test_half_role_toggle_off_omits_carton_mark(): void
+    public function test_two_carton_carton_mark_appended_near_quality_not_on_barcode(): void
     {
         app(BarcodeLabelSettingsService::class)->save(
-            ['show_half_role' => false, 'show_description' => true, 'show_serial' => true],
+            ['show_half_role' => true, 'show_description' => true, 'show_serial' => true],
             2,
             5,
             [],
         );
 
         $generator = app(CartonLabelZplGenerator::class);
-        $payload = $generator->samplePayload();
-        $payload['half_role'] = CartonHalfRole::Large;
-        $withRoleHidden = $this->descriptionRaster($generator->render([$payload]));
+        $base = $generator->samplePayload();
+        $base['packing_type'] = WarehousePackingType::TwoCarton;
 
-        $payload['half_role'] = CartonHalfRole::Single;
-        $single = $this->descriptionRaster($generator->render([$payload]));
+        $singlePayload = $base;
+        $singlePayload['half_role'] = CartonHalfRole::Single;
+        $singlePayload['packing_type'] = WarehousePackingType::Single;
+        $singleZpl = $generator->render([$singlePayload]);
 
-        $this->assertSame($single, $withRoleHidden);
+        $largeZpl = $generator->render([$base]);
+        $base['half_role'] = CartonHalfRole::Small;
+        $smallZpl = $generator->render([$base]);
+
+        $this->assertStringContainsString('H.T', $singleZpl);
+        $this->assertStringContainsString('H.T', $largeZpl);
+        $this->assertNotSame($singleZpl, $largeZpl);
+        $this->assertNotSame($largeZpl, $smallZpl);
+        $barcodePos = strpos($largeZpl, '^BCN');
+        $this->assertNotFalse($barcodePos);
+        $this->assertFalse(
+            str_contains(substr($largeZpl, 0, $barcodePos), '^GFA'),
+            'Carton mark must not use Persian raster above the barcode',
+        );
+    }
+
+    public function test_half_role_toggle_off_omits_carton_mark(): void
+    {
+        $payload = app(CartonLabelZplGenerator::class)->samplePayload();
+        $payload['packing_type'] = WarehousePackingType::TwoCarton;
+
+        app(BarcodeLabelSettingsService::class)->save(
+            ['show_half_role' => false, 'show_description' => true, 'show_serial' => true],
+            2,
+            5,
+            [],
+        );
+        $hidden = app(CartonLabelZplGenerator::class)->render([$payload]);
+
+        app(BarcodeLabelSettingsService::class)->save(
+            ['show_half_role' => true, 'show_description' => true, 'show_serial' => true],
+            2,
+            5,
+            [],
+        );
+        $shown = app(CartonLabelZplGenerator::class)->render([$payload]);
+
+        $this->assertNotSame($hidden, $shown);
     }
 
     public function test_larger_description_font_changes_the_title_raster(): void

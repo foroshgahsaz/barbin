@@ -119,9 +119,6 @@ class CartonLabelPdfGenerator
     private function cellHtml(array $label, array $fields, BarcodeGeneratorPNG $generator): string
     {
         $role = $label['half_role'];
-        $pieces = $role === CartonHalfRole::Small ? $label['small_pieces'] : ($role === CartonHalfRole::Large ? $label['large_pieces'] : null);
-        $roleText = $role->labelFa($pieces);
-
         $serial = (string) $label['serial'];
         $png = base64_encode($generator->getBarcode($serial, $generator::TYPE_CODE_128, 1.35, 44));
         $out = '<table class="scan-codes" align="center"><tr>';
@@ -129,8 +126,8 @@ class CartonLabelPdfGenerator
         $out .= '<td><barcode code="'.e($serial).'" type="QR" size="0.72" error="M" disableborder="1" /></td>';
         $out .= '</tr></table><div class="label-body">';
 
-        if (! empty($fields['show_half_role'])) {
-            $out .= '<div class="role">'.e($roleText).'</div>';
+        if (! empty($fields['show_half_role']) && $role !== CartonHalfRole::Single) {
+            $out .= '<div class="role">'.e($role->zplCartonMarkFa()).'</div>';
         }
         if (! empty($fields['show_description']) && filled($label['description'])) {
             $out .= '<div class="desc">'.e(mb_strimwidth((string) $label['description'], 0, 72, '…')).'</div>';
