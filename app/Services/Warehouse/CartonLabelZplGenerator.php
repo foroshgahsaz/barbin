@@ -119,11 +119,19 @@ class CartonLabelZplGenerator
             $zpl .= '^MD'.max(0, min(30, $darkness))."\n";
         }
 
+        $cartonMark = $this->cartonMark($label, $fields);
+        if ($cartonMark !== null) {
+            $yMark = max($mt, $yBarcode - $this->scaleY(42, $innerH));
+            $markRaster = $this->persianRaster->raster($cartonMark, 280, 34, 'C', 2, 95, true);
+            if ($markRaster !== null) {
+                $zpl .= $this->persianRaster->fieldCommand($ml + (int) round($innerW / 2) - 60, $yMark, $markRaster);
+            }
+        }
+
         $xBarcode = $ml + 33;
         $zpl .= "^FO{$xBarcode},{$yBarcode}^BY{$barModule},2,{$barcodeHeight}^BCN,{$barcodeHeight},N,N,N,A^FD{$serial}^FS\n";
         $zpl .= "^FO{$ml},{$ySerial}^A0N,34,34^FB{$innerW},1,0,C^FD{$serial}\\&^FS\n";
 
-        $cartonMark = $this->cartonMark($label, $fields);
         $rawDescription = '';
         if (! empty($fields['show_description']) && filled($label['description'])) {
             $rawDescription = mb_strimwidth((string) $label['description'], 0, 96, '…', 'UTF-8');

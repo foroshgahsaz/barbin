@@ -182,7 +182,7 @@ class BarcodeLabelSettingsPage extends Page implements HasForms
                 ->columns(2),
             Forms\Components\Section::make('فیلدهای چاپ')
                 ->schema([
-                    Forms\Components\Toggle::make('fields.show_half_role')->label('نوع کارتن (کوچک / بزرگ)'),
+                    Forms\Components\Toggle::make('fields.show_half_role')->label('شماره کارتن روی لیبل (کارتن ۱ / ۲ / ۳)'),
                     Forms\Components\Toggle::make('fields.show_product_code')->label('کد کالا'),
                     Forms\Components\Toggle::make('fields.show_description')->label('شرح'),
                     Forms\Components\Toggle::make('fields.show_warehouse')->label('انبار'),

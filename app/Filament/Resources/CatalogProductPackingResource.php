@@ -37,10 +37,9 @@ class CatalogProductPackingResource extends Resource
             Forms\Components\TextInput::make('product_code')->label('کد کالا')->required()->disabled(fn (?CatalogProductPacking $record) => $record !== null),
             Forms\Components\Select::make('packing_type')
                 ->label('نوع')
-                ->options([
-                    WarehousePackingType::Single->value => 'تک کارتن',
-                    WarehousePackingType::TwoCarton->value => 'دو کارتن',
-                ])
+                ->options(collect(WarehousePackingType::cases())->mapWithKeys(
+                    fn (WarehousePackingType $type) => [$type->value => $type->labelFa()],
+                )->all())
                 ->required(),
             Forms\Components\TextInput::make('small_pieces')->label('پارچه نیمه کوچک')->numeric(),
             Forms\Components\TextInput::make('large_pieces')->label('پارچه نیمه بزرگ')->numeric(),

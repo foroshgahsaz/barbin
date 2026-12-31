@@ -17,6 +17,7 @@ use App\Models\WarehouseInboundLine;
 use App\Models\WarehouseInboundReceipt;
 use App\Support\JalaliDate;
 use App\Support\Warehouse\InboundLineLabelStatus;
+use App\Support\Warehouse\PackingHalfRoles;
 use App\Support\Warehouse\LabelZplPrintJob;
 use App\Support\WarehouseLabelStorage;
 use Illuminate\Support\Collection;
@@ -373,12 +374,8 @@ class CartonLabelPrintService
         $this->reconcileInboundLineSerialCounts($line);
 
         $packing = $this->packingResolver->forProductCode($line->product_code);
-        $roles = $packing->packing_type === WarehousePackingType::Single
-            ? [CartonHalfRole::Single]
-            : [CartonHalfRole::Small, CartonHalfRole::Large];
-
         $created = 0;
-        foreach ($roles as $role) {
+        foreach (PackingHalfRoles::forPackingType($packing->packing_type) as $role) {
             $created += $this->ensureInboundLineUnits($line, $user, $role);
         }
 
@@ -396,11 +393,7 @@ class CartonLabelPrintService
         $packing = $this->packingResolver->forProductCode($line->product_code);
         $quantity = (int) $line->quantity;
 
-        $roles = $packing->packing_type === WarehousePackingType::Single
-            ? [CartonHalfRole::Single]
-            : [CartonHalfRole::Small, CartonHalfRole::Large];
-
-        foreach ($roles as $role) {
+        foreach (PackingHalfRoles::forPackingType($packing->packing_type) as $role) {
             $expected = $this->countForRole($packing, $role, $quantity);
             $this->trimExcessInStockUnits($line, $role, $expected);
         }
@@ -564,14 +557,11 @@ class CartonLabelPrintService
 
     private function countForRole(CatalogProductPacking $packing, CartonHalfRole $halfRole, int $quantity): int
     {
-        if ($packing->packing_type === WarehousePackingType::Single) {
-            return $halfRole === CartonHalfRole::Single ? $quantity : 0;
+        if (! in_array($halfRole, PackingHalfRoles::forPackingType($packing->packing_type), true)) {
+            return 0;
         }
 
-        return match ($halfRole) {
-            CartonHalfRole::Small, CartonHalfRole::Large => $quantity,
-            CartonHalfRole::Single => 0,
-        };
+        return $quantity;
     }
 
     private function createUnit(

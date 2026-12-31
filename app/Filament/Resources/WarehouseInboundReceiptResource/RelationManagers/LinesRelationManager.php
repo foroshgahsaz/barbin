@@ -10,6 +10,7 @@ use App\Models\CatalogProductPacking;
 use App\Models\WarehouseInboundLine;
 use App\Services\Warehouse\CartonLabelPrintService;
 use App\Support\Warehouse\InboundLineLabelStatus;
+use App\Support\Warehouse\PackingHalfRoles;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Notifications\Notification;
@@ -76,7 +77,10 @@ class LinesRelationManager extends RelationManager
                     ->getStateUsing(function ($record) {
                         $packing = CatalogProductPacking::query()->where('product_code', $record->product_code)->first();
                         $sets = (int) $record->quantity;
-                        $total = $packing?->packing_type === WarehousePackingType::TwoCarton ? $sets * 2 : $sets;
+                        $perSet = PackingHalfRoles::cartonsPerSet(
+                            $packing?->packing_type ?? WarehousePackingType::Single,
+                        );
+                        $total = $sets * $perSet;
 
                         return $record->cartonUnits()->count().' / '.$total;
                     }),

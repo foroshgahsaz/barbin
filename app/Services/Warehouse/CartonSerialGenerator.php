@@ -22,6 +22,9 @@ class CartonSerialGenerator
             CartonHalfRole::Small => 'S',
             CartonHalfRole::Large => 'L',
             CartonHalfRole::Single => 'N',
+            CartonHalfRole::Part1 => '1',
+            CartonHalfRole::Part2 => '2',
+            CartonHalfRole::Part3 => '3',
         };
 
         $receivedAt ??= now();
