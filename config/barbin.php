@@ -8,8 +8,9 @@ return [
 
     'backup' => [
         'enabled' => (bool) env('BARBIN_BACKUP_ENABLED', true),
-        'retention_days' => (int) env('BARBIN_BACKUP_RETENTION_DAYS', 7),
+        'retention_days' => (int) env('BARBIN_BACKUP_RETENTION_DAYS', 2),
         'storage_disk' => env('BARBIN_BACKUP_DISK', 'local'),
+        'mysqldump_binary' => env('BARBIN_MYSQLDUMP_BINARY', ''),
         'storage_directory' => 'system-backups',
         'file_directories' => [
             'product-images',

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\SecurePdfController;
+use App\Http\Controllers\SystemBackupDownloadController;
 use App\Http\Controllers\WarehouseLabelPdfController;
 use App\Http\Controllers\WarehouseLabelZplJobController;
 use App\Http\Controllers\WarehouseLabelZplSampleController;
@@ -28,6 +29,8 @@ Route::middleware(['web', 'auth'])->group(function () {
         ->name('warehouse.labels.zpl.job');
     Route::post('/warehouse/labels/zpl/job/{token}/printed', [WarehouseLabelZplJobController::class, 'markPrinted'])
         ->name('warehouse.labels.zpl.job.printed');
+    Route::get('/admin/system-backups/{backup}/download', SystemBackupDownloadController::class)
+        ->name('system-backups.download');
 });
 
 Route::get('/storage/{path}', function (string $path) {
