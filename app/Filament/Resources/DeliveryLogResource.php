@@ -54,7 +54,8 @@ class DeliveryLogResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\TextColumn::make('salesFile.title')->label('فایل فروش'),
+                Tables\Columns\TextColumn::make('salesFile.title')->label('فایل فروش')->placeholder('—'),
+                Tables\Columns\TextColumn::make('warehouseOutboundReceipt.receipt_number')->label('حواله خروج')->placeholder('—'),
                 Tables\Columns\TextColumn::make('customer.mobile')->label('مشتری'),
                 Tables\Columns\TextColumn::make('channel')->label('کانال')->badge(),
                 Tables\Columns\TextColumn::make('status')->label('وضعیت')->badge(),

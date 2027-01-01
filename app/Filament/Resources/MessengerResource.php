@@ -70,7 +70,8 @@ class MessengerResource extends Resource
             Forms\Components\TextInput::make('channel_id')->label('شناسه کانال')
                 ->helperText(fn (Get $get): string => match ($get('driver')) {
                     'telegram' => 'بات را ادمین کانال کنید. @username کانال یا عددی مثل -1001234567890',
-                    'bale' => 'شناسه عددی کانال بله',
+                    'bale' => 'شناسه عددی کانال بله — برای ارسال خودکار PDF حواله خروج از «تنظیمات › پیام‌رسان و PDF» استفاده می‌شود.',
+                    'rubika' => 'کانال روبیکا — نیاز به ROUBIKA_SEND_ENDPOINT در env دارد.',
                     default => 'در صورت نیاز',
                 }),
             Forms\Components\TextInput::make('channel_name')->label('نام کانال (یادداشت)'),

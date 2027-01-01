@@ -30,13 +30,22 @@ class RubikaDriver implements MessengerDriverInterface
         }
 
         try {
-            $response = Http::withToken($this->messenger->bot_token)
-                ->post($endpoint, [
-                    'channel_id' => $channelId,
-                    'text' => $message,
-                    'file' => $documentPath,
-                    'filename' => $documentFilename,
-                ]);
+            $payload = [
+                'channel_id' => $channelId,
+                'text' => $message,
+            ];
+
+            if ($documentPath && is_file($documentPath)) {
+                $payload['filename'] = $documentFilename ?? basename($documentPath);
+                $payload['file_base64'] = base64_encode((string) file_get_contents($documentPath));
+            } elseif ($documentPath !== null && $documentPath !== '') {
+                $payload['file'] = $documentPath;
+                $payload['filename'] = $documentFilename;
+            }
+
+            $response = Http::timeout(120)
+                ->withToken($this->messenger->bot_token)
+                ->post($endpoint, $payload);
 
             return [
                 'success' => $response->successful(),
