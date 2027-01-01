@@ -85,7 +85,7 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->renderHook(
                 PanelsRenderHook::STYLES_AFTER,
-                fn (): string => '<link rel="stylesheet" href="'.asset('css/barbin-filament-admin.css?v=20261231-fs-alert2').'" data-navigate-track />',
+                fn (): string => '<link rel="stylesheet" href="'.asset('css/barbin-filament-admin.css?v=20270101-backup-btn').'" data-navigate-track />',
             )
             ->renderHook(
                 PanelsRenderHook::HEAD_END,
@@ -118,7 +118,7 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(
                 PanelsRenderHook::SCRIPTS_AFTER,
                 fn (): string => '<script src="'.asset('js/barbin-barcode-camera.js?v=20261219-live-scan').'" defer></script>'
-                    .'<script src="'.asset('js/barbin-outlook-shell.js?v=20261230-outlook3').'" defer></script>'
+                    .'<script src="'.asset('js/barbin-outlook-shell.js?v=20270101-backup-btn').'" defer></script>'
                     .(auth()->check()
                         ? '<script src="https://cdn.jsdelivr.net/npm/qz-tray@2.2.4/qz-tray.js" defer></script>'
                         .'<script src="'.asset('js/barbin-zebra-print.js?v=20261231-fs-alert').'" defer></script>'
