@@ -8,6 +8,7 @@ use App\Filament\Resources\SystemBackupResource\Pages;
 use App\Filament\Support\BarbinBulkActions;
 use App\Models\SystemBackup;
 use App\Services\Maintenance\SystemBackupService;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
@@ -47,6 +48,14 @@ class SystemBackupResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->headerActions([
+                self::manualBackupTableAction(),
+            ])
+            ->emptyStateHeading('هنوز پشتیبانی ثبت نشده')
+            ->emptyStateDescription('با «پشتیبان‌گیری دستی» یک فایل zip (دیتابیس + تصاویر) در صف ساخته می‌شود.')
+            ->emptyStateActions([
+                self::manualBackupTableAction(),
+            ])
             ->columns([
                 Tables\Columns\TextColumn::make('id')->label('#')->sortable(),
                 Tables\Columns\TextColumn::make('trigger')
@@ -111,5 +120,38 @@ class SystemBackupResource extends Resource
         return [
             'index' => Pages\ListSystemBackups::route('/'),
         ];
+    }
+
+    public static function manualBackupTableAction(): Tables\Actions\Action
+    {
+        return Tables\Actions\Action::make('manual_backup')
+            ->label('پشتیبان‌گیری دستی')
+            ->icon('heroicon-o-arrow-down-tray')
+            ->color('primary')
+            ->requiresConfirmation()
+            ->modalHeading('پشتیبان‌گیری دستی')
+            ->modalDescription('یک فایل zip شامل دیتابیس و تصاویر محصولات ساخته می‌شود (تا '.(int) config('barbin.backup.retention_days', 2).' روز نگه‌داری). اگر وضعیت روی «در انتظار» ماند، queue worker را اجرا کنید.')
+            ->action(function (): void {
+                self::queueManualBackup();
+            });
+    }
+
+    public static function queueManualBackup(): void
+    {
+        $user = auth()->user();
+        if ($user === null) {
+            return;
+        }
+
+        app(SystemBackupService::class)->queue(
+            $user,
+            SystemBackupTrigger::Manual,
+        );
+
+        Notification::make()
+            ->title('پشتیبان در صف است')
+            ->body('پس از آماده شدن، از همین لیست دانلود کنید.')
+            ->success()
+            ->send();
     }
 }

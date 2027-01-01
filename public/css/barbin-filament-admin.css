@@ -593,8 +593,8 @@ html.barbin-outlook .fi-ta-table tbody td {
     height: auto;
 }
 
-html.barbin-outlook .fi-resource-list-records-page .fi-header > .fi-ac,
-html.barbin-outlook .fi-resource-list-records-page .fi-header > div:last-child:has(.fi-ac) {
+html.barbin-outlook .fi-resource-list-records-page:not(.fi-resource-system-backups) .fi-header > .fi-ac,
+html.barbin-outlook .fi-resource-list-records-page:not(.fi-resource-system-backups) .fi-header > div:last-child:has(.fi-ac) {
     display: none;
 }
 
