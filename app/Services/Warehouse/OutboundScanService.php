@@ -204,6 +204,9 @@ class OutboundScanService
                     SystemBackupTrigger::OutboundReceipt,
                     $fresh,
                 );
+
+                app(\App\Services\Messengers\OutboundReceiptMessengerService::class)
+                    ->queueAfterIssue($fresh, $user);
             });
 
             return $fresh;

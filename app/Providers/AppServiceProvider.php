@@ -62,5 +62,13 @@ class AppServiceProvider extends ServiceProvider
         }
 
         Gate::policy(SalesFile::class, SalesFilePolicy::class);
+
+        try {
+            if (Schema::hasTable('system_settings')) {
+                \App\Services\Messengers\MessengerPdfSettings::applyRuntimeConfig();
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 }

@@ -10,6 +10,7 @@ class DeliveryLog extends Model
 {
     protected $fillable = [
         'sales_file_id',
+        'warehouse_outbound_receipt_id',
         'user_id',
         'customer_id',
         'messenger_id',
@@ -34,6 +35,11 @@ class DeliveryLog extends Model
     public function salesFile(): BelongsTo
     {
         return $this->belongsTo(SalesFile::class);
+    }
+
+    public function warehouseOutboundReceipt(): BelongsTo
+    {
+        return $this->belongsTo(WarehouseOutboundReceipt::class);
     }
 
     public function user(): BelongsTo

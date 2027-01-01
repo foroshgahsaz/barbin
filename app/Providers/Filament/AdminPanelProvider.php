@@ -7,6 +7,7 @@ use App\Filament\Pages\BarcodeLabelSettingsPage;
 use App\Filament\Pages\BrandingSettingsPage;
 use App\Filament\Pages\ExecutiveAnalyticsPage;
 use App\Filament\Pages\InventorySettingsPage;
+use App\Filament\Pages\MessengerPdfSettingsPage;
 use App\Filament\Pages\LaravelLogViewerPage;
 use App\Filament\Pages\SmsSettingsPage;
 use App\Filament\Pages\WarehouseAnalyticsPage;
@@ -151,6 +152,7 @@ class AdminPanelProvider extends PanelProvider
             ->pages([
                 BarbinDashboard::class,
                 InventorySettingsPage::class,
+                MessengerPdfSettingsPage::class,
                 SmsSettingsPage::class,
                 BrandingSettingsPage::class,
                 WarehouseAnalyticsPage::class,
