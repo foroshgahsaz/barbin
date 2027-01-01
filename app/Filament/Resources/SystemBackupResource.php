@@ -8,8 +8,6 @@ use App\Filament\Resources\SystemBackupResource\Pages;
 use App\Filament\Support\BarbinBulkActions;
 use App\Models\SystemBackup;
 use App\Services\Maintenance\SystemBackupService;
-use Filament\Notifications\Notification;
-use Illuminate\Support\Facades\Storage;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
@@ -77,6 +75,12 @@ class SystemBackupResource extends Resource
                     ->formatStateUsing(fn (?int $state): string => $state !== null
                         ? Number::fileSize($state, precision: 1)
                         : '—'),
+                Tables\Columns\TextColumn::make('error_message')
+                    ->label('خطا')
+                    ->limit(60)
+                    ->tooltip(fn (?string $state): ?string => $state)
+                    ->placeholder('—')
+                    ->toggleable(),
                 Tables\Columns\TextColumn::make('created_at')->label('ایجاد')->shamsiDateTime()->sortable(),
                 Tables\Columns\TextColumn::make('expires_at')->label('انقضا')->shamsiDateTime()->sortable(),
             ])
@@ -87,18 +91,7 @@ class SystemBackupResource extends Resource
                     ->label('دانلود')
                     ->icon('heroicon-o-arrow-down-tray')
                     ->visible(fn (SystemBackup $record): bool => $record->isDownloadable())
-                    ->action(function (SystemBackup $record) {
-                        $diskName = (string) config('barbin.backup.storage_disk', 'local');
-                        $disk = Storage::disk($diskName);
-                        $path = (string) $record->archive_path;
-                        if (! $disk->exists($path)) {
-                            Notification::make()->title('فایل پشتیبان روی دیسک نیست')->danger()->send();
-
-                            return;
-                        }
-
-                        return response()->download($disk->path($path), $record->downloadFilename());
-                    }),
+                    ->url(fn (SystemBackup $record): string => route('system-backups.download', $record)),
                 Tables\Actions\DeleteAction::make()
                     ->label('حذف')
                     ->before(fn (SystemBackup $record) => app(SystemBackupService::class)->deleteArchive($record)),

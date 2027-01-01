@@ -418,4 +418,36 @@ Artisan::command('barbin:prune-system-backups', function () {
     return 0;
 })->purpose('حذف فایل‌های پشتیبان قدیمی‌تر از مدت نگه‌داری');
 
-Schedule::command('barbin:prune-system-backups')->dailyAt('03:30');
+Artisan::command('barbin:backup-database', function () {
+    if (! config('barbin.backup.enabled', true)) {
+        $this->warn('پشتیبان‌گیری غیرفعال است (BARBIN_BACKUP_ENABLED).');
+
+        return 0;
+    }
+
+    $backup = app(\App\Services\Maintenance\SystemBackupService::class)
+        ->queueScheduled(\App\Enums\SystemBackupTrigger::ScheduledDatabase);
+
+    $this->info($backup ? "پشتیبان دیتابیس در صف شد (#{$backup->id})" : 'پشتیبان ایجاد نشد.');
+
+    return $backup ? 0 : 1;
+})->purpose('پشتیبان زمان‌بندی‌شده فقط دیتابیس');
+
+Artisan::command('barbin:backup-full', function () {
+    if (! config('barbin.backup.enabled', true)) {
+        $this->warn('پشتیبان‌گیری غیرفعال است (BARBIN_BACKUP_ENABLED).');
+
+        return 0;
+    }
+
+    $backup = app(\App\Services\Maintenance\SystemBackupService::class)
+        ->queueScheduled(\App\Enums\SystemBackupTrigger::ScheduledFull);
+
+    $this->info($backup ? "پشتیبان کامل در صف شد (#{$backup->id})" : 'پشتیبان ایجاد نشد.');
+
+    return $backup ? 0 : 1;
+})->purpose('پشتیبان زمان‌بندی‌شده دیتابیس + فایل‌های تصاویر');
+
+Schedule::command('barbin:backup-database')->twiceDaily(6, 18)->withoutOverlapping(120);
+Schedule::command('barbin:backup-full')->dailyAt('02:00')->withoutOverlapping(180);
+Schedule::command('barbin:prune-system-backups')->dailyAt('04:00');

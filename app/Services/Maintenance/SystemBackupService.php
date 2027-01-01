@@ -70,7 +70,9 @@ class SystemBackupService
 
             $zip->addFile($tempRoot.'/'.$dumpName, 'database/'.$dumpName);
             $zip->addFile($tempRoot.'/manifest.json', 'manifest.json');
-            $this->addImageFilesToZip($zip);
+            if ($backup->trigger->includesProductFiles()) {
+                $this->addImageFilesToZip($zip);
+            }
             $zip->close();
 
             if (! is_file($zipLocalPath)) {
@@ -130,7 +132,9 @@ class SystemBackupService
         $stamp = ($backup->created_at ?? now())->format('Ymd-His');
         $suffix = match ($backup->trigger) {
             SystemBackupTrigger::OutboundReceipt => 'out-'.($backup->meta['receipt_number'] ?? $backup->warehouse_outbound_receipt_id ?? 'export'),
-            SystemBackupTrigger::Manual => 'manual',
+            SystemBackupTrigger::Manual => 'manual-full',
+            SystemBackupTrigger::ScheduledDatabase => 'db',
+            SystemBackupTrigger::ScheduledFull => 'full',
         };
 
         return 'barbin-backup-'.$stamp.'-'.$suffix.'.zip';
@@ -234,8 +238,10 @@ class SystemBackupService
             throw new RuntimeException('نام دیتابیس یا کاربر MySQL خالی است.');
         }
 
+        $binary = $this->resolveMysqldumpBinary();
+
         $command = [
-            'mysqldump',
+            $binary,
             '--host='.$host,
             '--port='.$port,
             '--user='.$username,
@@ -259,6 +265,35 @@ class SystemBackupService
         return 'database.sql';
     }
 
+    private function resolveMysqldumpBinary(): string
+    {
+        $configured = trim((string) config('barbin.backup.mysqldump_binary', ''));
+        if ($configured !== '') {
+            return $configured;
+        }
+
+        foreach (['mysqldump', 'mariadb-dump'] as $candidate) {
+            $result = Process::timeout(5)->run(['which', $candidate]);
+            if ($result->successful()) {
+                $path = trim($result->output());
+                if ($path !== '') {
+                    return $path;
+                }
+            }
+        }
+
+        return 'mysqldump';
+    }
+
+    public function queueScheduled(SystemBackupTrigger $trigger): ?SystemBackup
+    {
+        if (! in_array($trigger, [SystemBackupTrigger::ScheduledDatabase, SystemBackupTrigger::ScheduledFull], true)) {
+            throw new \InvalidArgumentException('تریگر زمان‌بندی نامعتبر است.');
+        }
+
+        return $this->queue(null, $trigger);
+    }
+
     private function writeManifest(string $tempRoot, SystemBackup $backup, string $dumpName): void
     {
         $manifest = [
@@ -268,6 +303,7 @@ class SystemBackupService
             'backup_id' => $backup->id,
             'trigger' => $backup->trigger->value,
             'database_file' => $dumpName,
+            'includes_product_files' => $backup->trigger->includesProductFiles(),
             'outbound_receipt_id' => $backup->warehouse_outbound_receipt_id,
             'receipt_number' => $backup->meta['receipt_number'] ?? null,
         ];
